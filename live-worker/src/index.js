@@ -165,6 +165,8 @@ export class Room extends DurableObject {
       }
       this.lastChat.set(key, now);
       this.broadcast(kind === "kick" ? { type: "emote", who, kind, target, at: now } : { type: "emote", who, kind, at: now });
+      // 👊 퇴장: 명단에서 빼고 모두에게 알린다(광장은 날려 보낸 뒤 목록에서 지움)
+      if (kind === "kick") { this.ctx.storage.sql.exec("DELETE FROM att WHERE id = ?", target); this.broadcast({ type: "out", id: target }); }
       return json(req, { ok: true });
     }
     if (path === "/api/cheers") {

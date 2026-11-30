@@ -35,7 +35,7 @@ export const sendEmote = (id, kind, target) => post("/api/emote", target === und
 /** 채팅 이모티콘: 누르면 광장의 내 캐릭터가 그 동작을 한다 */
 export const EMOTES = [
   ["cheers", "🍻", "건배"], ["wave", "👋", "인사"], ["heart", "❤️", "하트"], ["party", "🎉", "축하"],
-  ["dance", "💃", "댄스"], ["laugh", "😂", "웃음"], ["wow", "❗", "놀람"], ["sleepy", "😴", "졸려"], ["focus", "📢", "집중!!"], ["kick", "👊", "날리기"],
+  ["dance", "💃", "댄스"], ["laugh", "😂", "웃음"], ["wow", "❗", "놀람"], ["sleepy", "😴", "졸려"], ["focus", "📢", "집중!!"], ["kick", "👊", "퇴장"],
 ];
 export const emoteOf = (k) => EMOTES.find((e) => e[0] === k);
 export const resetAll = (key, keep) => post("/api/reset", keep === undefined ? {} : { keep }, { "X-Admin-Key": key });
@@ -89,6 +89,7 @@ export function connectLive(h) {
       else if (m.type === "chatlog") h.chatlog?.(m.items || []);
       else if (m.type === "chat") h.chat?.(m);
       else if (m.type === "emote") h.emote?.(m);
+      else if (m.type === "out") h.out?.(m.id);
       else if (m.type === "show") h.show?.(m.show);
       else if (m.type === "mode") h.mode?.(m.mode);
       else if (m.type === "quiz") h.quiz?.(m.quiz, m.votes || {});
@@ -127,7 +128,7 @@ export const avatarURL = (id, k = 3, head = false) => spriteURL(styleOf(id), k, 
 const hhmm = (t) => { const d = new Date(t); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 export function chatItemHTML(m, meId = null) {
   const d = ALL[m.who]; if (!d) return "";
-  if (m.kind) { const e = emoteOf(m.kind); return `<li class="ce${m.who === meId ? " mine" : ""}"><img src="${avatarURL(m.who, 2, true)}" alt=""><span class="${d.style.gender}">${esc(d.name)}</span>${d.rank ? `<small class="rk">${d.rank}</small>` : ""} ${m.kind === "kick" && ALL[m.target] ? `👊 <span class="${ALL[m.target].style.gender}">${esc(ALL[m.target].name)}</span> 님을 날렸다!` : e ? e[1] + " " + e[2] + "!" : ""}</li>`; }
+  if (m.kind) { const e = emoteOf(m.kind); return `<li class="ce${m.who === meId ? " mine" : ""}"><img src="${avatarURL(m.who, 2, true)}" alt=""><span class="${d.style.gender}">${esc(d.name)}</span>${d.rank ? `<small class="rk">${d.rank}</small>` : ""} ${m.kind === "kick" && ALL[m.target] ? `👊 <span class="${ALL[m.target].style.gender}">${esc(ALL[m.target].name)}</span> 님을 광장 밖으로 날려 보냈다!` : e ? e[1] + " " + e[2] + "!" : ""}</li>`; }
   const mine = m.who === meId;
   return `<li class="ci${mine ? " mine" : ""}" data-cid="${m.cid}"><img src="${avatarURL(m.who, 2, true)}" alt=""><div class="cb"><span class="cn ${d.style.gender}">${esc(d.name)}${d.rank ? `<small class="rk">${d.rank}</small>` : ""}<time>${hhmm(m.at)}</time></span><p>${esc(m.text)}</p></div></li>`;
 }
@@ -554,7 +555,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
       const kickPick = () => {
         const E = entries(), ids = [...E.keys()].filter((i) => i !== id && ALL[i]).sort((a, b) => ALL[a].name.localeCompare(ALL[b].name, "ko"));
         const box = document.createElement("div"); box.className = "agate kpick";
-        box.innerHTML = `<div class="agate-box"><b>👊 누구를 날릴까요?</b><p>고르면 광장에서 내 캐릭터가 달려가서 날려 버려요.</p><input type="search" placeholder="이름 검색" autocomplete="off"><ul class="hits"></ul><button type="button" class="btn sub" data-x>취소</button></div>`;
+        box.innerHTML = `<div class="agate-box"><b>👊 누구를 퇴장시킬까요?</b><p>고르면 내 캐릭터가 달려가서 광장 밖으로 날려 보내고, 명단에서도 빠져요.</p><input type="search" placeholder="이름 검색" autocomplete="off"><ul class="hits"></ul><button type="button" class="btn sub" data-x>취소</button></div>`;
         const qi = box.querySelector("input"), ul = box.querySelector(".hits");
         const fill = () => {
           const t = qi.value.replace(/\s+/g, ""), hit = ids.filter((i) => !t || ALL[i].name.includes(t));
@@ -564,10 +565,12 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
         box.addEventListener("click", async (ev) => {
           if (ev.target === box || ev.target.closest("[data-x]")) { box.remove(); return; }
           const k = ev.target.closest("[data-k]"); if (!k) return;
-          const tid = +k.dataset.k; box.remove();
+          const tid = +k.dataset.k;
+          if (!confirm(`${ALL[tid].name} 님을 퇴장시킬까요?`)) return;
+          box.remove();
           av.classList.remove("hop"); void av.offsetWidth; av.classList.add("hop");
-          try { await sendEmote(id, "kick", tid); live.textContent = `👊 ${ALL[tid].name} 님을 날리러 가는 중!`; }
-          catch (err) { live.textContent = err.message === "slow down" ? "날리기는 5초에 한 번만 돼요" : "전송에 실패했어요"; }
+          try { await sendEmote(id, "kick", tid); live.textContent = `👊 ${ALL[tid].name} 님 퇴장시키는 중!`; }
+          catch (err) { live.textContent = err.message === "slow down" ? "퇴장은 5초에 한 번만 돼요" : "전송에 실패했어요"; }
           clearTimeout(liveT); liveT = setTimeout(() => (live.textContent = "광장에 연결돼 있어요"), 2600);
         });
         fill(); document.body.appendChild(box);

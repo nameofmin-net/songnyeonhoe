@@ -313,19 +313,16 @@ class Resident {
     if (this.shove > 0) {
       this.shove -= dt; const k = Math.min(1, this.shove / 0.5);
       const nx = this.x + this.kx * k * dt, ny = this.y + this.ky * k * dt;
-      if (!blocked(nx, ny)) { this.x = nx; this.y = ny; }
-      else if (this.fly > 0 && !this.bounced) { this.bounced = true; this.kx *= -0.45; this.ky *= -0.45; this.say("쿵!", 1); } // 벽에 튕김
-      else this.shove = 0;
+      if (!blocked(nx, ny)) { this.x = nx; this.y = ny; } else this.shove = 0;
     }
-    // 👊 날아가는 중: 빙글빙글 돌다가 착지
-    if (this.fly > 0) {
-      this.fly -= dt; const sp = Math.floor(this.t * 14) % 4; this.dir = [0, 2, 1, 2][sp]; this.flip = sp === 3;
-      if (this.fly <= 0) {
-        this.fly = 0; this.dir = 0; this.flip = false; this.shove = 0;
-        for (let i = 0; i < 14; i++) { const a = Math.random() * Math.PI * 2; tree.dust.push({ x: this.x, y: this.y, vx: Math.cos(a) * 60, vy: Math.sin(a) * 25, c: C("#e8d6b0"), ash: C("#b8a888"), life: 0.4, t: 0, sp: true }); }
-        sfx.pop?.(); this.play(stunned, true, 1.6); this.timer = Math.max(this.timer, 1.8);
-        this.say(choose(["으아아악!!", "왜 나만 😵", "기억하겠다…", "아야야", "별이 보여요 ✨", "다음은 너다 👊", "살려줘요~"]), 2.4);
-      }
+    // 👊 퇴장: 빙글빙글 돌며 하늘 저편으로 날아가 사라진다
+    if (this.out) {
+      const o = this.out; o.t += dt; this.x += this.kx * dt; this.y += this.ky * dt;
+      const sp = Math.floor(this.t * 16) % 4; this.dir = [0, 2, 1, 2][sp]; this.flip = sp === 3;
+      for (const f of this.fx) { f.age += dt; f.fx.update(dt); }
+      if (this.speech && now > this.speech.until) this.speech = null;
+      if (o.t > 1.6 || this.x < -60 || this.x > W + 60) { this.out = null; setTimeout(() => removeOut(this), 0); }
+      return;
     }
     if (this.swap && this.t >= this.swap.at) { this.setStyle(this.swap.st); this.swap = null; }
     if (this.dance > 0) { this.dance -= dt; this.dir = [0, 2, 1, 2][Math.floor(this.t * 5) % 4]; this.flip = Math.floor(this.t * 5) % 4 === 3; if (this.dance <= 0) { this.dir = 0; this.flip = false; } }
@@ -352,7 +349,7 @@ class Resident {
     if (this.dash) {
       const k = this.dash, v = k.who, side = -k.dirX, tx = v.x + side * 11, ty = v.y;
       const dx = tx - this.x, dy = ty - this.y, d = Math.hypot(dx, dy); k.t += dt;
-      if (d < 3 || k.t > 1.5 || v.hidden || v.fly > 0) { this.dash = null; kickHit(this, v, k.dirX); return; }
+      if (d < 3 || k.t > 1.5 || v.hidden || v.out) { this.dash = null; kickHit(this, v, k.dirX); return; }
       const step = Math.min(d, 260 * dt); this.x += (dx / d) * step; this.y += (dy / d) * step;
       this.state = "walk"; this.dir = Math.abs(dx) > Math.abs(dy) ? 2 : dy < 0 ? 1 : 0; this.flip = dx < 0; this.tx = this.x; this.ty = this.y;
       return;
@@ -484,7 +481,7 @@ class Resident {
     let bob = walking && step % 2 === 1 ? 1 : 0;
     if (this.hop > 0) bob = Math.round(Math.abs(Math.sin(this.hop * Math.PI * 3)) * 4);
     if (this.dance > 0) bob = Math.round(Math.abs(Math.sin(this.t * Math.PI * 5)) * 3);
-    if (this.fly > 0) bob = Math.round(Math.sin((1 - this.fly / 0.85) * Math.PI) * 30);
+    if (this.out) bob = Math.round(this.out.t * this.out.t * 110 + this.out.t * 50);
     const sp = this.style.sp;
     bob += floatOf(sp, this.t);
     if (this.d.hoppy && walking) bob += Math.round(Math.abs(Math.sin(this.t * 9)) * (this.carrying ? 3 : 2));
@@ -1091,7 +1088,7 @@ function focusBlast(me) {
 }
 // 👊 한 명 날리기: 대상 옆으로 달려가서 반대편으로 날려 보낸다
 function kickStart(me, v) {
-  if (!v || v === me || v.hidden || v.state === "ride" || v.entering !== undefined || me.dash) { me.say("어디 갔지? 🤔", 2); return; }
+  if (!v || v === me || v.hidden || v.out || me.dash) { if (v && !v.out) launchOut(v, 1); else me.say("어디 갔지? 🤔", 2); return; }
   if (me.seat && !quizOn()) me.seat = null;
   me.say(choose(["거기 서! 👊", "각오해라!", "잠깐 이리 와봐요", "너로 정했다!"]), 1.6);
   // 날아갈 쪽: 공간이 넉넉한 쪽(둘 다 넓으면 때리는 사람 반대쪽)
@@ -1104,12 +1101,27 @@ function kickStart(me, v) {
 function kickHit(me, v, ux) {
   me.state = "idle"; me.dir = 2; me.flip = v.x < me.x; me.timer = Math.max(me.timer, 1.6); me.hop = 0.5;
   me.say(choose(["에잇! 👊", "날아가라~!", "하앗!", "홈런!! ⚾"]), 1.8);
-  if (v.hidden || v.fly > 0 || (v.seat && quizOn())) return;
+  if (v.out) return;
   sfx.boom?.(); shakeStage();
   for (let i = 0; i < 20; i++) { const a = (Math.random() - 0.5) * 1.6 + (ux > 0 ? 0 : Math.PI); tree.dust.push({ x: v.x, y: v.y - 12, vx: Math.cos(a) * rnd(60, 160), vy: Math.sin(a) * rnd(40, 100), c: C(i % 2 ? "#ffd84a" : "#ffffff"), ash: C("#e8d6b0"), life: 0.4, t: 0, sp: true }); }
-  v.seat = null; v.dash = null; v.dance = 0; v.pending = null; v.speech = null;
-  v.state = "idle"; v.timer = Math.max(v.timer, 2.6);
-  v.kx = ux * 300; v.ky = rnd(-50, 50); v.shove = 0.85; v.fly = 0.85; v.bounced = false;
+  launchOut(v, ux);
+}
+function launchOut(v, ux) {
+  if (v.hidden || v.state === "ride") { leave(v.d.id); renderLists(); return; }
+  v.seat = null; v.dash = null; v.dance = 0; v.pending = null; v.entering = undefined; v.shove = 0;
+  v.state = "idle"; v.kx = ux * 330; v.ky = rnd(-30, 10); v.out = { t: 0 };
+  v.say(choose(["으아아아~ 😵‍💫", "다시 올 거야아~", "이렇게 끝나다니!", "나 아직 못 먹었는데~"]), 2);
+}
+// 서버가 퇴장 처리한 사람: 날리러 오는 중이면 맞고 날아가게 두고, 아니면 바로 날린다
+function kickOut(id) {
+  const v = people.find((p) => p.d.id === id);
+  if (!v) { present.delete(id); renderLists(); return; }
+  if (v.out || people.some((p) => p.dash?.who === v)) return;
+  launchOut(v, v.x < W / 2 ? -1 : 1);
+}
+function removeOut(r) {
+  if (!people.includes(r)) return;
+  present.delete(r.d.id); people = people.filter((p) => p !== r); renderLists();
 }
 function cheersAll() {
   for (const r of people) setTimeout(() => r.emote("cheers"), Math.random() * 700);
@@ -1654,6 +1666,7 @@ connectLive({
   reset: () => { if (tree.boom < 0) explodeTree(); },
   chat: onChat,
   emote: onEmote,
+  out: kickOut,
   show: applyShow,
   mode: (m) => setCeremony(m === "ceremony"),
   office: (on) => { if (!!on !== officeOn) toggleOffice(); },
@@ -1665,7 +1678,7 @@ connectLive({
 renderLists();
 if (params.get("arrive")) setTimeout(() => randomArrivals(+params.get("arrive"), true), 400);
 // 테스트용(서버에 아무것도 보내지 않음): ?debug 로 열면 콘솔에서 광장 캐릭터를 직접 움직일 수 있다
-if (params.has("debug")) window.__plaza = { get people() { return people; }, styleOf, ride, explode: () => explodeTree(), leaveAll: () => { for (const id of [...present.keys()]) leave(id); }, show: (sh) => applyShow(sh), quiz: (q, v) => applyQuiz(q, v), vote: onVote, get qs() { return quizSt; }, ceremony: (on) => setCeremony(on), office: () => toggleOffice(), arrive: (id, m) => arrive(id, m || ""), emote: (m) => onEmote(m) };
+if (params.has("debug")) window.__plaza = { get people() { return people; }, styleOf, ride, explode: () => explodeTree(), leaveAll: () => { for (const id of [...present.keys()]) leave(id); }, show: (sh) => applyShow(sh), quiz: (q, v) => applyQuiz(q, v), vote: onVote, get qs() { return quizSt; }, ceremony: (on) => setCeremony(on), office: () => toggleOffice(), arrive: (id, m) => arrive(id, m || ""), emote: (m) => onEmote(m), out: (id) => kickOut(id), get present() { return present; } };
 (document.fonts?.ready ?? Promise.resolve()).then(() => requestAnimationFrame(tick));
 
 // 입장 QR: 이미지 대신 캔버스에 직접 그린다(TV·크롬캐스트 브라우저 호환)

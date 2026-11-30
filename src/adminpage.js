@@ -67,5 +67,5 @@ function main() {
   render();
   clearInterval(timer); timer = setInterval(async () => { if (await load()) render(); }, 4000);
 }
-connectLive({ state: (list) => { here.clear(); for (const a of list) { setOverride(a.id, a.style); here.set(a.id, a); } }, join: (m) => here.set(m.id, m), reset: () => here.clear(), adminreq: async () => { if (await load() && $("#reqs")) render(); try { navigator.vibrate?.(200); } catch {} } });
+connectLive({ state: (list) => { here.clear(); for (const a of list) { setOverride(a.id, a.style); here.set(a.id, a); } }, join: (m) => here.set(m.id, m), out: (oid) => here.delete(oid), reset: () => here.clear(), adminreq: async () => { if (await load() && $("#reqs")) render(); try { navigator.vibrate?.(200); } catch {} } });
 (async () => ((adminKey.get() && (await load())) ? main() : login()))();
