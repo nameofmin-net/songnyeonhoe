@@ -229,11 +229,12 @@ const CSS = `
 .ce.mine { justify-content: flex-end; }
 /* 모바일: 입장 후 채팅 화면 */
 .mob { height: 100dvh; display: flex; flex-direction: column; font-family: Galmuri14, "Apple SD Gothic Neo", sans-serif; color: #f4eefc; }
-.mob-head { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: #1a1426; border-bottom: 2px solid #3a2f52; flex: none; }
+.mob-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px; background: #1a1426; border-bottom: 2px solid #3a2f52; flex: none; }
 .mob-head img { width: 36px; height: 56px; image-rendering: pixelated; }
 .mob-head .who { flex: 1; min-width: 0; }
-.mob-head .who b { font-size: 17px; display: block; } .mob-head .who b.M { color: #a8d4ff; } .mob-head .who b.F { color: #ffc2dc; }
-.mob-head .who small { font-size: 11px; color: #9a90b0; }
+.mob-head .who b { font-size: 17px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .mob-head .who b.M { color: #a8d4ff; } .mob-head .who b.F { color: #ffc2dc; }
+.mob-head .who small { font-size: 11px; color: #9a90b0; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mob-head .btn { flex: none; white-space: nowrap; }
 .mob-head .btn { padding: 8px 12px; font-size: 13px; }
 /* 버튼 프레스 인터랙션 (채팅·메뉴·컨트롤러 공통) */
 button, .btn, [data-act], [data-emo], label[data-row], label:has(> input[type=checkbox]), [role=button] { -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; -webkit-user-select: none; transition: transform .12s cubic-bezier(.22,1,.36,1), box-shadow .12s, filter .15s, background-color .15s; }
@@ -492,8 +493,8 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
             <img class="mob-av" src="${avatarURL(id, 2)}" alt="">
             <div class="who"><b class="${d.style.gender}">${esc(d.name)} 님</b><small class="mob-live">${sub}</small></div>
             ${isAdmin(id) && onController ? `<button class="btn ctl-btn" data-act="ctl">🎮</button>` : ""}${isAdmin(id) ? `<a class="btn ctl-btn" href="admin.html" aria-label="관리자 설정">⚙️</a>` : ""}
-            <button class="btn sub" data-act="watch">📺 광장</button>
-            <button class="btn sub" data-act="edit">캐릭터 수정</button>
+            <button class="btn sub ctl-btn" data-act="watch" aria-label="광장 보기">📺</button>
+            <button class="btn sub${isAdmin(id) ? " ctl-btn" : ""}" data-act="edit" aria-label="캐릭터 수정">${isAdmin(id) ? "✏️" : "캐릭터 수정"}</button>
           </header>
           <div class="mob-quiz" hidden></div>
           <ul class="mob-chat"></ul>
