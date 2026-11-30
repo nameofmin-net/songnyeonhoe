@@ -45,7 +45,9 @@ export const ADMIN_ID = ALL.findIndex((d) => d.name === ADMIN_NAME);
 // 관리자로 지정된 사람들(서버가 알려줌, 아직 지정 전이면 기본 관리자 한 명)
 let adminIds = null;
 export const isAdmin = (id) => (adminIds ? adminIds.includes(id) : id === ADMIN_ID);
-export const setAdmins = (ids) => { adminIds = Array.isArray(ids) ? ids : null; };
+// 👊 날리기는 관리자만: 관리자 명단이 바뀌면 버튼도 다시 보이거나 숨긴다
+const kickVis = () => { const me = readMe(); for (const b of document.querySelectorAll('[data-emo="kick"]')) b.hidden = !(me !== null && isAdmin(me)); };
+export const setAdmins = (ids) => { adminIds = Array.isArray(ids) ? ids : null; kickVis(); };
 const ADMIN_LS = "songnyeonhoe-admin";
 export const adminKey = { get: () => { try { return localStorage.getItem(ADMIN_LS) || ""; } catch { return ""; } }, set: (k) => { try { k ? localStorage.setItem(ADMIN_LS, k) : localStorage.removeItem(ADMIN_LS); } catch {} } };
 export const sendQuizVote = (id, pick) => post("/api/quiz/vote", { id, pick });
@@ -253,6 +255,7 @@ a.ctl-btn { text-decoration: none; display: inline-block; line-height: 1.2; }
 .mob-chat .empty { color: #7a7090; text-align: center; padding: 40px 10px; font-size: 13px; line-height: 1.6; }
 .mob-emo { display: flex; gap: 6px; overflow-x: auto; padding: 8px 10px 0; background: #1a1426; border-top: 2px solid #3a2f52; flex: none; scrollbar-width: none; }
 .mob-emo button { flex: none; font: inherit; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 52px; padding: 6px 4px; background: #241c36; color: #d8cfe8; border: 2px solid #3a2f52; cursor: pointer; font-size: 11px; }
+.mob-emo button[hidden] { display: none; }
 .mob-emo button i { font-style: normal; font-size: 22px; line-height: 1; }
 .mob-emo button:active, .mob-emo button.on { background: #ffd84a; color: #1c1624; border-color: #fff3b0; }
 .mob-emo + .mob-in { border-top: 0; }
@@ -478,7 +481,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
           </header>
           <div class="mob-quiz" hidden></div>
           <ul class="mob-chat"></ul>
-          <div class="mob-emo">${EMOTES.map(([k, e, l]) => `<button type="button" data-emo="${k}"><i>${e}</i>${l}</button>`).join("")}</div>
+          <div class="mob-emo">${EMOTES.map(([k, e, l]) => `<button type="button" data-emo="${k}"${k === "kick" && !isAdmin(id) ? " hidden" : ""}><i>${e}</i>${l}</button>`).join("")}</div>
           <form class="mob-in" autocomplete="off"><input maxlength="100" placeholder="광장에 메시지 보내기" enterkeyhint="send"><button class="btn">전송</button></form>
           <div class="mob-sheet" hidden><button class="btn sub close" data-act="close">닫기 ✕</button>${editor}</div>
         </div>`;
@@ -523,7 +526,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
       root.querySelector(".mob-emo").addEventListener("click", async (e) => {
         const b = e.target.closest("[data-emo]"); if (!b) return;
         const em = emoteOf(b.dataset.emo);
-        if (em[0] === "kick") { kickPick(); return; }
+        if (em[0] === "kick") { if (isAdmin(id)) kickPick(); return; }
         av.classList.remove("hop"); void av.offsetWidth; av.classList.add("hop");
         b.classList.add("on"); setTimeout(() => b.classList.remove("on"), 300);
         try {

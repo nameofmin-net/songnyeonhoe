@@ -158,6 +158,7 @@ export class Room extends DurableObject {
       if (kind === "focus") { const lf = this.lastChat.get("f" + who) || 0; if (now - lf < 8000) return json(req, { error: "slow down" }, 429); this.lastChat.set("f" + who, now); }
       let target;
       if (kind === "kick") {
+        if (Array.isArray(this.admins) && !this.admins.includes(who)) return json(req, { error: "admin only" }, 403);
         target = Number(body.target);
         if (target === who || !this.ctx.storage.sql.exec("SELECT id FROM att WHERE id = ?", target).toArray().length) return json(req, { error: "no target" }, 400);
         const lk = this.lastChat.get("k" + who) || 0; if (now - lk < 5000) return json(req, { error: "slow down" }, 429); this.lastChat.set("k" + who, now);
