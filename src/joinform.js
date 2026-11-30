@@ -31,11 +31,11 @@ export const sendJoin = (id, message, guest) => post("/api/join", guest ? { gues
 export const sendUpdate = (id, patch) => post("/api/update", { id, ...patch });
 export const sendCheers = () => post("/api/cheers");
 export const sendChat = (id, text) => post("/api/chat", { id, text });
-export const sendEmote = (id, kind) => post("/api/emote", { id, kind });
+export const sendEmote = (id, kind, target) => post("/api/emote", target === undefined ? { id, kind } : { id, kind, target });
 /** 채팅 이모티콘: 누르면 광장의 내 캐릭터가 그 동작을 한다 */
 export const EMOTES = [
   ["cheers", "🍻", "건배"], ["wave", "👋", "인사"], ["heart", "❤️", "하트"], ["party", "🎉", "축하"],
-  ["dance", "💃", "댄스"], ["laugh", "😂", "웃음"], ["wow", "❗", "놀람"], ["sleepy", "😴", "졸려"], ["focus", "📢", "집중!!"],
+  ["dance", "💃", "댄스"], ["laugh", "😂", "웃음"], ["wow", "❗", "놀람"], ["sleepy", "😴", "졸려"], ["focus", "📢", "집중!!"], ["kick", "👊", "날리기"],
 ];
 export const emoteOf = (k) => EMOTES.find((e) => e[0] === k);
 export const resetAll = (key, keep) => post("/api/reset", keep === undefined ? {} : { keep }, { "X-Admin-Key": key });
@@ -114,7 +114,7 @@ export const avatarURL = (id, k = 3, head = false) => spriteURL(styleOf(id), k, 
 const hhmm = (t) => { const d = new Date(t); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 export function chatItemHTML(m, meId = null) {
   const d = ALL[m.who]; if (!d) return "";
-  if (m.kind) { const e = emoteOf(m.kind); return `<li class="ce${m.who === meId ? " mine" : ""}"><img src="${avatarURL(m.who, 2, true)}" alt=""><span class="${d.style.gender}">${esc(d.name)}</span>${d.rank ? `<small class="rk">${d.rank}</small>` : ""} ${e ? e[1] + " " + e[2] + "!" : ""}</li>`; }
+  if (m.kind) { const e = emoteOf(m.kind); return `<li class="ce${m.who === meId ? " mine" : ""}"><img src="${avatarURL(m.who, 2, true)}" alt=""><span class="${d.style.gender}">${esc(d.name)}</span>${d.rank ? `<small class="rk">${d.rank}</small>` : ""} ${m.kind === "kick" && ALL[m.target] ? `👊 <span class="${ALL[m.target].style.gender}">${esc(ALL[m.target].name)}</span> 님을 날렸다!` : e ? e[1] + " " + e[2] + "!" : ""}</li>`; }
   const mine = m.who === meId;
   return `<li class="ci${mine ? " mine" : ""}" data-cid="${m.cid}"><img src="${avatarURL(m.who, 2, true)}" alt=""><div class="cb"><span class="cn ${d.style.gender}">${esc(d.name)}${d.rank ? `<small class="rk">${d.rank}</small>` : ""}<time>${hhmm(m.at)}</time></span><p>${esc(m.text)}</p></div></li>`;
 }
@@ -152,6 +152,12 @@ const CSS = `
 .agate-box p { margin: 0; font-size: 13px; line-height: 1.6; color: #c9c0dc; }
 .agate-box input { font: inherit; font-size: 16px; color: #f4eefc; background: #15101f; border: 2px solid #4a3f6a; padding: 10px 12px; }
 .agate-box input:focus { outline: none; border-color: #ffd84a; }
+.kpick .hits { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 50vh; overflow-y: auto; }
+.kpick .hits button { font: inherit; font-size: 15px; width: 100%; display: flex; align-items: center; gap: 10px; padding: 6px 10px; color: #f4eefc; background: #221a36; border: 2px solid #4a3f6a; cursor: pointer; text-align: left; }
+.kpick .hits button:active { background: #ffd84a; color: #1c1624; }
+.kpick .hits img { width: 24px; height: 36px; image-rendering: pixelated; }
+.kpick .hits .rk { font-size: 11px; color: #9a90b0; }
+.kpick .none { font-size: 13px; color: #9a90b0; padding: 8px 2px; }
 .agate-msg { font-size: 13px; color: #ffd84a; min-height: 1.2em; }
 .jf select:focus, .jf textarea:focus { outline: none; border-color: #ffd84a; }
 .jf textarea { resize: none; height: 72px; line-height: 1.5; }
@@ -517,6 +523,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
       root.querySelector(".mob-emo").addEventListener("click", async (e) => {
         const b = e.target.closest("[data-emo]"); if (!b) return;
         const em = emoteOf(b.dataset.emo);
+        if (em[0] === "kick") { kickPick(); return; }
         av.classList.remove("hop"); void av.offsetWidth; av.classList.add("hop");
         b.classList.add("on"); setTimeout(() => b.classList.remove("on"), 300);
         try {
@@ -525,6 +532,28 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
         } catch (err) { live.textContent = err.message === "slow down" ? "조금 천천히 눌러 주세요" : "전송에 실패했어요"; }
         clearTimeout(liveT); liveT = setTimeout(() => (live.textContent = "광장에 연결돼 있어요"), 2200);
       });
+      // 👊 날리기: 광장에 있는 사람 중 한 명을 골라서 날린다
+      const kickPick = () => {
+        const E = entries(), ids = [...E.keys()].filter((i) => i !== id && ALL[i]).sort((a, b) => ALL[a].name.localeCompare(ALL[b].name, "ko"));
+        const box = document.createElement("div"); box.className = "agate kpick";
+        box.innerHTML = `<div class="agate-box"><b>👊 누구를 날릴까요?</b><p>고르면 광장에서 내 캐릭터가 달려가서 날려 버려요.</p><input type="search" placeholder="이름 검색" autocomplete="off"><ul class="hits"></ul><button type="button" class="btn sub" data-x>취소</button></div>`;
+        const qi = box.querySelector("input"), ul = box.querySelector(".hits");
+        const fill = () => {
+          const t = qi.value.replace(/\s+/g, ""), hit = ids.filter((i) => !t || ALL[i].name.includes(t));
+          ul.innerHTML = hit.length ? hit.slice(0, 40).map((i) => `<li><button type="button" data-k="${i}"><img src="${avatarURL(i, 2, true)}" alt=""><span class="${ALL[i].style.gender}">${esc(ALL[i].name)}</span>${ALL[i].rank ? `<small class="rk">${ALL[i].rank}</small>` : ""}</button></li>`).join("") : `<li class="none">${ids.length ? "그런 이름은 광장에 없어요" : "아직 광장에 아무도 없어요"}</li>`;
+        };
+        qi.addEventListener("input", fill); qi.addEventListener("compositionend", fill);
+        box.addEventListener("click", async (ev) => {
+          if (ev.target === box || ev.target.closest("[data-x]")) { box.remove(); return; }
+          const k = ev.target.closest("[data-k]"); if (!k) return;
+          const tid = +k.dataset.k; box.remove();
+          av.classList.remove("hop"); void av.offsetWidth; av.classList.add("hop");
+          try { await sendEmote(id, "kick", tid); live.textContent = `👊 ${ALL[tid].name} 님을 날리러 가는 중!`; }
+          catch (err) { live.textContent = err.message === "slow down" ? "날리기는 5초에 한 번만 돼요" : "전송에 실패했어요"; }
+          clearTimeout(liveT); liveT = setTimeout(() => (live.textContent = "광장에 연결돼 있어요"), 2600);
+        });
+        fill(); document.body.appendChild(box);
+      };
       root.querySelector(".mob").addEventListener("click", (e) => {
         const act = e.target.closest("[data-act]")?.dataset.act;
         if (act === "ctl") { onController(); return; }

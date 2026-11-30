@@ -299,7 +299,19 @@ class Resident {
     if (this.shove > 0) {
       this.shove -= dt; const k = Math.min(1, this.shove / 0.5);
       const nx = this.x + this.kx * k * dt, ny = this.y + this.ky * k * dt;
-      if (!blocked(nx, ny)) { this.x = nx; this.y = ny; } else this.shove = 0;
+      if (!blocked(nx, ny)) { this.x = nx; this.y = ny; }
+      else if (this.fly > 0 && !this.bounced) { this.bounced = true; this.kx *= -0.45; this.ky *= -0.45; this.say("쿵!", 1); } // 벽에 튕김
+      else this.shove = 0;
+    }
+    // 👊 날아가는 중: 빙글빙글 돌다가 착지
+    if (this.fly > 0) {
+      this.fly -= dt; const sp = Math.floor(this.t * 14) % 4; this.dir = [0, 2, 1, 2][sp]; this.flip = sp === 3;
+      if (this.fly <= 0) {
+        this.fly = 0; this.dir = 0; this.flip = false; this.shove = 0;
+        for (let i = 0; i < 14; i++) { const a = Math.random() * Math.PI * 2; tree.dust.push({ x: this.x, y: this.y, vx: Math.cos(a) * 60, vy: Math.sin(a) * 25, c: C("#e8d6b0"), ash: C("#b8a888"), life: 0.4, t: 0, sp: true }); }
+        sfx.pop?.(); this.play(stunned, true, 1.6); this.timer = Math.max(this.timer, 1.8);
+        this.say(choose(["으아아악!!", "왜 나만 😵", "기억하겠다…", "아야야", "별이 보여요 ✨", "다음은 너다 👊", "살려줘요~"]), 2.4);
+      }
     }
     if (this.swap && this.t >= this.swap.at) { this.setStyle(this.swap.st); this.swap = null; }
     if (this.dance > 0) { this.dance -= dt; this.dir = [0, 2, 1, 2][Math.floor(this.t * 5) % 4]; this.flip = Math.floor(this.t * 5) % 4 === 3; if (this.dance <= 0) { this.dir = 0; this.flip = false; } }
@@ -322,6 +334,15 @@ class Resident {
       return;
     }
 
+    // 👊 날리러 달려가는 중
+    if (this.dash) {
+      const k = this.dash, v = k.who, side = -k.dirX, tx = v.x + side * 11, ty = v.y;
+      const dx = tx - this.x, dy = ty - this.y, d = Math.hypot(dx, dy); k.t += dt;
+      if (d < 3 || k.t > 1.5 || v.hidden || v.fly > 0) { this.dash = null; kickHit(this, v, k.dirX); return; }
+      const step = Math.min(d, 260 * dt); this.x += (dx / d) * step; this.y += (dy / d) * step;
+      this.state = "walk"; this.dir = Math.abs(dx) > Math.abs(dy) ? 2 : dy < 0 ? 1 : 0; this.flip = dx < 0; this.tx = this.x; this.ty = this.y;
+      return;
+    }
     if (this.state === "ride") return; // 업혀 가는 중: 위치는 npcRide()가 정한다
     if (this.seat && this.state !== "chat") { this.seatLogic(dt); return; }
     if (this.state === "walk") {
@@ -404,7 +425,7 @@ class Resident {
     for (const f of this.fx) f.fx.options.actor = this.actor;
   }
   /** 휴대폰에서 누른 이모티콘을 광장에서 몸으로 보여준다 */
-  emote(kind) {
+  emote(kind, m) {
     if (this.hidden) return;
     if (this.state === "ride") { if (kind === "cheers") this.play(beer, false); return; }
     this.state = "idle"; this.dir = 0; this.flip = false; this.pending = null;
@@ -418,6 +439,7 @@ class Resident {
     else if (kind === "wow") { this.play(exclamation, false); hold(1.4); }
     else if (kind === "sleepy") { this.play(sleep, true, 3.2); hold(3.2); }
     else if (kind === "focus") { this.say("집중!!! 📢", 2.8); this.hop = 0.9; this.play(confetti, false); hold(2.4); focusBlast(this); }
+    else if (kind === "kick") kickStart(this, people.find((p) => p.d.id === m?.target));
   }
   /** 복장 변경: 변신 이펙트를 틀고, 섬광이 가장 밝을 때 새 옷으로 바꾼다 */
   transformTo(st) {
@@ -448,6 +470,7 @@ class Resident {
     let bob = walking && step % 2 === 1 ? 1 : 0;
     if (this.hop > 0) bob = Math.round(Math.abs(Math.sin(this.hop * Math.PI * 3)) * 4);
     if (this.dance > 0) bob = Math.round(Math.abs(Math.sin(this.t * Math.PI * 5)) * 3);
+    if (this.fly > 0) bob = Math.round(Math.sin((1 - this.fly / 0.85) * Math.PI) * 30);
     const sp = this.style.sp;
     bob += floatOf(sp, this.t);
     if (this.d.hoppy && walking) bob += Math.round(Math.abs(Math.sin(this.t * 9)) * (this.carrying ? 3 : 2));
@@ -1046,6 +1069,28 @@ function focusBlast(me) {
     setTimeout(() => { if (!r.hidden) { r.play(stunned, true, 1.2); if (Math.random() < 0.5) r.say(choose(["으악!", "왜 밀어요 😵", "헉", "네 집중!!", "관종이다 ㅋㅋ", "아이고"]), 1.8); } }, 120 + Math.random() * 200);
   }
 }
+// 👊 한 명 날리기: 대상 옆으로 달려가서 반대편으로 날려 보낸다
+function kickStart(me, v) {
+  if (!v || v === me || v.hidden || v.state === "ride" || v.entering !== undefined || me.dash) { me.say("어디 갔지? 🤔", 2); return; }
+  if (me.seat && !quizOn()) me.seat = null;
+  me.say(choose(["거기 서! 👊", "각오해라!", "잠깐 이리 와봐요", "너로 정했다!"]), 1.6);
+  // 날아갈 쪽: 공간이 넉넉한 쪽(둘 다 넓으면 때리는 사람 반대쪽)
+  const room = (s) => { let k = 0; while (k < 160 && !blocked(v.x + s * (k + 6), v.y)) k += 6; return k; };
+  const rr = room(1), rl = room(-1), away = v.x >= me.x ? 1 : -1;
+  const dirX = rr >= 120 && rl >= 120 ? away : rr >= rl ? 1 : -1, tx = v.x - dirX * 11;
+  if (!clearPath(me.x, me.y, tx, v.y) && !blocked(tx, v.y)) { me.play(confetti, false); me.x = tx; me.y = v.y; } // 길이 막혔으면 순간이동
+  me.dash = { who: v, t: 0, dirX };
+}
+function kickHit(me, v, ux) {
+  me.state = "idle"; me.dir = 2; me.flip = v.x < me.x; me.timer = Math.max(me.timer, 1.6); me.hop = 0.5;
+  me.say(choose(["에잇! 👊", "날아가라~!", "하앗!", "홈런!! ⚾"]), 1.8);
+  if (v.hidden || v.fly > 0 || (v.seat && quizOn())) return;
+  sfx.boom?.(); shakeStage();
+  for (let i = 0; i < 20; i++) { const a = (Math.random() - 0.5) * 1.6 + (ux > 0 ? 0 : Math.PI); tree.dust.push({ x: v.x, y: v.y - 12, vx: Math.cos(a) * rnd(60, 160), vy: Math.sin(a) * rnd(40, 100), c: C(i % 2 ? "#ffd84a" : "#ffffff"), ash: C("#e8d6b0"), life: 0.4, t: 0, sp: true }); }
+  v.seat = null; v.dash = null; v.dance = 0; v.pending = null; v.speech = null;
+  v.state = "idle"; v.timer = Math.max(v.timer, 2.6);
+  v.kx = ux * 300; v.ky = rnd(-50, 50); v.shove = 0.85; v.fly = 0.85; v.bounced = false;
+}
 function cheersAll() {
   for (const r of people) setTimeout(() => r.emote("cheers"), Math.random() * 700);
 }
@@ -1092,8 +1137,8 @@ function renderChat(newCid) {
 function onEmote(m) {
   chatItems.push(m); if (chatItems.length > 150) chatItems.shift();
   renderChat();
-  people.find((p) => p.d.id === m.who)?.emote(m.kind);
-  if (m.kind !== "cheers" && m.kind !== "focus") sfx.blip();
+  people.find((p) => p.d.id === m.who)?.emote(m.kind, m);
+  if (m.kind !== "cheers" && m.kind !== "focus" && m.kind !== "kick") sfx.blip();
 }
 function onChat(m) {
   chatItems.push(m); if (chatItems.length > 150) chatItems.shift();
@@ -1600,7 +1645,7 @@ connectLive({
 renderLists();
 if (params.get("arrive")) setTimeout(() => randomArrivals(+params.get("arrive"), true), 400);
 // 테스트용(서버에 아무것도 보내지 않음): ?debug 로 열면 콘솔에서 광장 캐릭터를 직접 움직일 수 있다
-if (params.has("debug")) window.__plaza = { get people() { return people; }, styleOf, ride, explode: () => explodeTree(), leaveAll: () => { for (const id of [...present.keys()]) leave(id); }, show: (sh) => applyShow(sh), quiz: (q, v) => applyQuiz(q, v), vote: onVote, get qs() { return quizSt; }, ceremony: (on) => setCeremony(on), office: () => toggleOffice(), arrive: (id, m) => arrive(id, m || "") };
+if (params.has("debug")) window.__plaza = { get people() { return people; }, styleOf, ride, explode: () => explodeTree(), leaveAll: () => { for (const id of [...present.keys()]) leave(id); }, show: (sh) => applyShow(sh), quiz: (q, v) => applyQuiz(q, v), vote: onVote, get qs() { return quizSt; }, ceremony: (on) => setCeremony(on), office: () => toggleOffice(), arrive: (id, m) => arrive(id, m || ""), emote: (m) => onEmote(m) };
 (document.fonts?.ready ?? Promise.resolve()).then(() => requestAnimationFrame(tick));
 
 // 입장 QR: 이미지 대신 캔버스에 직접 그린다(TV·크롬캐스트 브라우저 호환)
