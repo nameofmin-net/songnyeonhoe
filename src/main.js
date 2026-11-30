@@ -26,7 +26,10 @@ setQuizW(W);
 const CX = W / 2, FY = 216; // 광장 중심(대형 트리)
 const params = new URLSearchParams(location.search);
 // 휴대폰에서는 광장 대신 입장(채팅) 페이지로
-if (matchMedia("(max-width: 760px) and (pointer: coarse)").matches && !params.has("plaza")) location.replace("join.html");
+// ?watch: 휴대폰 '광장 보기'(광장만 꽉 차게, 세로로 들면 돌려서 가로로, 소리·음악 없음, 30fps)
+const WATCH = params.has("watch");
+if (WATCH) document.body.classList.add("watch");
+if (matchMedia("(max-width: 760px) and (pointer: coarse)").matches && !params.has("plaza") && !WATCH) location.replace("join.html");
 
 // ---------- 화면 ----------
 const stage = document.getElementById("stage");
@@ -36,8 +39,19 @@ const ctx = cv.getContext("2d");
 const octx = ov.getContext("2d");
 cv.width = W; cv.height = H;
 const img = ctx.createImageData(W, H);
-let S = 3, dpr = 1;
+let S = 3, dpr = 1, rot = false;
 function resize() {
+  if (WATCH) {
+    rot = innerHeight > innerWidth;
+    const vw = rot ? innerHeight : innerWidth, vh = rot ? innerWidth : innerHeight;
+    S = Math.max(0.5, Math.min(vw / W, vh / H));
+    const cw = Math.round(W * S), ch = Math.round(H * S), row = document.getElementById("row");
+    for (const c of [cv, ov]) { c.style.width = cw + "px"; c.style.height = ch + "px"; }
+    stage.style.width = row.style.width = cw + "px"; stage.style.height = row.style.height = ch + "px";
+    row.style.transform = `translate(-50%, -50%)${rot ? " rotate(90deg)" : ""}`;
+    dpr = devicePixelRatio || 1; ov.width = Math.round(cw * dpr); ov.height = Math.round(ch * dpr);
+    return;
+  }
   const wide = innerWidth >= 1000, side = wide ? 236 + 300 + 24 : 0;
   document.body.classList.toggle("narrow", !wide);
   const avail = Math.min((innerWidth - 24 - side) / W, ((wide ? innerHeight : innerHeight * 0.62) - 20) / H);
@@ -772,7 +786,7 @@ function chats() {
 
 let last = performance.now();
 // ?fps=30 처럼 주면 그 프레임 수로 제한(약한 기기·송출용)
-const FPS_CAP = Math.max(0, +new URLSearchParams(location.search).get("fps") || 0);
+const FPS_CAP = Math.max(0, +params.get("fps") || (WATCH ? 30 : 0));
 function tick(nowMs) {
   if (FPS_CAP && nowMs - last < 1000 / FPS_CAP - 3) { requestAnimationFrame(tick); return; }
   const dt = Math.min(0.05, (nowMs - last) / 1000); last = nowMs;
@@ -983,8 +997,8 @@ function setTv(on) {
   const cv = document.createElement("canvas"); cv.width = lw; cv.height = lh;
   Object.assign(cv.style, { width: "100%", height: "100%", imageRendering: "pixelated" });
   tvBox.appendChild(cv); stage.appendChild(tvBox);
-  tvAudio = new Audio(TV_SRC); tvAudio.loop = true; tvAudio.preload = "auto";
-  try { const p = +localStorage.getItem(TV_POS) || 0; if (p > 3) tvAudio.addEventListener("loadedmetadata", () => { tvAudio.currentTime = Math.max(0, p - 2) % (tvAudio.duration || 1e9); }, { once: true }); } catch {}
+  if (!WATCH) { tvAudio = new Audio(TV_SRC); tvAudio.loop = true; tvAudio.preload = "auto"; }
+  if (tvAudio) try { const p = +localStorage.getItem(TV_POS) || 0; if (p > 3) tvAudio.addEventListener("loadedmetadata", () => { tvAudio.currentTime = Math.max(0, p - 2) % (tvAudio.duration || 1e9); }, { once: true }); } catch {}
   tvPlay();
   // 픽셀 이퀄라이저(가벼운 가짜 막대, 15fps)
   const g = cv.getContext("2d"), N = Math.floor((lw - 8) / 4), lv = new Array(N).fill(0);
@@ -992,7 +1006,7 @@ function setTv(on) {
   const draw = (t) => {
     tvRaf = requestAnimationFrame(draw);
     if (t - lastT < 66) return; lastT = t;
-    const play = tvAudio && !tvAudio.paused && !tvAudio.muted;
+    const play = WATCH || (tvAudio && !tvAudio.paused && !tvAudio.muted);
     if (tvAudio && t - tvSaved > 3000 && !tvAudio.paused) { tvSaved = t; try { localStorage.setItem(TV_POS, String(tvAudio.currentTime)); } catch {} }
     g.fillStyle = "#0b0a14"; g.fillRect(0, 0, lw, lh);
     for (let i = 0; i < N; i++) {
@@ -1041,13 +1055,19 @@ function toggleOffice() {
     $("#waitT").textContent = officeOn ? "아직 출근 전" : "아직 도착 전";
   }, 340);
 }
+// 화면 좌표 → 광장 좌표(광장 보기에서 90° 돌렸으면 축을 바꿔서)
+function toWorld(e) {
+  const rect = ov.getBoundingClientRect();
+  return rot ? [(e.clientY - rect.top) / S, (rect.right - e.clientX) / S] : [(e.clientX - rect.left) / S, (e.clientY - rect.top) / S];
+}
 ov.addEventListener("dblclick", (e) => {
-  const rect = ov.getBoundingClientRect(), x = (e.clientX - rect.left) / S, y = (e.clientY - rect.top) / S;
+  if (WATCH) return;
+  const [x, y] = toWorld(e);
   if (Math.abs(x - CX) < 24 && y < FLOOR_TOP + 2 && !quizVis) toggleOffice();
 });
 // 클릭 → 그 사람이 반응
 ov.addEventListener("pointerdown", (e) => {
-  const rect = ov.getBoundingClientRect(), x = (e.clientX - rect.left) / S, y = (e.clientY - rect.top) / S;
+  const [x, y] = toWorld(e);
   if (hitTv(x, y)) { tvToggle(); return; }
   if (hitTree(x, y)) { tapTree(x, y); return; }
   let best = null, bd = 1e9;
@@ -1107,7 +1127,7 @@ $("#joinBtn").addEventListener("click", openModal);
 const sndBtn = $("#sound");
 const paintSnd = () => (sndBtn.textContent = soundOn() ? "🔊 소리 끄기" : "🔇 캐롤·효과음 켜기");
 sndBtn.addEventListener("click", async () => { await setSound(!soundOn()); paintSnd(); });
-addEventListener("pointerdown", async function first(e) { removeEventListener("pointerdown", first); if (e.target !== sndBtn && !soundOn()) { await setSound(true); paintSnd(); } });
+if (!WATCH) addEventListener("pointerdown", async function first(e) { removeEventListener("pointerdown", first); if (e.target !== sndBtn && !soundOn()) { await setSound(true); paintSnd(); } });
 paintSnd();
 modal.addEventListener("pointerdown", (e) => { if (e.target === modal) closeModal(); });
 $("#modalClose").addEventListener("click", closeModal);

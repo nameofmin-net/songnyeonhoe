@@ -180,6 +180,11 @@
   body.narrow .row { flex-wrap: wrap; }
   body.narrow .col { width: calc(50% - 6px); height: 420px; order: 2; }
   body.narrow #stage { order: 1; }
+  /* 휴대폰 '광장 보기': 광장만 화면 가득(세로면 main.js가 90° 돌림) */
+  body.watch { padding: 0; display: block; background: #000; }
+  body.watch .col, body.watch .bar, body.watch .hint, body.watch #modal { display: none !important; }
+  body.watch .row { position: fixed; left: 50%; top: 50%; gap: 0; transform-origin: center; }
+  body.watch #stage { box-shadow: none; }
 </style>
 </head>
 <body>

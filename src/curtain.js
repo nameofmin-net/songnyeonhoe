@@ -60,7 +60,7 @@ export function createCurtain(canvas) {
   let settle = 0;
   const settledness = () => settle;
   // ?fps=30 이면 커튼도 같은 프레임으로
-  const CAP = typeof location !== "undefined" ? +new URLSearchParams(location.search).get("fps") || 0 : 0;
+  const CAP = typeof location !== "undefined" ? +new URLSearchParams(location.search).get("fps") || (new URLSearchParams(location.search).has("watch") ? 30 : 0) : 0;
   function frame(ms) {
     if (CAP && last && ms - last < 1000 / CAP - 3) { raf = requestAnimationFrame(frame); return; }
     const dt = Math.min(0.033, (ms - (last || ms)) / 1000); last = ms; t += dt;

@@ -45,6 +45,17 @@ export const ADMIN_ID = ALL.findIndex((d) => d.name === ADMIN_NAME);
 // 관리자로 지정된 사람들(서버가 알려줌, 아직 지정 전이면 기본 관리자 한 명)
 let adminIds = null;
 export const isAdmin = (id) => (adminIds ? adminIds.includes(id) : id === ADMIN_ID);
+// 📺 광장 보기: 광장 화면만 가로로 꽉 차게(가능하면 전체화면+가로 고정, 안 되면 광장이 알아서 90° 돌아감)
+function watchPlaza() {
+  const v = document.createElement("div"); v.className = "watchv";
+  v.innerHTML = `<iframe src="index.html?watch" allow="fullscreen" title="광장"></iframe><button type="button">✕ 닫기</button>`;
+  const close = () => { v.remove(); try { screen.orientation?.unlock?.(); } catch {} if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); };
+  v.querySelector("button").addEventListener("click", close);
+  document.body.appendChild(v);
+  const fs = document.documentElement.requestFullscreen?.({ navigationUI: "hide" });
+  if (fs) fs.then(() => screen.orientation?.lock?.("landscape")).catch(() => {});
+  addEventListener("fullscreenchange", function f() { if (!document.fullscreenElement && v.isConnected) { removeEventListener("fullscreenchange", f); close(); } });
+}
 // 👊 날리기는 관리자만: 관리자 명단이 바뀌면 버튼도 다시 보이거나 숨긴다
 const kickVis = () => { const me = readMe(); for (const b of document.querySelectorAll('[data-emo="kick"]')) b.hidden = !(me !== null && isAdmin(me)); };
 export const setAdmins = (ids) => { adminIds = Array.isArray(ids) ? ids : null; kickVis(); };
@@ -259,6 +270,9 @@ a.ctl-btn { text-decoration: none; display: inline-block; line-height: 1.2; }
 .mob-emo button i { font-style: normal; font-size: 22px; line-height: 1; }
 .mob-emo button:active, .mob-emo button.on { background: #ffd84a; color: #1c1624; border-color: #fff3b0; }
 .mob-emo + .mob-in { border-top: 0; }
+.watchv { position: fixed; inset: 0; z-index: 200; background: #000; }
+.watchv iframe { width: 100%; height: 100%; border: 0; display: block; }
+.watchv button { position: fixed; z-index: 201; top: max(10px, env(safe-area-inset-top)); left: 10px; font: inherit; font-size: 14px; padding: 6px 10px; color: #fff; background: #000a; border: 2px solid #fff6; }
 .mob-head img.hop { animation: hop .6s ease-out; }
 @keyframes hop { 0%,100% { transform: translateY(0); } 30% { transform: translateY(-10px); } 60% { transform: translateY(0); } 80% { transform: translateY(-4px); } }
 .mob-in { display: flex; gap: 8px; padding: 10px; padding-bottom: max(10px, env(safe-area-inset-bottom)); background: #1a1426; border-top: 2px solid #3a2f52; flex: none; }
@@ -477,6 +491,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
             <img class="mob-av" src="${avatarURL(id, 2)}" alt="">
             <div class="who"><b class="${d.style.gender}">${esc(d.name)} 님</b><small class="mob-live">${sub}</small></div>
             ${isAdmin(id) && onController ? `<button class="btn ctl-btn" data-act="ctl">🎮</button>` : ""}${isAdmin(id) ? `<a class="btn ctl-btn" href="admin.html" aria-label="관리자 설정">⚙️</a>` : ""}
+            <button class="btn sub" data-act="watch">📺 광장</button>
             <button class="btn sub" data-act="edit">캐릭터 수정</button>
           </header>
           <div class="mob-quiz" hidden></div>
@@ -560,6 +575,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
       root.querySelector(".mob").addEventListener("click", (e) => {
         const act = e.target.closest("[data-act]")?.dataset.act;
         if (act === "ctl") { onController(); return; }
+        if (act === "watch") { watchPlaza(); return; }
         // 관리자 버튼은 관리자 화면에서만(꾸미기의 🎲 랜덤과 이름이 겹쳐 사고 났던 적 있음)
         if (["adminrand", "wipe", "office", "cheersall", "mplay", "mpause", "reload"].includes(act) && !isAdmin(id)) return;
         if (act === "adminrand") { adminRandom(entries); return; }
