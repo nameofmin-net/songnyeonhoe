@@ -2,7 +2,7 @@
 import { ALL, adminKey, adminPost, avatarURL, sortedByName } from "./joinform.js";
 
 const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-const STEPS_MERIT = [["타이틀", "커튼이 열리고 상 이름만"], ["수상자 공개", "프로젝트 이름과 수상자 등장"], ["축하", "꽃가루 · 팡파르 · 박수"]];
+const STEPS_MERIT = [["상 이름", "프로젝트 공로상 + 상 이름"], ["수상자", "프로젝트 이름 + 수상자 등장"], ["상 설명", "설명 타이틀 + 설명 · 축하"]];
 const STEPS_UPL = [["오프닝", "올해의 유플리더스"], ["상 소개", "상 이름 · 설명 · 상금"], ["발표", "후보 등장 → 조명 → 수상자"], ["축하", "꽃가루 · 팡파르"]];
 export const stepsOf = (kind) => (kind === "upleaders" ? STEPS_UPL : STEPS_MERIT);
 // 올해의 유플리더스 상 목록(상금 기본값). 설명은 행사 자료에 있는 루키만 미리 채움.
@@ -233,10 +233,12 @@ export function mountController({ entries }) {
   }
   function meritFormHTML() {
     return `
-        <label class="f">메뉴명 <small>컨트롤러 목록에 보이는 이름</small><input type="text" data-f="name" maxlength="30" value="${esc(draft.name)}" placeholder="예) 프로젝트 공로상"></label>
-        <label class="f">타이틀 <small>커튼이 열리면 가장 먼저 크게 나와요</small><input type="text" data-f="title" maxlength="40" value="${esc(draft.title)}" placeholder="비우면 메뉴명과 같게"></label>
-        <label class="f">서브 제목 <small>'다음'을 누르면 나와요 (프로젝트 이름)</small><input type="text" data-f="sub" maxlength="60" value="${esc(draft.sub)}" placeholder="예) KB손해보험 UX 전담반"></label>
-        ${prizeHTML()}
+        <p>프로젝트 공로상 시상 순서 ① <b>상 이름</b> → ② <b>프로젝트 이름 + 수상자</b> → ③ <b>상 설명</b></p>
+        <label class="f">상 이름 <small>① 크게 나와요 · 예) 이어달리기상</small><input type="text" data-f="title" maxlength="40" value="${esc(draft.title)}" placeholder="예) 이어달리기상"></label>
+        <label class="f">프로젝트 이름 <small>② 수상자와 함께 나와요</small><input type="text" data-f="sub" maxlength="60" value="${esc(draft.sub)}" placeholder="예) KB국민은행 UX 운영팀"></label>
+        <label class="f">상 설명 타이틀 <small>③ 크게 나와요</small><input type="text" data-f="descTitle" maxlength="40" value="${esc(draft.descTitle)}" placeholder="예) 4년을 쉬지 않고 이어 달린 팀"></label>
+        <label class="f">상 설명 <small>③ 타이틀 아래에 나와요</small><textarea data-f="desc" maxlength="200" placeholder="예) 담당자가 바뀌어도 바통을 놓치지 않고…">${esc(draft.desc)}</textarea></label>
+        <label class="f">메뉴명 <small>컨트롤러 목록에만 보여요 (비우면 상 이름)</small><input type="text" data-f="name" maxlength="30" value="${esc(draft.name)}" placeholder="비우면 상 이름과 같게"></label>
         ${peopleBox(`수상자 선택 (<span class="pcnt">${draft.people.length}</span>명)`)}`;
   }
 
@@ -260,8 +262,8 @@ export function mountController({ entries }) {
     const b = e.target.closest("[data-a]"); if (!b || b.disabled) return;
     const a = b.dataset.a, sid = +b.dataset.sid;
     if (a === "close") return close();
-    if (a === "new") { draft = { sid: 0, kind: "merit", name: "", title: "", sub: "", people: [], prizeOn: false, prize: "", award: "", desc: "", quote: "", winner: -1, rivals: [] }; query = ""; msg = ""; view = "edit"; return render(); }
-    if (a === "edit") { const m = menus.find((x) => x.sid === sid); draft = { ...{ sid: 0, kind: "merit", name: "", title: "", sub: "", people: [], prizeOn: false, prize: "", award: "", desc: "", quote: "", winner: -1, rivals: [] }, ...m, people: [...m.people], rivals: [...(m.rivals || [])] }; query = ""; msg = ""; view = "edit"; return render(); }
+    if (a === "new") { draft = { sid: 0, kind: "merit", name: "", title: "", sub: "", people: [], prizeOn: false, prize: "", award: "", desc: "", descTitle: "", quote: "", winner: -1, rivals: [] }; query = ""; msg = ""; view = "edit"; return render(); }
+    if (a === "edit") { const m = menus.find((x) => x.sid === sid); draft = { ...{ sid: 0, kind: "merit", name: "", title: "", sub: "", people: [], prizeOn: false, prize: "", award: "", desc: "", descTitle: "", quote: "", winner: -1, rivals: [] }, ...m, people: [...m.people], rivals: [...(m.rivals || [])] }; query = ""; msg = ""; view = "edit"; return render(); }
     if (a === "back") { view = "list"; msg = ""; return render(); }
     if (a === "qedit") { qdraft = quizQs.length ? quizQs.map((q) => ({ ...q })) : [{ q: "", a: "O" }]; msg = ""; view = "quiz"; return render(); }
     if (a === "qadd") { qdraft.push({ q: "", a: "O" }); renderQuiz(); el.querySelector(".ctl-body").scrollTop = 1e6; return; }
@@ -306,6 +308,9 @@ export function mountController({ entries }) {
       if (draft.kind === "upleaders") {
         if (!draft.title.trim()) { msg = "상 이름을 적거나 위에서 상을 골라 주세요."; return renderEdit(); }
         if (draft.winner < 0) { msg = "🏆 수상자 1명을 골라 주세요."; return renderEdit(); }
+        if (!draft.name.trim()) draft.name = draft.title;
+      } else {
+        if (!draft.title.trim()) { msg = "상 이름을 적어 주세요."; return renderEdit(); }
         if (!draft.name.trim()) draft.name = draft.title;
       }
       if (!draft.name.trim()) { msg = "메뉴명을 적어 주세요."; return renderEdit(); }

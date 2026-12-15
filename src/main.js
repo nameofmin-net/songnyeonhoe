@@ -1199,13 +1199,50 @@ function spriteImage(st, dir, step, cache) {
 function fillShow(sh) {
   const n = sh.people.length, ph = n <= 6 ? 22 : n <= 12 ? 17 : n <= 24 ? 12 : 8, pf = n <= 6 ? 2.3 : n <= 12 ? 1.9 : n <= 24 ? 1.6 : 1.35;
   showCard.style.setProperty("--ph", ph + "cqh"); showCard.style.setProperty("--pf", pf + "cqw");
-  showCard.innerHTML = `<div class="sh-t"><small>2026 U PLEAT AWARDS</small>${esc(sh.title)}</div>
-    ${sh.sub ? `<div class="sh-s">${esc(sh.sub)}</div>` : ""}
-    ${sh.prizeOn && sh.prize ? `<div class="sh-prize">상금 : ${esc(sh.prize)}</div>` : ""}
-    <div class="ppl">${sh.people.filter((id) => ALL[id]).map((id) => `<div class="pp" data-id="${id}"><div class="bub"></div><div class="emo"></div><canvas width="${SW}" height="${SH}"></canvas><b>${esc(ALL[id].name)}${ALL[id].rank ? `<small>${ALL[id].rank}</small>` : ""}</b></div>`).join("")}</div>
-    <div class="sh-congrats">🎉 축하합니다! 🎉</div>`;
+  const fit = (t, max, w) => Math.min(max, w / Math.max(1, [...String(t)].length)).toFixed(2) + "cqw";
+  // ① 프로젝트 공로상(작게) + 상 이름 ② 상 이름(작게) + 프로젝트 + 수상자 ③ 상 이름·프로젝트(작게) + 설명 타이틀 + 설명
+  showCard.innerHTML = `
+    <div class="mm mm-0"><div class="lk"><div class="lk-big" style="font-size:${fit(sh.title, 10, 56)}">${esc(sh.title)}</div><div class="lk-yr">2026</div><div class="lk-sm">U PLEAT<br>프로젝트<br>공로상</div></div></div>
+    <div class="mm mm-1"><div class="chips"><span class="chip">${esc(sh.title)}</span></div>${sh.sub ? `<div class="mm-proj" style="font-size:${fit(sh.sub, 5.4, 80)}">${esc(sh.sub)}</div>` : ""}
+      <div class="ppl">${sh.people.filter((id) => ALL[id]).map((id) => `<div class="pp" data-id="${id}"><div class="bub"></div><div class="emo"></div><canvas width="${SW}" height="${SH}"></canvas><b>${esc(ALL[id].name)}${ALL[id].rank ? `<small>${ALL[id].rank}</small>` : ""}</b></div>`).join("")}</div></div>
+    <div class="mm mm-2"><div class="chips"><span class="chip">${esc(sh.title)}</span>${sh.sub ? `<span class="chip line">${esc(sh.sub)}</span>` : ""}</div>
+      ${sh.descTitle ? `<div class="mm-dt" style="font-size:${fit(sh.descTitle, 5.6, 84)}">${esc(sh.descTitle)}</div>` : ""}${sh.desc ? `<p class="mm-desc">${esc(sh.desc)}</p>` : ""}
+      <div class="sh-congrats">CONGRATULATIONS!</div></div>`;
   walkers = []; cancelAnimationFrame(walkRaf); walkRaf = 0;
 }
+// ---------- 시상 배경: 검정 위에 픽셀 조각·픽셀 아이콘이 반짝인다 ----------
+const PIX_COLS = ["#0029d2", "#2f5bff", "#22d3ee", "#ff3fb4", "#39ff7a", "#ffffff"];
+const PIX_ICONS = [
+  { c: "#ff3fb4", hi: "#ff9ad8", m: [".XX.XX.", "XHXXXXX", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."] },
+  { c: "#ffffff", hi: "#0029d2", m: [".XXXXXXX.", "XXXXXXXXX", "XXHXHXHXX", "XXXXXXXXX", ".XXXXXXX.", "..XX.....", ".X......."] },
+  { c: "#22d3ee", hi: "#0029d2", m: ["..XXXXX..", ".XXXXXXX.", "XXHXXXHXX", "XXXXXXXXX", "XHXXXXXHX", "XXHHHHHXX", ".XXXXXXX.", "..XXXXX.."] },
+  { c: "#ffd84a", hi: "#b8860b", m: ["XXXXXXX", "HXXXXXH", "HXXXXXH", ".XXXXX.", "..XXX..", "...X...", "..XXX..", ".XXXXX."] },
+  { c: "#39ff7a", hi: "#ff3fb4", m: ["...XXXX", "...X..X", "...X..X", "...X..X", ".XXX.XX", "XXXXXXX", "HXX.HXX"] },
+];
+const pixCv = showEl.querySelector(".sh-pix"), pixG = pixCv.getContext("2d");
+let pixRaf = 0, pixBits = [], pixIcons = [];
+function startPix() {
+  if (pixRaf) return;
+  const W = 240, H = Math.round(W * (pixCv.clientHeight || 9) / (pixCv.clientWidth || 16));
+  pixCv.width = W; pixCv.height = H;
+  const edge = () => { let x, y; do { x = Math.random() * W; y = Math.random() * H; } while (Math.abs(x - W / 2) < W * 0.3 && Math.abs(y - H / 2) < H * 0.3); return [x | 0, y | 0]; };
+  pixBits = Array.from({ length: 70 }, () => { const [x, y] = edge(); const r = Math.random(); return { x, y, w: r < 0.6 ? 2 : 3, h: r < 0.3 ? 1 : r < 0.75 ? 2 : 3, c: choose(PIX_COLS), ph: Math.random() * 6.28, sp: 0.6 + Math.random() * 1.6 }; });
+  const spots = [[0.14, 0.26], [0.82, 0.2], [0.18, 0.72], [0.86, 0.68], [0.5, 0.88]];
+  pixIcons = PIX_ICONS.map((ic, i) => ({ ...ic, x: Math.round(W * spots[i][0]) - 4, y: Math.round(H * spots[i][1]) - 4, ph: i * 1.3 }));
+  const t0 = performance.now();
+  const draw = (ms) => {
+    const t = (ms - t0) / 1000;
+    pixG.clearRect(0, 0, W, H);
+    for (const b of pixBits) { if (Math.sin(t * b.sp + b.ph) < -0.55) continue; pixG.fillStyle = b.c; pixG.fillRect(b.x, b.y, b.w, b.h); }
+    for (const ic of pixIcons) {
+      const dy = Math.round(Math.sin(t * 1.4 + ic.ph) * 1.5);
+      ic.m.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === ".") return; pixG.fillStyle = ch === "H" ? ic.hi : ic.c; pixG.fillRect(ic.x + x, ic.y + y + dy, 1, 1); }));
+    }
+    pixRaf = requestAnimationFrame(draw);
+  };
+  pixRaf = requestAnimationFrame(draw);
+}
+function stopPix() { cancelAnimationFrame(pixRaf); pixRaf = 0; pixG.clearRect(0, 0, pixCv.width, pixCv.height); }
 // 수상자들이 양옆에서 걸어 나와 자기 자리(일정한 간격)에 서고, 기뻐하며 대사·이모티콘을 반복한다
 function startWalkers(quiet = false) {
   const cardR = showCard.getBoundingClientRect();
@@ -1262,7 +1299,7 @@ function startWalkers(quiet = false) {
 }
 function stepClass(step) { showEl.classList.remove("s0", "s1", "s2", "s3"); showEl.classList.add("s" + step); }
 function confettiRain() {
-  const box = showEl.querySelector(".sh-conf"), cols = ["#ffd84a", "#ff5a5a", "#5ae08a", "#5ab4ff", "#ff8ad8", "#ffffff"];
+  const box = showEl.querySelector(".sh-conf"), cols = PIX_COLS;
   box.innerHTML = Array.from({ length: 90 }, () => `<i style="left:${Math.random() * 100}%;background:${choose(cols)};animation-duration:${(2.2 + Math.random() * 2).toFixed(2)}s;animation-delay:${(Math.random() * 1.2).toFixed(2)}s"></i>`).join("");
   setTimeout(() => (box.innerHTML = ""), 5000);
 }
@@ -1281,7 +1318,7 @@ async function doShow(sh) {
     showCur = null;
     await closeCurtain();
     cancelAnimationFrame(walkRaf); walkRaf = 0; walkers = [];
-    stopRace(); showEl.classList.remove("on", "s0", "s1", "s2", "s3", "up"); showCard.innerHTML = "";
+    stopRace(); stopPix(); showEl.classList.remove("on", "s0", "s1", "s2", "s3", "up", "mt"); showCard.innerHTML = "";
     await wait(300); openCurtain();
     return;
   }
@@ -1290,7 +1327,7 @@ async function doShow(sh) {
     showCur = { ...sh, step: 0 };
     await closeCurtain();
     stopRace(); showEl.classList.remove("up", "s3");
-    fillShow(sh); stepClass(0); showEl.classList.add("on");
+    fillShow(sh); stepClass(0); showEl.classList.add("on", "mt"); startPix();
     sfx.drumroll(1.1); await wait(1200);
     openCurtain(); await wait(500); sfx.fanfare();
     if (sh.step > 0) await wait(900);
@@ -1300,7 +1337,7 @@ async function doShow(sh) {
   showCur = sh;
   if (sh.step === prev && !isNew) return;
   stepClass(sh.step);
-  if (sh.step >= 1 && prev < 1) { sfx.drumroll(0.7); await wait(80); startWalkers(); setTimeout(() => coinBurst(showCard.querySelector(".sh-prize")), 900); }
+  if (sh.step >= 1 && prev < 1) { sfx.drumroll(0.7); await wait(80); startWalkers(); }
   if (sh.step === 0) { cancelAnimationFrame(walkRaf); walkRaf = 0; walkers = []; showCard.querySelectorAll(".pp").forEach((e) => { e.classList.remove("here"); e.style.transform = ""; }); }
   if (sh.step === 2) { sfx.fanfare(); sfx.applause(3); confettiRain(); for (const id of sh.people) people.find((p) => p.d.id === id)?.emote("party"); }
 }
@@ -1428,7 +1465,7 @@ async function doUpl(sh, isNew) {
   if (isNew) {
     showCur = { ...sh, step: 0 };
     await closeCurtain();
-    stopRace(); showEl.classList.remove("s0", "s1", "s2", "s3"); showEl.classList.add("up", "on");
+    stopRace(); showEl.classList.remove("s0", "s1", "s2", "s3", "mt"); showEl.classList.add("up", "on"); startPix();
     showCard.innerHTML = uplHTML(sh); stepClass(0);
     sfx.drumroll(1.1); await wait(1200);
     openCurtain(); await wait(500); sfx.fanfare();

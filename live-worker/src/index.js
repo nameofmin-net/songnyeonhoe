@@ -285,7 +285,7 @@ export class Room extends DurableObject {
           extra.award = txt(body.award, 20); extra.desc = String(body.desc ?? "").slice(0, 200).trim(); extra.quote = String(body.quote ?? "").slice(0, 160).trim();
           const w = Number(body.winner); extra.winner = Number.isInteger(w) && w >= 0 && w < MAX ? w : -1;
           extra.rivals = ids(body.rivals).filter((n) => n !== extra.winner).slice(0, 7);
-        }
+        } else { extra.descTitle = txt(body.descTitle, 40); extra.desc = String(body.desc ?? "").slice(0, 200).trim(); }
         const sid = Number(body.sid);
         if (sid > 0) this.ctx.storage.sql.exec("UPDATE menus SET name = ?, title = ?, sub = ?, people = ?, extra = ? WHERE sid = ?", name, title, sub, JSON.stringify(people), JSON.stringify(extra), sid);
         else this.ctx.storage.sql.exec("INSERT INTO menus (name, title, sub, people, at, extra) VALUES (?, ?, ?, ?, ?, ?)", name, title, sub, JSON.stringify(people), Date.now(), JSON.stringify(extra));
