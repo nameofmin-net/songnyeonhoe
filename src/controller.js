@@ -3,7 +3,7 @@ import { ALL, adminKey, adminPost, avatarURL, sortedByName } from "./joinform.js
 
 const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const STEPS_MERIT = [["상 이름", "프로젝트 공로상 + 상 이름"], ["수상자", "프로젝트 이름 + 수상자 등장"], ["상 설명", "설명 타이틀 + 설명 · 축하"]];
-const STEPS_UPL = [["후보", "후보 등장"], ["상 이름", "올해의 유플리더스 + 상 이름 + 설명 타이틀"], ["발표", "수상자 · 축하"]];
+const STEPS_UPL = [["후보", "후보 등장"], ["상 이름", "올해의 유플리더스 + 상 이름 + 설명 타이틀"]];
 const STEPS_COVER = [["표지", "시상 앞 타이틀 화면"]];
 export const stepsOf = (kind) => (kind === "upleaders" ? STEPS_UPL : kind === "cover" ? STEPS_COVER : STEPS_MERIT);
 const COVERS = ["프로젝트 공로상", "장기근속상", "올해의 유플리더스", "휴식타임"];
@@ -197,13 +197,13 @@ export function mountController({ entries }) {
     if (sortMode === "here") ids = [...ids.filter((id) => here.has(id)), ...ids.filter((id) => !here.has(id))];
     if (draft.kind === "upleaders") {
       const rv = new Set(draft.rivals);
-      return ids.map((id) => `<label class="${draft.winner === id || rv.has(id) ? "on" : ""}" data-row="${id}"><img src="${avatarURL(id, 2, true)}" alt=""><span class="nm">${esc(ALL[id].name)}${ALL[id].rank ? `<small>${ALL[id].rank}</small>` : ""}${here.has(id) ? ` <span class="in">입장</span>` : ""}</span><span class="roles"><button type="button" class="win ${draft.winner === id ? "on" : ""}" data-a="win" data-id="${id}">🏆 수상</button><button type="button" class="riv ${rv.has(id) ? "on" : ""}" data-a="riv" data-id="${id}">🙋 후보</button></span></label>`).join("") || `<div class="empty">'${esc(query)}' 이름이 없어요</div>`;
+      return ids.map((id) => `<label class="${draft.winner === id || rv.has(id) ? "on" : ""}" data-row="${id}"><img src="${avatarURL(id, 2, true)}" alt=""><span class="nm">${esc(ALL[id].name)}${ALL[id].rank ? `<small>${ALL[id].rank}</small>` : ""}${here.has(id) ? ` <span class="in">입장</span>` : ""}</span><span class="roles"><button type="button" class="riv ${rv.has(id) ? "on" : ""}" data-a="riv" data-id="${id}">🙋 후보</button></span></label>`).join("") || `<div class="empty">'${esc(query)}' 이름이 없어요</div>`;
     }
     const pickedSet = new Set(draft.people);
     return ids.map((id) => `<label class="${pickedSet.has(id) ? "on" : ""}"><input type="checkbox" data-id="${id}" ${pickedSet.has(id) ? "checked" : ""}><img src="${avatarURL(id, 2, true)}" alt=""><span class="nm">${esc(ALL[id].name)}${ALL[id].rank ? `<small>${ALL[id].rank}</small>` : ""}</span>${here.has(id) ? `<span class="in">입장</span>` : ""}</label>`).join("") || `<div class="empty">'${esc(query)}' 이름이 없어요</div>`;
   }
   const pickedHTML = () => draft.kind === "upleaders"
-    ? `<span class="none">🏆 ${draft.winner >= 0 ? esc(ALL[draft.winner].name) : "수상자 미정"} · 🙋 후보 ${draft.rivals.length}/7${draft.rivals.length ? " — " + draft.rivals.map((id) => esc(ALL[id].name)).join(", ") : ""}</span>`
+    ? `<span class="none">🙋 후보 ${[draft.winner, ...draft.rivals].filter((x) => x >= 0).length}/8 ${[draft.winner, ...draft.rivals].filter((x) => x >= 0).map((id) => esc(ALL[id].name)).join(", ")}</span>`
     : (draft.people.length ? draft.people.map((id) => `<button data-a="unpick" data-id="${id}">${esc(ALL[id].name)} ✕</button>`).join("") : `<span class="none">아래에서 체크해 주세요</span>`);
   function refreshPicked() { el.querySelector(".picked").innerHTML = pickedHTML(); const c = el.querySelector(".pcnt"); if (c) c.textContent = draft.people.length; }
   function refreshList() { el.querySelector(".plist").innerHTML = listHTML(); }
@@ -235,7 +235,7 @@ export function mountController({ entries }) {
         <label class="f">상 설명<textarea data-f="desc" maxlength="200" placeholder="예) 올해 입사한 유플리더 중…">${esc(draft.desc)}</textarea></label>
         ${prizeHTML()}
         <label class="f">수상 소감·인용구<textarea data-f="quote" maxlength="160" placeholder="예) 세상을 보는 데는 두 가지 방법이 있습니다…">${esc(draft.quote)}</textarea></label>
-        ${peopleBox("수상자 1명(🏆)과 같이 무대에 설 후보(🙋 최대 7명)")}`;
+        ${peopleBox("🙋 후보 (최대 8명)")}`;
   }
   function coverFormHTML() {
     return `
@@ -307,7 +307,7 @@ export function mountController({ entries }) {
       const n = +b.dataset.id;
       if (a === "win") { draft.winner = draft.winner === n ? -1 : n; draft.rivals = draft.rivals.filter((x) => x !== n); }
       else if (draft.rivals.includes(n)) draft.rivals = draft.rivals.filter((x) => x !== n);
-      else { if (draft.rivals.length >= 7) { alert("후보는 최대 7명까지예요."); return; } draft.rivals = [...draft.rivals, n]; if (draft.winner === n) draft.winner = -1; }
+      else { if (draft.rivals.length + (draft.winner >= 0 ? 1 : 0) >= 8) { alert("후보는 최대 8명까지예요."); return; } draft.rivals = [...draft.rivals, n]; if (draft.winner === n) draft.winner = -1; }
       const sc = el.querySelector(".plist").scrollTop; refreshList(); el.querySelector(".plist").scrollTop = sc; refreshPicked(); return;
     }
     if (a === "sort") { sortMode = b.dataset.v; el.querySelectorAll(".seg button").forEach((x) => x.classList.toggle("on", x.dataset.v === sortMode)); refreshList(); return; }
@@ -319,7 +319,7 @@ export function mountController({ entries }) {
     if (a === "save") {
       if (draft.kind === "upleaders") {
         if (!draft.title.trim()) { msg = "상 이름을 적거나 위에서 상을 골라 주세요."; return renderEdit(); }
-        if (draft.winner < 0) { msg = "🏆 수상자 1명을 골라 주세요."; return renderEdit(); }
+        if (draft.winner < 0 && !draft.rivals.length) { msg = "🙋 후보를 골라 주세요."; return renderEdit(); }
         if (!draft.name.trim()) draft.name = draft.title;
       } else if (draft.kind === "cover") {
         if (!draft.title.trim()) { msg = "제목을 적거나 골라 주세요."; return renderEdit(); }
@@ -331,7 +331,7 @@ export function mountController({ entries }) {
       }
       if (!draft.name.trim()) { msg = "메뉴명을 적어 주세요."; return renderEdit(); }
       const body = { ...draft, title: draft.title.trim() || draft.name.trim() };
-      if (draft.kind === "upleaders") body.people = [draft.winner];
+      if (draft.kind === "upleaders") body.people = draft.winner >= 0 ? [draft.winner] : [];
       busy = true; msg = "저장 중…"; renderEdit();
       try { const r = await call("/api/menu/save", body); menus = r.menus; view = "list"; msg = "저장했어요 ✓"; } catch (err) { msg = err.message === "forbidden" ? "" : "저장에 실패했어요."; }
       busy = false; return render();

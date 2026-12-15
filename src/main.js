@@ -1357,15 +1357,12 @@ async function doShow(sh) {
 }
 // ---------- 올해의 유플리더스: 오프닝 → 상 소개 → 레이스(막판 역전) → 축하 ----------
 function uplHTML(sh) {
-  const w = ALL[sh.winner];
   const cands = [sh.winner, ...(sh.rivals || [])].filter((id) => ALL[id]).sort(() => Math.random() - 0.5);
   const fit = (t, max, wd) => Math.min(max, wd / Math.max(1, [...String(t)].length)).toFixed(2) + "cqw";
   // ① 후보만 등장 ② 올해의 유플리더스(작게) + 상 이름 + 상 설명 타이틀 ③ 수상자 발표
   return `<div class="up-p up-0"><div class="ppl up-c">${cands.map((id) => `<div class="pp" data-id="${id}"><div class="bub"></div><div class="emo"></div><canvas width="${SW}" height="${SH}"></canvas><b>${esc(ALL[id].name)}${ALL[id].rank ? `<small>${ALL[id].rank}</small>` : ""}</b></div>`).join("")}</div></div>
     <div class="up-p up-1"><div class="chips"><span class="chip">올해의 유플리더스</span></div><div class="lk"><div class="lk-big" style="font-size:${fit(sh.title, 9, 56)}">${esc(sh.title)}</div></div>
-      ${sh.descTitle ? `<div class="mm-dt" style="font-size:${fit(sh.descTitle, 4.6, 80)}">${esc(sh.descTitle)}</div>` : ""}${sh.desc ? `<p class="mm-desc">${esc(sh.desc)}</p>` : ""}${sh.prizeOn && sh.prize ? `<div class="sh-prize">상금 : ${esc(sh.prize)}</div>` : ""}</div>
-    <div class="up-p up-2"><div class="chips"><span class="chip">올해의 유플리더스</span><span class="chip line">${esc(sh.title)}</span></div>
-      <div class="up-frame"><canvas width="${SW}" height="${SH}"></canvas></div><div class="up-name">${w ? esc(w.name) : ""}${w?.rank ? `<small>${w.rank}</small>` : ""}</div>${sh.quote ? `<p class="mm-desc">“${esc(sh.quote)}”</p>` : ""}<div class="sh-congrats">CONGRATULATIONS!</div></div>`;
+      ${sh.descTitle ? `<div class="mm-dt" style="font-size:${fit(sh.descTitle, 4.6, 80)}">${esc(sh.descTitle)}</div>` : ""}${sh.desc ? `<p class="mm-desc">${esc(sh.desc)}</p>` : ""}${sh.prizeOn && sh.prize ? `<div class="sh-prize">상금 : ${esc(sh.prize)}</div>` : ""}</div>`;
 }
 // 후보들이 걸어 나와 줄지어 서면 → 스포트라이트가 사람들 사이를 오가다 수상자에서 멈춤 → 나머지 퇴장, 수상자 확대
 let spotRaf = 0;
@@ -1493,8 +1490,7 @@ async function doUpl(sh, isNew) {
   showCur = sh;
   if (sh.step === prev && !isNew) return;
   stepClass(sh.step);
-  if (sh.step === 1) { setTimeout(() => coinBurst(showCard.querySelector(".up-1 .sh-prize")), 700); }
-  if (sh.step === 2) { drawSpr(showCard.querySelector(".up-frame canvas"), sh.winner, 0, 0, new Map()); sfx.fanfare(); sfx.applause(3); confettiRain(); people.find((p) => p.d.id === sh.winner)?.emote("party"); }
+  if (sh.step === 1) { sfx.fanfare(); setTimeout(() => coinBurst(showCard.querySelector(".up-1 .sh-prize")), 700); }
 }
 function applyShow(sh) { if (document.body.classList.contains("awarding") !== !!sh) { document.body.classList.toggle("awarding", !!sh); resize(); } if (sh && officeOn) { officeOn = false; setTv(false); for (const r of people) if (r.seat?.office || r.seat?.leave) r.seat = null; document.body.classList.toggle("office", officeOn), $("#presT").textContent = "송년회 참석 중"; $("#waitT").textContent = "아직 도착 전"; } setTrack(sh ? "award" : quizOn() ? "quiz" : "carol"); showChain = showChain.then(() => doShow(sh)).catch(() => {}); }
 
