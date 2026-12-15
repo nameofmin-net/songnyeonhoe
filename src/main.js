@@ -815,15 +815,36 @@ function tick(nowMs) {
   }
   if (Q) drawBigDoll(CX, WALL + 6 + dollY, quizSt.dollFront, quizSt.dollFront && quizSt.q?.phase === "reveal", now);
   if (Q && quizSt.laser) {
+    // 굵은 빔 + 빔을 따라 흐르는 연한 물결 + 맞는 순간 터지는 충격파
     const L = quizSt.laser; L.t += dt;
-    const p = painterFor(frame), tx = L.r.x, ty = L.r.y - 14, a = Math.max(0, 1 - L.t / 0.3);
+    const p = painterFor(frame), tx = L.r.x, ty = L.r.y - 12, T = 0.6, u = L.t / T;
+    const grow = Math.min(1, L.t / 0.08), a = u < 0.7 ? 1 : Math.max(0, 1 - (u - 0.7) / 0.3), wide = 1 + 0.5 * Math.sin(L.t * 60);
+    const RED = C("#ff2a2a"), PINK = C("#ff9a9a"), WHITE = C("#fff4f4");
     for (const ex of [CX - 5.5 * DOLL_K, CX + 5.5 * DOLL_K]) {
       const ey = WALL + 6 - (76 - 16.5) * DOLL_K;
-      p.line(ex, ey, tx, ty, C("#ff3030"), a); p.line(ex + 1, ey, tx + 1, ty, C("#ffd0d0"), a);
-      p.glowLine(ex, ey, tx, ty, 3, C("#ff2020"), 0.8 * a);
+      const ex2 = ex + (tx - ex) * grow, ey2 = ey + (ty - ey) * grow, len = Math.hypot(ex2 - ex, ey2 - ey) || 1;
+      const nx = -(ey2 - ey) / len, ny = (ex2 - ex) / len;
+      p.glowLine(ex, ey, ex2, ey2, 10 * wide, RED, 0.7 * a); p.glowLine(ex, ey, ex2, ey2, 4, PINK, 0.6 * a);
+      for (let o = -2; o <= 2; o += 0.5) p.line(ex + nx * o, ey + ny * o, ex2 + nx * o, ey2 + ny * o, Math.abs(o) < 0.8 ? WHITE : RED, a);
+      // 연한 물결: 빔 양옆으로 사인파가 눈 → 목표 방향으로 흐른다
+      for (let k = 0; k < len; k += 1.5) {
+        const f = k / len, w = Math.sin(k * 0.3 - L.t * 40) * 5 * wide;
+        p.dot(ex + (ex2 - ex) * f + nx * w, ey + (ey2 - ey) * f + ny * w, PINK, 0.8 * a);
+        p.dot(ex + (ex2 - ex) * f - nx * w, ey + (ey2 - ey) * f - ny * w, PINK, 0.35 * a);
+      }
+      // 에너지 덩어리가 빔을 타고 내려감
+      for (let j = 0; j < 3; j++) { const f = (L.t * 3 + j / 3) % 1; p.glow(ex + (ex2 - ex) * f, ey + (ey2 - ey) * f, 4, WHITE, 0.6 * a); }
+      p.glow(ex, ey, 7 + 3 * wide, RED, 0.9 * a); // 눈 충전광
     }
-    p.glow(tx, ty, 10, C("#ff4040"), 0.8 * a);
-    if (L.t > 0.3) quizSt.laser = null;
+    if (grow >= 1) {
+      const hit = L.t - 0.08, r = 4 + hit * 70;
+      p.ring(tx, ty, r, 3, PINK, Math.max(0, 1 - hit * 2));
+      p.ring(tx, ty, r * 0.6, 1.5, WHITE, Math.max(0, 1 - hit * 3));
+      p.glow(tx, ty, 26, RED, a); p.glow(tx, ty, 10, WHITE, a);
+      if (!L.sparks) L.sparks = Array.from({ length: 14 }, () => { const an = Math.random() * 6.28, v = 40 + Math.random() * 80; return { vx: Math.cos(an) * v, vy: Math.sin(an) * v * 0.7 - 20 }; });
+      for (const sp of L.sparks) p.dot(tx + sp.vx * hit, ty + sp.vy * hit + 40 * hit * hit, Math.random() < 0.5 ? WHITE : C("#ffd84a"), Math.max(0, 1 - hit * 2));
+    }
+    if (L.t > T) quizSt.laser = null;
   }
   const items = [...people.map((r) => ({ y: r.onStage ? 104.5 : r.y, r })), ...(Q ? [] : (officeOn ? officeProps : props).map((p) => ({ y: p.y, p })))];
   items.sort((a, b) => a.y - b.y);
@@ -1603,8 +1624,8 @@ function applyQuiz(q, votes) {
       losers.slice(0, nZap).forEach((r, i) => setTimeout(() => {
         if (!quizOn() || r.zapped) return;
         quizSt.laser = { r, t: 0 }; sfx.laser(); r.speech = null;
-        setTimeout(() => { if (r.last) dissolve(r); r.zapped = true; sfx.dust(); shakeStage(); }, 140);
-      }, D + 700 + i * 320));
+        setTimeout(() => { if (r.last) dissolve(r); r.zapped = true; sfx.dust(); sfx.boom(); shakeStage(true); }, 160);
+      }, D + 700 + i * 520));
       setTimeout(() => losers.slice(nZap).forEach((r) => {
         if (!quizOn() || r.zapped) return;
         // 가장 가까운 화면 가장자리로 전력질주
