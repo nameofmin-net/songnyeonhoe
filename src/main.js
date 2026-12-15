@@ -1197,6 +1197,8 @@ function spriteImage(st, dir, step, cache) {
   for (let i = 0; i < spr.length; i++) { const v = spr[i]; if (!v) continue; img.data[i * 4] = v & 255; img.data[i * 4 + 1] = (v >>> 8) & 255; img.data[i * 4 + 2] = (v >>> 16) & 255; img.data[i * 4 + 3] = 255; }
   cache.set(k, img); return img;
 }
+// 여러 줄이면 가장 긴 줄 기준으로 글자 크기
+const fitL = (t, max, w) => Math.min(max, w / Math.max(1, ...String(t).split("\n").map((l) => [...l].length))).toFixed(2) + "cqw";
 function fillShow(sh) {
   const n = sh.people.length, ph = n <= 6 ? 10 : n <= 12 ? 8 : n <= 24 ? 6.5 : 5, pf = n <= 6 ? 1.4 : n <= 12 ? 1.3 : n <= 24 ? 1.15 : 1.05;
   showCard.style.setProperty("--ph", ph + "cqh"); showCard.style.setProperty("--pf", pf + "cqw");
@@ -1207,7 +1209,7 @@ function fillShow(sh) {
     <div class="mm mm-1"><div class="chips"><span class="chip big" style="font-size:${fit(sh.title, 6.4, 60)}">${esc(sh.title)}</span></div>${sh.sub ? `<div class="mm-proj" style="font-size:${fit(sh.sub, 3.4, 70)}">${esc(sh.sub)}</div>` : ""}
       <div class="ppl">${sh.people.filter((id) => ALL[id]).map((id) => `<div class="pp" data-id="${id}"><div class="bub"></div><div class="emo"></div><canvas width="${SW}" height="${SH}"></canvas><b>${esc(ALL[id].name)}${ALL[id].rank ? `<small>${ALL[id].rank}</small>` : ""}</b></div>`).join("")}</div></div>
     <div class="mm mm-2"><div class="chips"><span class="chip">프로젝트 공로상</span>${sh.sub ? `<span class="chip line">${esc(sh.sub)}</span>` : ""}</div>
-      ${sh.descTitle ? `<div class="mm-dt" style="font-size:${fit(sh.descTitle, 5.6, 84)}">${esc(sh.descTitle)}</div>` : sh.desc ? "" : `<div class="mm-dt" style="font-size:${fit(sh.sub || sh.title, 5.6, 84)}">${esc(sh.sub || sh.title)}</div>`}${sh.desc ? `<p class="mm-desc">${esc(sh.desc)}</p>` : ""}
+      ${sh.descTitle ? `<div class="mm-dt" style="font-size:${fitL(sh.descTitle, 5.6, 84)}">${esc(sh.descTitle)}</div>` : sh.desc ? "" : `<div class="mm-dt" style="font-size:${fit(sh.sub || sh.title, 5.6, 84)}">${esc(sh.sub || sh.title)}</div>`}${sh.desc ? `<p class="mm-desc">${esc(sh.desc)}</p>` : ""}
       <div class="sh-congrats">CONGRATULATIONS!</div></div>`;
   walkers = []; cancelAnimationFrame(walkRaf); walkRaf = 0;
 }
@@ -1362,7 +1364,7 @@ function uplHTML(sh) {
   // ① 후보만 등장 ② 올해의 유플리더스(작게) + 상 이름 + 상 설명 타이틀 ③ 수상자 발표
   return `<div class="up-p up-0"><div class="chips"><span class="chip">올해의 유플리더스</span></div><div class="mm-proj" style="font-size:${fit(sh.title + " 후보", 4.6, 70)}">${esc(sh.title)} 후보</div><div class="ppl up-c">${cands.map((id) => `<div class="pp" data-id="${id}"><div class="bub"></div><div class="emo"></div><canvas width="${SW}" height="${SH}"></canvas><b>${esc(ALL[id].name)}${ALL[id].rank ? `<small>${ALL[id].rank}</small>` : ""}</b></div>`).join("")}</div></div>
     <div class="up-p up-1"><div class="chips"><span class="chip">올해의 유플리더스</span></div><div class="lk"><div class="lk-big" style="font-size:${fit(sh.title, 9, 56)}">${esc(sh.title)}</div></div>
-      ${sh.descTitle ? `<div class="mm-dt" style="font-size:${fit(sh.descTitle, 4.6, 80)}">${esc(sh.descTitle)}</div>` : ""}${sh.desc ? `<p class="mm-desc">${esc(sh.desc)}</p>` : ""}${sh.prizeOn && sh.prize ? `<div class="sh-prize">상금 : ${esc(sh.prize)}</div>` : ""}</div>`;
+      ${sh.descTitle ? `<div class="mm-dt" style="font-size:${fitL(sh.descTitle, 4.6, 80)}">${esc(sh.descTitle)}</div>` : ""}${sh.desc ? `<p class="mm-desc">${esc(sh.desc)}</p>` : ""}${sh.prizeOn && sh.prize ? `<div class="sh-prize">상금 : ${esc(sh.prize)}</div>` : ""}</div>`;
 }
 // 후보들이 걸어 나와 줄지어 서면 → 스포트라이트가 사람들 사이를 오가다 수상자에서 멈춤 → 나머지 퇴장, 수상자 확대
 let spotRaf = 0;

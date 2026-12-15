@@ -231,7 +231,7 @@ export function mountController({ entries }) {
           <div class="awards">${UPL_AWARDS.map(([k, n, p]) => `<button data-a="award" data-v="${k}" class="${draft.award === k ? "on" : ""}">${n}<small>${p}</small></button>`).join("")}</div></div>
         <label class="f">상 이름<input type="text" data-f="title" maxlength="40" value="${esc(draft.title)}" placeholder="예) 올해의 루키"></label>
         <label class="f">메뉴명<input type="text" data-f="name" maxlength="30" value="${esc(draft.name)}" placeholder="비우면 상 이름과 같게"></label>
-        <label class="f">상 설명 타이틀<input type="text" data-f="descTitle" maxlength="40" value="${esc(draft.descTitle)}" placeholder="예) 올해 가장 빛난 신입"></label>
+        <label class="f">상 설명 타이틀<textarea data-f="descTitle" maxlength="80" rows="2" placeholder="예) 올해 가장 빛난 신입">${esc(draft.descTitle)}</textarea></label>
         <label class="f">상 설명<textarea data-f="desc" maxlength="200" placeholder="예) 올해 입사한 유플리더 중…">${esc(draft.desc)}</textarea></label>
         ${prizeHTML()}
         <label class="f">수상 소감·인용구<textarea data-f="quote" maxlength="160" placeholder="예) 세상을 보는 데는 두 가지 방법이 있습니다…">${esc(draft.quote)}</textarea></label>
@@ -247,7 +247,7 @@ export function mountController({ entries }) {
     return `
         <label class="f">상 이름<input type="text" data-f="title" maxlength="40" value="${esc(draft.title)}" placeholder="예) 이어달리기상"></label>
         <label class="f">프로젝트 이름<input type="text" data-f="sub" maxlength="60" value="${esc(draft.sub)}" placeholder="예) KB국민은행 UX 운영팀"></label>
-        <label class="f">상 설명 타이틀<input type="text" data-f="descTitle" maxlength="40" value="${esc(draft.descTitle)}" placeholder="예) 4년을 쉬지 않고 이어 달린 팀"></label>
+        <label class="f">상 설명 타이틀<textarea data-f="descTitle" maxlength="80" rows="2" placeholder="예) 4년을 쉬지 않고 이어 달린 팀">${esc(draft.descTitle)}</textarea></label>
         <label class="f">상 설명<textarea data-f="desc" maxlength="200" placeholder="예) 담당자가 바뀌어도 바통을 놓치지 않고…">${esc(draft.desc)}</textarea></label>
         <label class="f">메뉴명<input type="text" data-f="name" maxlength="30" value="${esc(draft.name)}" placeholder="비우면 상 이름과 같게"></label>
         ${peopleBox(`<span>수상자 <span class="pcnt">${draft.people.length}</span>명</span>`)}`;
