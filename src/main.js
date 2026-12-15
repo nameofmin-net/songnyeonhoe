@@ -1595,6 +1595,8 @@ function applyQuiz(q, votes) {
         if (v === Qn.a) r.emote("party"); else { losers.push(r); r.say(v ? "헉…! 😱" : "앗 안 골랐다…", 2); }
       }
       if (!losers.length) sfx.fanfare();
+      // 오답자가 있으면: 화면이 빨갛게 경보 → 영희 얼굴 컷인(필살기) → 그다음 레이저·도망
+      const D = losers.length ? dollCutIn() : 0;
       // 인형 눈 레이저: 몇 명만 맞고(가루), 나머지는 비명 지르며 화면 밖으로 도망
       losers.sort(() => Math.random() - 0.5);
       const nZap = Math.min(losers.length, Math.max(1, Math.round(losers.length * 0.35)), 5);
@@ -1602,7 +1604,7 @@ function applyQuiz(q, votes) {
         if (!quizOn() || r.zapped) return;
         quizSt.laser = { r, t: 0 }; sfx.laser(); r.speech = null;
         setTimeout(() => { if (r.last) dissolve(r); r.zapped = true; sfx.dust(); shakeStage(); }, 140);
-      }, 700 + i * 320));
+      }, D + 700 + i * 320));
       setTimeout(() => losers.slice(nZap).forEach((r) => {
         if (!quizOn() || r.zapped) return;
         // 가장 가까운 화면 가장자리로 전력질주
@@ -1612,10 +1614,30 @@ function applyQuiz(q, votes) {
         for (const o of opts) { if ((k -= o.w) <= 0) { ex = o; break; } }
         r.seat = { x: ex.x, y: ex.y, stand: true, fast: true, flee: true }; r.timer = 0; r.state = "walk"; r.fx = r.fx.filter((f) => !f.loop);
         r.speed = Math.max(r.speed, 26); r.say(choose(["도망쳐!!", "살려줘요 😱", "으아아악", "엄마!!"]), 1.6);
-      }), 500);
+      }), D + 500);
     }, 900);
   }
   renderQuizBar();
+}
+// ---------- 영희 필살기 컷인 ----------
+let dollFaceURL = null;
+function dollFace() {
+  if (dollFaceURL) return dollFaceURL;
+  const f = createFrame(40, 30), p = painterFor(f);
+  drawDoll(p, 20, 78, true, true, 0);
+  const cv = document.createElement("canvas"); cv.width = 40; cv.height = 30;
+  const g = cv.getContext("2d"), img = g.createImageData(40, 30);
+  new Uint32Array(img.data.buffer).set(f.color); g.putImageData(img, 0, 0);
+  return (dollFaceURL = cv.toDataURL());
+}
+function dollCutIn() {
+  const el = document.createElement("div"); el.className = "cutin";
+  el.innerHTML = `<div class="ci-red"></div><div class="ci-band"><div class="ci-lines"></div><img alt="" src="${dollFace()}"></div><div class="ci-txt">오답자 발견!!</div>`;
+  stage.appendChild(el);
+  sfx.alarm(); shakeStage(true); setTimeout(() => sfx.boom(), 450);
+  setTimeout(() => el.classList.add("out"), 1500);
+  setTimeout(() => el.remove(), 1900);
+  return 1600;
 }
 function onVote(m) {
   if (!quizOn() || m.idx !== quizSt.q.idx) return;
