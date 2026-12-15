@@ -1552,7 +1552,11 @@ async function doGift(sh, isNew) {
     const pop = showCard.querySelector(".g-pop"), g = (sh.gifts || []).find((x) => x.n === sh.last) || { name: "" };
     pop.hidden = false; pop.className = "g-pop shake";
     pop.innerHTML = `<div class="g-big"><img alt="" src="${giftBoxURL}"><b>${sh.last}</b></div>`;
-    sfx.drumroll(1); await wait(1100);
+    // 흔들 → 멈춤 → 흔들 → 멈춤 → 작아지며 부들부들 → 펑!
+    sfx.pop(); setTimeout(() => sfx.pop(), 700); setTimeout(() => sfx.drumroll(0.8), 1400);
+    await wait(2250);
+    pop.className = "g-pop burst"; sfx.boom(); shakeStage(true);
+    await wait(260);
     pop.className = "g-pop open"; pop.innerHTML = `<div class="g-num">${sh.last}번</div>${g.v ? `<img class="g-photo" alt="" src="${giftSrc(sh.sid, g)}">` : ""}<div class="g-name">${esc(g.name)}</div>`;
     sfx.fanfare(); sfx.applause(2); confettiRain();
     await wait(3400);
