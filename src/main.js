@@ -52,7 +52,8 @@ function resize() {
     dpr = devicePixelRatio || 1; ov.width = Math.round(cw * dpr); ov.height = Math.round(ch * dpr);
     return;
   }
-  const wide = innerWidth >= 1000, side = wide ? 236 + 300 + 24 : 0;
+  const awarding = document.body.classList.contains("awarding");
+  const wide = innerWidth >= 1000, side = wide ? (awarding ? 0 : 236 + 12) + 300 + 12 : 0;
   document.body.classList.toggle("narrow", !wide);
   const avail = Math.min((innerWidth - 24 - side) / W, ((wide ? innerHeight : innerHeight * 0.62) - 20) / H);
   S = Math.max(1, avail);
@@ -1480,7 +1481,7 @@ async function doUpl(sh, isNew) {
   if (sh.step === 2 && prev !== 3) startSpotlight(sh);
   if (sh.step === 3) { if (!showCard.querySelector(".up-2.done")) revealWinner(sh); sfx.fanfare(); sfx.applause(3); confettiRain(); }
 }
-function applyShow(sh) { if (sh && officeOn) { officeOn = false; setTv(false); for (const r of people) if (r.seat?.office || r.seat?.leave) r.seat = null; document.body.classList.toggle("office", officeOn), $("#presT").textContent = "송년회 참석 중"; $("#waitT").textContent = "아직 도착 전"; } setTrack(sh ? "award" : quizOn() ? "quiz" : "carol"); showChain = showChain.then(() => doShow(sh)).catch(() => {}); }
+function applyShow(sh) { if (document.body.classList.contains("awarding") !== !!sh) { document.body.classList.toggle("awarding", !!sh); resize(); } if (sh && officeOn) { officeOn = false; setTv(false); for (const r of people) if (r.seat?.office || r.seat?.leave) r.seat = null; document.body.classList.toggle("office", officeOn), $("#presT").textContent = "송년회 참석 중"; $("#waitT").textContent = "아직 도착 전"; } setTrack(sh ? "award" : quizOn() ? "quiz" : "carol"); showChain = showChain.then(() => doShow(sh)).catch(() => {}); }
 
 // ---------- 기본 메뉴: OX 퀴즈 ----------
 var quizSt = { q: null, votes: {}, dollFront: false };
