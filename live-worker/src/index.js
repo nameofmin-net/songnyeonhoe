@@ -55,7 +55,7 @@ export class Room extends DurableObject {
     this.show = null;
     this.mode = null;
     this.quizQs = []; this.quiz = null; this.votes = new Map();
-    ctx.blockConcurrencyWhile(async () => { this.show = (await ctx.storage.get("show")) || null; this.mode = (await ctx.storage.get("mode")) || null; this.quizQs = (await ctx.storage.get("quizQs")) || []; this.quiz = (await ctx.storage.get("quiz")) || null; this.office = !!(await ctx.storage.get("office")); this.admins = (await ctx.storage.get("admins")) || null; });
+    ctx.blockConcurrencyWhile(async () => { this.show = (await ctx.storage.get("show")) || null; this.mode = (await ctx.storage.get("mode")) || null; this.quizQs = (await ctx.storage.get("quizQs")) || []; this.quiz = (await ctx.storage.get("quiz")) || null; this.office = !!(await ctx.storage.get("office")); this.admins = (await ctx.storage.get("admins")) || null; this.tables = (await ctx.storage.get("tables")) || {}; });
     this.reqs = new Map(); this.reqN = 0;
   }
   menus() {
@@ -86,6 +86,7 @@ export class Room extends DurableObject {
       server.send(JSON.stringify({ type: "mode", mode: this.mode }));
       server.send(JSON.stringify({ type: "office", on: this.office }));
       server.send(JSON.stringify({ type: "admins", ids: this.admins }));
+      server.send(JSON.stringify({ type: "tables", map: this.tables }));
       server.send(JSON.stringify({ type: "quiz", quiz: this.quiz, votes: Object.fromEntries(this.votes) }));
       return new Response(null, { status: 101, webSocket: client });
     }
@@ -207,12 +208,24 @@ export class Room extends DurableObject {
     if (path.startsWith("/api/admin/")) {
       if (!this.admin(req)) return json(req, { error: "forbidden" }, 403);
       if (path === "/api/admin/check") return json(req, { ok: true });
-      if (path === "/api/admin/list") return json(req, { ok: true, admins: this.admins, reqs: [...this.reqs.values()].filter((r) => r.status === "wait") });
+      if (path === "/api/admin/list") return json(req, { ok: true, admins: this.admins, tables: this.tables, reqs: [...this.reqs.values()].filter((r) => r.status === "wait") });
       if (path === "/api/admin/set") {
         this.admins = (Array.isArray(body.ids) ? body.ids : []).map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n < MAX).slice(0, 30);
         await this.ctx.storage.put("admins", this.admins);
         this.broadcast({ type: "admins", ids: this.admins });
         return json(req, { ok: true, admins: this.admins });
+      }
+      // 🍽 테이블 배정: { 이름: 테이블 } 통째로 저장(직접 입력 손님도 이름으로 맞춘다)
+      if (path === "/api/admin/tables") {
+        const map = {}, src = body.map && typeof body.map === "object" ? body.map : {};
+        for (const [k, v] of Object.entries(src).slice(0, 300)) {
+          const nm = cleanStyle({ nm: k }).nm, t = String(v ?? "").replace(/\s+/g, " ").trim().slice(0, 10);
+          if (nm && t) map[nm] = t;
+        }
+        this.tables = map;
+        await this.ctx.storage.put("tables", map);
+        this.broadcast({ type: "tables", map });
+        return json(req, { ok: true, map });
       }
       if (path === "/api/admin/decide") {
         const r = this.reqs.get(String(body.rid || "")); if (!r) return json(req, { error: "gone" }, 404);

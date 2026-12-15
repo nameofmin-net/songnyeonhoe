@@ -7,6 +7,7 @@ import { ROSTER } from "./roster.js";
 export const ALL = makePopulation(0, 2026, ROSTER);
 ALL.forEach((d, i) => { d.rank = ROSTER[i].rank; d.guest = !!ROSTER[i].guest; if (d.guest) d.name = "손님"; });
 export const MAX = ALL.length;
+export const ROSTER_NAMES = ALL.filter((d) => !d.guest).map((d) => d.name);
 export const byId = (id) => ALL[id];
 export const sortedByName = (ids) => [...ids].sort((a, b) => ALL[a].name.localeCompare(ALL[b].name, "ko"));
 
@@ -59,6 +60,11 @@ function watchPlaza() {
 // 👊 날리기는 관리자만: 관리자 명단이 바뀌면 버튼도 다시 보이거나 숨긴다
 const kickVis = () => { const me = readMe(); for (const b of document.querySelectorAll('[data-emo="kick"]')) b.hidden = !(me !== null && isAdmin(me)); };
 export const setAdmins = (ids) => { adminIds = Array.isArray(ids) ? ids : null; kickVis(); };
+// 🍽 테이블 배정(이름 → 테이블). 관리자 페이지에서 정하고 서버가 모두에게 알려 준다
+let tables = {}, tableWatch = null, tablesIn = false;
+export const tableLabel = (t) => (!t ? "" : /^\d+$/.test(t) ? `${t}번 테이블` : /테이블$/.test(t) ? t : `${t} 테이블`);
+export const tableOf = (id) => (ALL[id]?.name ? tables[ALL[id].name] || "" : "");
+function setTables(map) { const prev = tables, first = !tablesIn; tablesIn = true; tables = map && typeof map === "object" ? map : {}; tableWatch?.(prev, first); }
 const ADMIN_LS = "songnyeonhoe-admin";
 export const adminKey = { get: () => { try { return localStorage.getItem(ADMIN_LS) || ""; } catch { return ""; } }, set: (k) => { try { k ? localStorage.setItem(ADMIN_LS, k) : localStorage.removeItem(ADMIN_LS); } catch {} } };
 export const sendQuizVote = (id, pick) => post("/api/quiz/vote", { id, pick });
@@ -85,6 +91,7 @@ export function connectLive(h) {
       else if (m.type === "reload") h.reload?.();
       else if (m.type === "admins") { setAdmins(m.ids); h.admins?.(m.ids); }
       else if (m.type === "adminreq") h.adminreq?.();
+      else if (m.type === "tables") { setTables(m.map); h.tables?.(tables); }
       else if (m.type === "music") h.music?.(m.play);
       else if (m.type === "chatlog") h.chatlog?.(m.items || []);
       else if (m.type === "chat") h.chat?.(m);
@@ -172,6 +179,15 @@ const CSS = `
 .kpick .hits img { width: 24px; height: 36px; image-rendering: pixelated; }
 .kpick .hits .rk { font-size: 11px; color: #9a90b0; }
 .kpick .none { font-size: 13px; color: #9a90b0; padding: 8px 2px; }
+.tbl-box { text-align: center; align-items: stretch; }
+.tbl-box .tbl-ic { font-size: 40px; line-height: 1; }
+.tbl-box .tbl-who { font-size: 15px; color: #c9c0dc; }
+.tbl-box .tbl-no { font-size: 30px; color: #ffd84a; margin: 2px 0 6px; }
+.me-tbl { display: inline-block; margin-top: 6px; font-size: 13px; color: #1c1624; background: #ffd84a; padding: 2px 8px; }
+.me-tbl:empty { display: none; }
+.mob-head .who small .me-tbl { margin: 0 6px 0 0; padding: 0 5px; font-size: 11px; }
+.agate-box .btn { font: inherit; font-size: 16px; padding: 12px; color: #1c1624; background: #ffd84a; border: 2px solid #fff3b0; box-shadow: 0 4px 0 #8a6a10; cursor: pointer; }
+.agate-box .btn:active { transform: translateY(2px); box-shadow: none; }
 .agate-msg { font-size: 13px; color: #ffd84a; min-height: 1.2em; }
 .jf select:focus, .jf textarea:focus { outline: none; border-color: #ffd84a; }
 .jf textarea { resize: none; height: 72px; line-height: 1.5; }
@@ -455,7 +471,24 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
     if (lock) writeMe(id);
     if (entry) setOverride(id, entry.style);
     showMe(id, why);
+    if (lock && (why === "new" || why === "already")) tablePop(id);
   }
+  // 🍽 입장하면 "OO 님은 3번 테이블입니다" 확인창(배정이 없으면 띄우지 않음)
+  function tablePop(id, changed = false) {
+    const t = tableOf(id); if (!t) return;
+    root.ownerDocument.querySelector(".agate.tbl")?.remove();
+    const g = document.createElement("div"); g.className = "agate tbl";
+    g.innerHTML = `<div class="agate-box tbl-box"><div class="tbl-ic">🍽</div><div class="tbl-who">${changed ? "테이블이 바뀌었어요!<br>" : ""}${esc(ALL[id].name)} 님은</div><div class="tbl-no">${esc(tableLabel(t))}</div><p>입니다. 자리에 앉아 주세요 😊</p><button type="button" class="btn">확인</button></div>`;
+    g.querySelector("button").addEventListener("click", () => g.remove());
+    document.body.appendChild(g);
+    try { navigator.vibrate?.(120); } catch {}
+  }
+  if (lock) tableWatch = (prev, first) => {
+    if (view !== "me" || me === null) return;
+    for (const el of root.querySelectorAll(".me-tbl")) el.textContent = tableOf(me) ? "🍽 " + tableLabel(tableOf(me)) : "";
+    const nm = ALL[me].name, t = tableOf(me);
+    if (t && !first && prev[nm] !== t) tablePop(me, !!prev[nm]);
+  };
 
   function showMe(id, why = "") {
     view = "me"; me = id; clearInterval(timer);
@@ -467,7 +500,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
       <div class="jf">
         <div class="me-stage">
           <div class="me-pv"><canvas width="${PW}" height="${PH}"></canvas></div>
-          <div><div class="me-name ${d.style.gender}">${esc(d.name)} 님</div><div class="me-sub">${sub}</div></div>
+          <div><div class="me-name ${d.style.gender}">${esc(d.name)} 님</div><div class="me-sub">${sub}</div><div class="me-tbl">${tableOf(id) ? "🍽 " + esc(tableLabel(tableOf(id))) : ""}</div></div>
         </div>
         <div class="sec">
           <h3>올해 한마디</h3>
@@ -491,7 +524,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
         <div class="mob">
           <header class="mob-head">
             <img class="mob-av" src="${avatarURL(id, 2)}" alt="">
-            <div class="who"><b class="${d.style.gender}">${esc(d.name)} 님</b><small class="mob-live">${sub}</small></div>
+            <div class="who"><b class="${d.style.gender}">${esc(d.name)} 님</b><small class="mob-live"><span class="me-tbl">${tableOf(id) ? "🍽 " + esc(tableLabel(tableOf(id))) : ""}</span>${sub}</small></div>
             ${isAdmin(id) && onController ? `<button class="btn ctl-btn" data-act="ctl">🎮</button>` : ""}${isAdmin(id) ? `<a class="btn ctl-btn" href="admin.html" aria-label="관리자 설정">⚙️</a>` : ""}
             <button class="btn sub ctl-btn" data-act="watch" aria-label="광장 보기">📺</button>
             <button class="btn sub${isAdmin(id) ? " ctl-btn" : ""}" data-act="edit" aria-label="캐릭터 수정">${isAdmin(id) ? "✏️" : "캐릭터 수정"}</button>
