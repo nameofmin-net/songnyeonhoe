@@ -1198,7 +1198,7 @@ function spriteImage(st, dir, step, cache) {
   cache.set(k, img); return img;
 }
 function fillShow(sh) {
-  const n = sh.people.length, ph = n <= 6 ? 14 : n <= 12 ? 11 : n <= 24 ? 8.5 : 6, pf = n <= 6 ? 1.7 : n <= 12 ? 1.5 : n <= 24 ? 1.3 : 1.15;
+  const n = sh.people.length, ph = n <= 6 ? 10 : n <= 12 ? 8 : n <= 24 ? 6.5 : 5, pf = n <= 6 ? 1.4 : n <= 12 ? 1.3 : n <= 24 ? 1.15 : 1.05;
   showCard.style.setProperty("--ph", ph + "cqh"); showCard.style.setProperty("--pf", pf + "cqw");
   const fit = (t, max, w) => Math.min(max, w / Math.max(1, [...String(t)].length)).toFixed(2) + "cqw";
   // ① 프로젝트 공로상(작게) + 상 이름 ② 상 이름(작게) + 프로젝트 + 수상자 ③ 상 이름·프로젝트(작게) + 설명 타이틀 + 설명
