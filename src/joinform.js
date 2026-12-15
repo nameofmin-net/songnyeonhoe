@@ -293,6 +293,12 @@ button:disabled { opacity: .45; filter: grayscale(.6); cursor: default; }
 .aw-glist { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; } .aw-glist span { font-size: 13px; padding: 4px 8px; box-shadow: inset 0 0 0 2px #2f5bff; color: #dfe6ff; } .aw-glist span { display: inline-flex; align-items: center; gap: 4px; } .aw-glist img { width: 22px; height: 22px; object-fit: cover; background: #fff; } .aw-gimg { width: 160px; height: 160px; object-fit: cover; background: #fff; box-shadow: 0 0 0 4px #ffd84a; }
 .aw-glist span.got { opacity: .35; text-decoration: line-through; }
 .aw-gnum { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; width: 100%; } .aw-gnum span { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; background: #0029d2; font-size: 16px; } .aw-gnum span.off { background: #222; color: #555; }
+.aw-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; }
+.aw-tiles > div { aspect-ratio: 1; position: relative; display: flex; flex-direction: column; background: #0a1440; box-shadow: inset 0 0 0 2px #2f5bff; overflow: hidden; }
+.aw-tiles img, .aw-tiles span { flex: 1; min-height: 0; width: 100%; object-fit: cover; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 28px; } .aw-tiles span { background: #0029d2; }
+.aw-tiles b { font-size: 11px; font-weight: normal; padding: 3px; background: #0029d2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.aw-tiles i { position: absolute; left: 0; top: 0; font-style: normal; font-size: 12px; padding: 1px 5px; background: #ffd84a; color: #1c1624; }
+.aw-tiles > div.off { opacity: .3; filter: grayscale(1); }
 .aw-prize { font-size: 18px; color: #39ff7a; }
 .aw-cg { font-size: 14px; letter-spacing: .25em; color: #39ff7a; }
 .aw-ppl { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 10px; margin-top: 6px; }
@@ -619,8 +625,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
           const src = (g) => (g.v ? `${API}/api/gift/img?sid=${sh.sid}&n=${g.n}&v=${g.v}` : "");
           const lg = sh.last && Date.now() - (sh.lastAt || 0) < 15000 ? gs.find((g) => g.n === sh.last) : null;
           h = `${chip("2026 UPPY AWARD")}<div class="aw-big">${esc(sh.title)}</div>${lg ? `<div class="aw-mid">🎁 ${lg.n}번 · ${esc(lg.name)}</div>${lg.v ? `<img class="aw-gimg" alt="" src="${src(lg)}">` : ""}` : ""}
-            <div class="aw-glist">${[...gs].sort((a, b) => a.name.localeCompare(b.name, "ko")).map((g) => `<span class="${op.has(g.n) ? "got" : ""}">${g.v ? `<img alt="" src="${src(g)}">` : ""}${esc(g.name)}</span>`).join("")}</div>
-            <div class="aw-gnum">${gs.map((g) => `<span class="${op.has(g.n) ? "off" : ""}">${g.n}</span>`).join("")}</div>`;
+            <div class="aw-tiles">${gs.map((g) => `<div class="${op.has(g.n) ? "off" : ""}"><i>${g.n}</i>${g.v ? `<img alt="" src="${src(g)}">` : `<span>🎁</span>`}<b>${esc(g.name)}</b></div>`).join("")}</div>`;
         } else if (sh.kind === "cover") h = `${chip("2026 UPPY AWARD")}<div class="aw-big">${esc(sh.title)}</div>`;
         else if (sh.kind === "upleaders") {
           const c = [sh.winner, ...(sh.rivals || [])].filter((i) => i >= 0);

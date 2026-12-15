@@ -1509,12 +1509,10 @@ function drawSpr(cv, id, dir, step, cache) {
 const giftSrc = (sid, g) => (g && g.v ? `${API}/api/gift/img?sid=${sid}&n=${g.n}&v=${g.v}` : "");
 function giftHTML(sh) {
   const gs = (sh.gifts || []).filter((g) => typeof g === "object"), op = new Set(sh.opened || []), N = gs.length;
-  const cols = Math.min(10, Math.max(4, Math.ceil(Math.sqrt(N * 2))));
-  // 위: 어떤 선물이 있는지(사진 + 이름, 번호는 숨김) · 아래: 번호 상자
-  const shown = [...gs].sort((a, b) => a.name.localeCompare(b.name, "ko"));
+  const cols = Math.min(8, Math.max(3, Math.ceil(Math.sqrt(N * 1.8))));
+  // 정사각형 틀 안에 선물(사진 + 이름), 번호는 모서리 배지. 열린 선물은 흐리게
   return `<div class="mm mm-0 gift"><div class="chips"><span class="chip">2026 UPPY AWARD</span></div><div class="g-title">${esc(sh.title)}</div>
-    <div class="g-list">${shown.map((g) => `<span class="${op.has(g.n) ? "got" : ""}">${g.v ? `<img alt="" src="${giftSrc(sh.sid, g)}">` : ""}${esc(g.name)}</span>`).join("")}</div>
-    <div class="g-grid" style="grid-template-columns:repeat(${cols},1fr);--gs:${Math.min(7, 62 / cols).toFixed(2)}cqw">${gs.map((g) => op.has(g.n) ? `<div class="g-box off">${g.v ? `<img alt="" src="${giftSrc(sh.sid, g)}">` : ""}<b>${g.n}</b><small>${esc(g.name)}</small></div>` : `<div class="g-box"><b>${g.n}</b></div>`).join("")}</div></div>
+    <div class="g-tiles" style="grid-template-columns:repeat(${cols},1fr);--gt:${Math.min(13, 80 / cols).toFixed(2)}cqw">${gs.map((g) => `<div class="g-tile${op.has(g.n) ? " off" : ""}"><i>${g.n}</i>${g.v ? `<img alt="" src="${giftSrc(sh.sid, g)}">` : `<span class="g-ph">🎁</span>`}<b>${esc(g.name)}</b></div>`).join("")}</div></div>
     <div class="g-pop" hidden></div>`;
 }
 async function doGift(sh, isNew) {
