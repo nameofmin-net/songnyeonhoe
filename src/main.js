@@ -1644,46 +1644,17 @@ function drawBigDoll(cx, footY, front, eyes, t) {
 }
 // ---------- 영희 필살기 컷인 ----------
 let dollFaceURL = null;
-// 컷인용 얼굴: 광장 인형(40px)보다 촘촘한 96px 초상을 둥근 도형으로 그린 뒤 픽셀 느낌으로 확대
+// 컷인 얼굴 = 광장 영희(빨간 눈)의 머리 부분을 그대로 잘라 크게
 function dollFace() {
   if (dollFaceURL) return dollFaceURL;
-  const S = 96, cv = document.createElement("canvas"); cv.width = S; cv.height = S;
-  const g = cv.getContext("2d");
-  const ell = (x, y, rx, ry, c, a = 1) => { g.globalAlpha = a; g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; };
-  const HAIR = "#17131d", HAIR2 = "#2c2634", SKIN = "#f4e2d2", SKIN2 = "#e6c9b4";
-  // 양갈래 묶음
-  for (const sx of [-1, 1]) { ell(48 + sx * 37, 64, 9, 12, HAIR); ell(48 + sx * 37, 60, 4, 5, HAIR2, .7); ell(48 + sx * 31, 55, 4, 3.4, "#7a5aa8"); ell(48 + sx * 33, 58, 3.4, 3, "#9a7ac8"); }
-  // 뒷머리
-  ell(48, 44, 36, 38, HAIR);
-  // 얼굴(아래로 살짝 통통한 볼)
-  ell(48, 52, 27, 29, SKIN);
-  ell(48, 64, 25, 17, SKIN);
-  ell(48, 70, 20, 10, SKIN2, .35);
-  // 귀
-  for (const sx of [-1, 1]) ell(48 + sx * 27, 54, 4, 6, SKIN2);
-  // 앞머리(일자)
-  g.fillStyle = HAIR; g.beginPath(); g.moveTo(14, 40); g.quadraticCurveTo(14, 8, 48, 8); g.quadraticCurveTo(82, 8, 82, 40); g.lineTo(76, 40); g.lineTo(76, 34); g.lineTo(20, 34); g.lineTo(20, 40); g.closePath(); g.fill();
-  g.fillStyle = HAIR2; g.globalAlpha = .6; for (let i = 0; i < 7; i++) g.fillRect(26 + i * 7, 18, 1, 15); g.globalAlpha = 1;
-  ell(40, 16, 10, 3, "#ffffff", .12);
-  // 머리핀
-  g.fillStyle = "#8a6ac0"; g.fillRect(60, 20, 8, 3);
-  // 눈: 흰자 + 빨갛게 빛나는 눈동자
-  for (const sx of [-1, 1]) {
-    const ex = 48 + sx * 11, ey = 50;
-    ell(ex, ey, 6, 4.4, "#fbf6f2");
-    ell(ex, ey + .3, 3.6, 3.6, "#ff2020");
-    ell(ex, ey + .3, 1.6, 1.6, "#ffe0e0");
-    g.fillStyle = "#2a1f26"; g.fillRect(ex - 6, ey - 5, 12, 1.4); // 쌍꺼풀 선
-    g.fillStyle = "#4a3a3a"; g.globalAlpha = .55; g.fillRect(ex - 5, ey - 10, 10, 1.4); g.globalAlpha = 1; // 눈썹
-  }
-  // 코·볼·입
-  ell(48, 60, 1.6, 1.1, SKIN2);
-  for (const sx of [-1, 1]) ell(48 + sx * 15, 62, 5.5, 3.2, "#f39aa0", .45);
-  ell(48, 69, 4.4, 2, "#d9727e"); ell(48, 68.3, 4.4, .8, "#b8505e", .7);
-  // 저해상도로 다시 찍어 픽셀화(가장자리 계단을 부드럽게 남김)
-  const L = 64, lc = document.createElement("canvas"); lc.width = L; lc.height = L;
-  const lg = lc.getContext("2d"); lg.imageSmoothingEnabled = true; lg.drawImage(cv, 0, 0, L, L);
-  return (dollFaceURL = lc.toDataURL());
+  const f = createFrame(40, 78), p = painterFor(f);
+  drawDoll(p, 20, 77, true, true, 0);
+  const X0 = 3, Y0 = 0, w = 34, h = 31;
+  const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+  const g = cv.getContext("2d"), img = g.createImageData(w, h), buf = new Uint32Array(img.data.buffer);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) buf[y * w + x] = f.color[(Y0 + y) * 40 + X0 + x];
+  g.putImageData(img, 0, 0);
+  return (dollFaceURL = cv.toDataURL());
 }
 function dollCutIn() {
   const el = document.createElement("div"); el.className = "cutin";
