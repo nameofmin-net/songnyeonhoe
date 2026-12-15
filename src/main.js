@@ -1506,6 +1506,25 @@ function drawSpr(cv, id, dir, step, cache) {
   const g = cv.getContext("2d"); g.clearRect(0, 0, SW, SH); g.putImageData(img, 0, 0);
 }
 // ---------- 🎁 선물 뽑기: 선물 목록 + 번호 상자, 연 번호는 비활성 ----------
+// 픽셀 선물 상자(빨간 상자 + 파란 리본·나비매듭). 왼쪽은 그늘, 오른쪽은 밝게
+const GIFT_PX = [
+  "....lBB...Bll...",
+  "...lBRRB.BRRBl..",
+  "...BRllBBBllRB..",
+  "....BbRbbbRbB...",
+  ".LLRRRbbbbbRRLL.",
+  "LRRRRRRbbBRRRRRL",
+  "rrrrrRRbbBRRRRRR",
+  ".drrrrRbnBRRRRR.",
+  ".ddrrrrbnBRRRRR.",
+  ".ddrrrrbnBRRRRR.",
+  ".ddrrrrbnBRRRRR.",
+  ".ddrrrrbnBRRRRR.",
+  ".ddrrrrbnBRRRRR.",
+  "..ddrrrbnBRRRR..",
+];
+const GIFT_PAL = { R: "#e0203a", r: "#b81a46", d: "#7a1e3a", L: "#ff6a6a", B: "#5aa0f0", b: "#3a70c8", n: "#1f3f8a", l: "#b8dcff" };
+const giftBoxURL = (() => { const c = document.createElement("canvas"); c.width = 16; c.height = GIFT_PX.length; const g = c.getContext("2d"); GIFT_PX.forEach((row, y) => [...row].forEach((ch, x) => { if (GIFT_PAL[ch]) { g.fillStyle = GIFT_PAL[ch]; g.fillRect(x, y, 1, 1); } })); return c.toDataURL(); })();
 const giftSrc = (sid, g) => (g && g.v ? `${API}/api/gift/img?sid=${sid}&n=${g.n}&v=${g.v}` : "");
 // 번호가 드러나지 않게 섞어 보여 준다(같은 메뉴는 늘 같은 순서)
 const giftMix = (sid, gs) => gs.map((g) => [g, Math.sin(sid * 97.13 + g.n * 12.9898) * 43758.5453 % 1]).sort((a, b) => a[1] - b[1]).map((x) => x[0]);
@@ -1514,7 +1533,7 @@ function giftHTML(sh) {
   const cols = Math.min(8, Math.max(3, Math.ceil(Math.sqrt(N * 1.8))));
   // 정사각형 틀 안에 선물(사진 + 이름), 번호는 모서리 배지. 열린 선물은 흐리게
   return `<div class="mm mm-0 gift"><div class="chips"><span class="chip">2026 UPPY AWARD</span></div><div class="g-title">${esc(sh.title)}</div>
-    <div class="g-tiles" style="grid-template-columns:repeat(${cols},1fr);--gt:${Math.min(13, 80 / cols).toFixed(2)}cqw">${giftMix(sh.sid, gs).map((g) => `<div class="g-tile${op.has(g.n) ? " off" : ""}">${g.v ? `<img alt="" src="${giftSrc(sh.sid, g)}">` : `<span class="g-ph">🎁</span>`}<b>${esc(g.name)}</b></div>`).join("")}</div></div>
+    <div class="g-tiles" style="grid-template-columns:repeat(${cols},1fr);--gt:${Math.min(13, 80 / cols).toFixed(2)}cqw">${giftMix(sh.sid, gs).map((g) => `<div class="g-tile${op.has(g.n) ? " off" : ""}">${g.v ? `<img alt="" src="${giftSrc(sh.sid, g)}">` : `<span class="g-ph"><img alt="" src="${giftBoxURL}"></span>`}<b>${esc(g.name)}</b></div>`).join("")}</div></div>
     <div class="g-pop" hidden></div>`;
 }
 async function doGift(sh, isNew) {
@@ -1532,7 +1551,7 @@ async function doGift(sh, isNew) {
     // 번호 상자가 흔들리다 펑! → 선물 이름 크게 → 목록·상자 갱신
     const pop = showCard.querySelector(".g-pop"), g = (sh.gifts || []).find((x) => x.n === sh.last) || { name: "" };
     pop.hidden = false; pop.className = "g-pop shake";
-    pop.innerHTML = `<div class="g-big"><b>${sh.last}</b></div>`;
+    pop.innerHTML = `<div class="g-big"><img alt="" src="${giftBoxURL}"><b>${sh.last}</b></div>`;
     sfx.drumroll(1); await wait(1100);
     pop.className = "g-pop open"; pop.innerHTML = `<div class="g-num">${sh.last}번</div>${g.v ? `<img class="g-photo" alt="" src="${giftSrc(sh.sid, g)}">` : ""}<div class="g-name">${esc(g.name)}</div>`;
     sfx.fanfare(); sfx.applause(2); confettiRain();
