@@ -119,7 +119,7 @@ const CSS = `
 .ctl .grow .gimg img { width: 100%; height: 100%; object-fit: cover; }
 .ctl .grow .gname { flex: 1; min-width: 0; font: inherit; font-size: 15px; color: #f4eefc; background: #15101f; border: 2px solid #4a3f6a; padding: 10px; border-radius: 0; }
 .ctl .drag { flex: none; width: 26px; align-self: stretch; display: flex; align-items: center; justify-content: center; color: #7a7090; font-size: 16px; letter-spacing: -3px; cursor: grab; touch-action: none; user-select: none; margin-left: -6px; }
-.ctl .mi.dragging { opacity: .85; border-color: #ffd84a; box-shadow: 0 6px 16px #000a; transform: scale(1.02); }
+.ctl .mi.dragging { position: relative; z-index: 10; border-color: #ffd84a; box-shadow: 0 14px 28px #000c, 0 0 0 2px #ffd84a55; background: #2a2140; transition: box-shadow .15s; }
 .ctl .cta-c { position: sticky; bottom: -14px; z-index: 5; margin: 0 -14px -14px; padding: 12px 14px calc(14px + env(safe-area-inset-bottom)); background: #110d18; box-shadow: 0 -10px 16px #110d18; display: flex; } .ctl .cta-c .big { flex: 1; }
 .ctl .tag.c { background: #0029d2; color: #fff; }
 `;
@@ -294,24 +294,35 @@ export function mountController({ entries }) {
   }
 
   // 입력값은 렌더 없이 draft에 반영(키보드가 닫히지 않게)
-  // ⋮⋮ 손잡이를 끌어 메뉴 순서 바꾸기(터치·마우스 공통)
+  // ⋮⋮ 손잡이를 끌어 메뉴 순서 바꾸기: 집어 든 카드는 손가락을 부드럽게 따라 뜨고, 나머지는 미끄러져 자리를 비켜 준다
   el.addEventListener("pointerdown", (e) => {
     const h = e.target.closest(".drag"); if (!h || view !== "list") return;
-    const item = h.closest(".mi"), box = item.parentElement; e.preventDefault();
+    const item = h.closest(".mi"), list = [...item.parentElement.querySelectorAll(".mi")];
+    e.preventDefault();
+    const from = list.indexOf(item), rects = list.map((x) => x.getBoundingClientRect());
+    const gap = list.length > 1 ? rects[1].top - rects[0].top : rects[0].height + 8;
+    const y0 = e.clientY; let to = from, dy = 0;
     item.classList.add("dragging");
+    list.forEach((x) => { if (x !== item) x.style.transition = "transform .22s cubic-bezier(.2,.8,.2,1)"; });
     const move = (ev) => {
-      const sibs = [...box.querySelectorAll(".mi:not(.dragging)")];
-      const after = sibs.find((x) => { const r = x.getBoundingClientRect(); return ev.clientY < r.top + r.height / 2; });
-      if (after) box.insertBefore(item, after); else (sibs.length ? sibs[sibs.length - 1].after(item) : 0);
+      dy = ev.clientY - y0;
+      item.style.transform = `translateY(${dy}px) scale(1.04)`;
+      to = Math.max(0, Math.min(list.length - 1, from + Math.round(dy / gap)));
+      list.forEach((x, i) => { if (x === item) return; const sh = from < to && i > from && i <= to ? -gap : from > to && i >= to && i < from ? gap : 0; x.style.transform = sh ? `translateY(${sh}px)` : ""; });
     };
     const up = async () => {
       removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up);
+      // 내려놓기: 제자리로 착 붙는다
+      item.style.transition = "transform .2s cubic-bezier(.2,.8,.2,1)";
+      item.style.transform = `translateY(${(to - from) * gap}px) scale(1)`;
+      await new Promise((r) => setTimeout(r, 210));
       item.classList.remove("dragging");
-      const sids = [...box.querySelectorAll(".mi")].map((x) => +x.dataset.msid);
-      if (sids.join() === menus.map((m) => m.sid).join()) return;
-      menus = sids.map((sid) => menus.find((m) => m.sid === sid)).filter(Boolean);
-      try { const r = await call("/api/menu/order", { sids }); menus = r.menus; } catch { msg = "순서를 저장하지 못했어요."; }
+      list.forEach((x) => { x.style.transition = "none"; x.style.transform = ""; });
+      if (to === from) return;
+      const order = list.map((x) => +x.dataset.msid); order.splice(to, 0, order.splice(from, 1)[0]);
+      menus = order.map((sid) => menus.find((m) => m.sid === sid)).filter(Boolean);
       render();
+      try { const r = await call("/api/menu/order", { sids: order }); menus = r.menus; } catch { msg = "순서를 저장하지 못했어요."; render(); }
     };
     addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);
   });
