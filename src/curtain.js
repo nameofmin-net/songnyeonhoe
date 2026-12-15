@@ -12,10 +12,10 @@ export function createCurtain(canvas) {
 
   function step(dt) {
     // 윗단: 레일에 걸린 고리 → 묵직한 스프링(살짝 넘쳤다 돌아옴)
-    const k = 22, c = 7.5;
+    const k = 70, c = 13.4;
     top.v += (k * (target - top.x) - c * top.v) * dt; top.x += top.v * dt;
     // 밑단: 윗단을 늦게 따라오는 진자(더 무겁고 덜 감쇠돼 한두 번 흔들림)
-    const k2 = 11, c2 = 3.2;
+    const k2 = 34, c2 = 5.6;
     hem.v += (k2 * (top.x - hem.x) - c2 * hem.v) * dt; hem.x += hem.v * dt;
   }
   const settled = () => Math.abs(top.x - target) < 0.004 && Math.abs(top.v) < 0.01 && Math.abs(hem.x - target) < 0.006 && Math.abs(hem.v) < 0.02;

@@ -1309,7 +1309,7 @@ async function closeCurtain() {
   const done = curtain.close();
   // 가운데서 거의 만나면 다음 단계로(완전히 멈출 때까지 기다리지 않음)
   for (let i = 0; i < 60 && !curtain.closedEnough; i++) await wait(50);
-  await Promise.race([done, wait(900)]);
+  await Promise.race([done, wait(250)]);
 }
 function openCurtain() { sfx.curtain(); showEl.classList.remove("closed"); return curtain.open(); }
 async function doShow(sh) {
@@ -1333,7 +1333,7 @@ async function doShow(sh) {
     const fit = (t, max, w) => Math.min(max, w / Math.max(1, [...String(t)].length)).toFixed(2) + "cqw";
     showCard.innerHTML = `<div class="mm mm-0"><div class="lk"><div class="lk-big" style="font-size:${fit(sh.title, 10, 60)}">${esc(sh.title)}</div><div class="lk-sm">2026<br>UPPY<br>AWARD</div></div></div>`;
     stepClass(0); showEl.classList.add("on", "mt"); startPix();
-    sfx.drumroll(1.1); await wait(1200);
+    sfx.drumroll(0.5); await wait(450);
     openCurtain(); await wait(500); sfx.fanfare();
     return;
   }
@@ -1342,7 +1342,7 @@ async function doShow(sh) {
     await closeCurtain();
     stopRace(); showEl.classList.remove("up", "s3");
     fillShow(sh); stepClass(0); showEl.classList.add("on", "mt"); startPix();
-    sfx.drumroll(1.1); await wait(1200);
+    sfx.drumroll(0.5); await wait(450);
     openCurtain(); await wait(500); sfx.fanfare();
     if (sh.step > 0) await wait(900);
     else return;
@@ -1481,7 +1481,7 @@ async function doUpl(sh, isNew) {
     await closeCurtain();
     stopRace(); showEl.classList.remove("s0", "s1", "s2", "s3", "mt"); showEl.classList.add("up", "on"); startPix();
     showCard.innerHTML = uplHTML(sh); stepClass(0);
-    sfx.drumroll(1.1); await wait(1200);
+    sfx.drumroll(0.5); await wait(450);
     openCurtain(); await wait(500); sfx.fanfare();
     if (sh.step === 0) return;
     await wait(700);
