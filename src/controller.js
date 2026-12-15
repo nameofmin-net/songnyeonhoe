@@ -146,8 +146,6 @@ export function mountController({ entries }) {
       <div class="ctl-head"><b>🎮</b><button data-a="close" aria-label="닫기">✕</button></div>
       <div class="ctl-body">
         ${show && m ? remoteHTML(m) : ""}
-        <div class="item base ${mode === "ceremony" ? "live" : ""}"><span class="ic">🎤</span><span class="nm">시상식 모드</span>
-          ${mode === "ceremony" ? `<button class="ib red" data-a="modeoff" ${busy ? "disabled" : ""} aria-label="끝내기">■</button>` : `<button class="ib go" data-a="modeon" ${busy ? "disabled" : ""} aria-label="시작">▶</button>`}</div>
         <div class="item base ${quiz ? "live" : ""}"><span class="ic">⭕</span><span class="nm">OX 퀴즈 <small>${qst}</small></span>
           ${quiz ? "" : `<button class="ib" data-a="qedit" aria-label="문제 설정">✏️</button><button class="ib go" data-a="qstart" ${busy || !quizQs.length ? "disabled" : ""} aria-label="시작">▶</button>`}</div>
         ${quiz ? `<div class="remote">${quizRemoteHTML()}</div>` : ""}
