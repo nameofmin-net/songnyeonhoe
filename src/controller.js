@@ -4,7 +4,9 @@ import { ALL, adminKey, adminPost, avatarURL, sortedByName } from "./joinform.js
 const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const STEPS_MERIT = [["상 이름", "프로젝트 공로상 + 상 이름"], ["수상자", "프로젝트 이름 + 수상자 등장"], ["상 설명", "설명 타이틀 + 설명 · 축하"]];
 const STEPS_UPL = [["오프닝", "올해의 유플리더스"], ["상 소개", "상 이름 · 설명 · 상금"], ["발표", "후보 등장 → 조명 → 수상자"], ["축하", "꽃가루 · 팡파르"]];
-export const stepsOf = (kind) => (kind === "upleaders" ? STEPS_UPL : STEPS_MERIT);
+const STEPS_COVER = [["표지", "시상 앞 타이틀 화면"]];
+export const stepsOf = (kind) => (kind === "upleaders" ? STEPS_UPL : kind === "cover" ? STEPS_COVER : STEPS_MERIT);
+const COVERS = ["프로젝트 공로상", "장기근속상", "올해의 유플리더스", "휴식타임"];
 // 올해의 유플리더스 상 목록(상금 기본값). 설명은 행사 자료에 있는 루키만 미리 채움.
 export const UPL_AWARDS = [
   ["rookie", "올해의 루키", "300,000원", "올해의 루키상은 올해 입사한 유플리더 중 업무에 대해 전문성을 갖춘 태도를 보여주며, 조직에 신선한 변화를 가져온 분께 수여됩니다."],
@@ -85,6 +87,19 @@ const CSS = `
 .ctl .plist .roles button.riv.on { background: #2f50d8; color: #fff; border-color: #6a8aff; }
 .ctl .tag { display: inline-block; font-size: 10px; padding: 2px 5px; margin-right: 4px; vertical-align: 2px; background: #3a2f52; color: #c9c0dc; }
 .ctl .tag.u { background: #2f50d8; color: #fff; }
+.ctl .item { display: flex; align-items: center; gap: 6px; padding: 8px 8px 8px 12px; background: #1c1630; border: 2px solid #3a2f52; }
+.ctl .item.base { background: #221a28; border-color: #5a4a30; } .ctl .item.live { border-color: #5ae08a; }
+.ctl .item .ic { font-size: 20px; width: 28px; text-align: center; flex: none; }
+.ctl .item .nm { flex: 1; min-width: 0; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ctl .item .nm small { font-size: 12px; color: #9a90b0; margin-left: 6px; }
+.ctl .ib { font: inherit; flex: none; width: 46px; height: 46px; font-size: 18px; color: #f4eefc; background: #2a2140; border: 2px solid #4a3f6a; cursor: pointer; padding: 0; }
+.ctl .ib.go { background: #ffd84a; color: #1c1624; border-color: #fff3b0; box-shadow: 0 3px 0 #8a6a10; }
+.ctl .ib.red { background: #b8332f; border-color: #ff7a6a; color: #fff; }
+.ctl .ib:disabled { opacity: .35; }
+.ctl .rrow { display: flex; gap: 8px; align-items: stretch; } .ctl .rrow .big { flex: 1; } .ctl .rrow .ib { height: auto; min-height: 60px; width: 60px; font-size: 22px; }
+.ctl .remote .qq { font-size: 15px; color: #fff; line-height: 1.5; } .ctl .remote .cnt { font-size: 14px; color: #c9c0dc; }
+.ctl .remote .steps div { font-size: 13px; padding: 10px 4px; }
+.ctl .tag.c { background: #0029d2; color: #fff; }
 `;
 
 export function mountController({ entries }) {
@@ -125,41 +140,31 @@ export function mountController({ entries }) {
     if (view === "edit") return renderEdit();
     if (view === "quiz") return renderQuiz();
     const m = show && menus.find((x) => x.sid === show.sid);
+    const tagOf = (k) => (k === "upleaders" ? ["u", "🏆"] : k === "cover" ? ["c", "📜"] : ["", "🏅"]);
+    const qst = quiz ? (quiz.phase === "end" ? "끝" : quiz.phase === "ready" ? "대기" : `Q${quiz.idx + 1}`) : `${quizQs.length}문제`;
     el.innerHTML = `
-      <div class="ctl-head"><b>🎮 컨트롤러</b><button data-a="close">닫기 ✕</button></div>
+      <div class="ctl-head"><b>🎮</b><button data-a="close" aria-label="닫기">✕</button></div>
       <div class="ctl-body">
         ${show && m ? remoteHTML(m) : ""}
-        <div class="card base ${mode === "ceremony" ? "live" : ""}">
-          <h4>🎤 시상식 준비 모드 <small>기본 메뉴</small></h4>
-          <p>트리가 사라지고 모두 광장 바닥에 줄 맞춰 앉아 단상을 봐요. 최근화 대표님은 단상으로 올라가요.${mode === "ceremony" ? "<br><b>● 지금 준비 모드 중</b>" : ""}</p>
-          <div class="row">${mode === "ceremony" ? `<button class="big red" data-a="modeoff" ${busy ? "disabled" : ""}>■ 준비 모드 끝내기</button>` : `<button class="big" data-a="modeon" ${busy ? "disabled" : ""}>▶ 시작</button>`}</div>
-        </div>
-        <div class="card base ${quiz ? "live" : ""}">
-          <h4>⭕❌ OX 퀴즈 <small>기본 메뉴</small></h4>
-          <p>광장이 운동장으로 바뀌고 모두 츄리닝 차림이 돼요. 휴대폰엔 문제와 O·X 버튼이 떠요.<br>문제 ${quizQs.length}개${quiz ? `<br><b>● 진행 중 — ${quiz.phase === "end" ? "모든 문제 끝" : quiz.phase === "ready" ? "대기 중(운동장)" : `${quiz.idx + 1}번 문제 ${quiz.phase === "ask" ? "투표 중" : "정답 공개"}`}</b>` : ""}</p>
-          ${quiz ? quizRemoteHTML() : `<div class="row"><button class="ghost" data-a="qedit">문제 설정</button><button class="big" data-a="qstart" ${busy || !quizQs.length ? "disabled" : ""}>▶ 시작</button></div>`}
-        </div>
-        <button class="big" data-a="new">＋ 새 메뉴 만들기</button>
-        ${menus.length ? menus.map((x) => `
-          <div class="card">
-            <h4><span class="tag ${x.kind === "upleaders" ? "u" : ""}">${x.kind === "upleaders" ? "유플리더스" : "공로상"}</span>${esc(x.name)}</h4>
-            <p>${x.kind === "upleaders"
-              ? `수상자 ${x.winner >= 0 ? esc(ALL[x.winner]?.name) : "미정"} · 후보 ${(x.rivals || []).length}명${x.prizeOn && x.prize ? ` · 상금 ${esc(x.prize)}` : ""}`
-              : `${esc(x.title)}${x.sub ? ` · ${esc(x.sub)}` : ""}${x.prizeOn && x.prize ? ` · 상금 ${esc(x.prize)}` : ""}<br>수상자 ${x.people.length}명${x.people.length ? ` — ${x.people.slice(0, 6).map((id) => esc(ALL[id]?.name)).join(", ")}${x.people.length > 6 ? " 외" : ""}` : ""}`}</p>
-            <div class="row"><button class="big play" data-a="play" data-sid="${x.sid}" ${busy ? "disabled" : ""}>▶ 재생</button><button class="ghost" data-a="edit" data-sid="${x.sid}">수정</button><button class="ghost" data-a="del" data-sid="${x.sid}">삭제</button></div>
-          </div>`).join("") : `<div class="empty">아직 메뉴가 없어요.<br>위의 '새 메뉴 만들기'로 첫 시상을 만들어 보세요.</div>`}
+        <div class="item base ${mode === "ceremony" ? "live" : ""}"><span class="ic">🎤</span><span class="nm">시상식 모드</span>
+          ${mode === "ceremony" ? `<button class="ib red" data-a="modeoff" ${busy ? "disabled" : ""} aria-label="끝내기">■</button>` : `<button class="ib go" data-a="modeon" ${busy ? "disabled" : ""} aria-label="시작">▶</button>`}</div>
+        <div class="item base ${quiz ? "live" : ""}"><span class="ic">⭕</span><span class="nm">OX 퀴즈 <small>${qst}</small></span>
+          ${quiz ? "" : `<button class="ib" data-a="qedit" aria-label="문제 설정">✏️</button><button class="ib go" data-a="qstart" ${busy || !quizQs.length ? "disabled" : ""} aria-label="시작">▶</button>`}</div>
+        ${quiz ? `<div class="remote">${quizRemoteHTML()}</div>` : ""}
+        ${menus.map((x) => { const [tc, ti] = tagOf(x.kind); return `
+          <div class="item"><span class="ic ${tc}">${ti}</span><span class="nm">${esc(x.name)}</span>
+            <button class="ib" data-a="edit" data-sid="${x.sid}" aria-label="수정">✏️</button><button class="ib" data-a="del" data-sid="${x.sid}" aria-label="삭제">🗑</button><button class="ib go" data-a="play" data-sid="${x.sid}" ${busy ? "disabled" : ""} aria-label="재생">▶</button></div>`; }).join("")}
+        <button class="big" data-a="new">＋</button>
         <div class="msg">${esc(msg)}</div>
       </div>`;
   }
   function quizRemoteHTML() {
     const c = { O: 0, X: 0 }; Object.values(votes).forEach((v) => c[v]++);
     const q = quizQs[quiz.idx];
-    if (quiz.phase === "ready") return `<p style="color:#fff;font-size:14px">운동장으로 이동했어요. 모두 모이면 시작하세요.</p>
-      <button class="big next" data-a="qnext" ${busy ? "disabled" : ""}>첫 문제 시작 ▶</button>
-      <div class="row"><button class="big red" data-a="qstop" ${busy ? "disabled" : ""}>■ 퀴즈 끝내기 (광장으로)</button></div>`;
-    return `<p style="color:#fff;font-size:14px">Q${quiz.idx + 1}/${quizQs.length}. ${esc(quiz.q)}<br><span style="color:#9a90b0">정답 ${q ? q.a : "?"} · 지금 ⭕ ${c.O}명 / ❌ ${c.X}명</span></p>
-      ${quiz.phase === "ask" ? `<button class="big next" data-a="qreveal" ${busy ? "disabled" : ""}>정답 공개</button>` : quiz.phase === "reveal" ? `<button class="big next" data-a="qnext" ${busy ? "disabled" : ""}>${quiz.idx + 1 < quizQs.length ? "다음 문제 ▶" : "마무리 ▶"}</button>` : ""}
-      <div class="row"><button class="big red" data-a="qstop" ${busy ? "disabled" : ""}>■ 퀴즈 끝내기 (광장으로)</button></div>`;
+    const stop = `<button class="ib red" data-a="qstop" ${busy ? "disabled" : ""} aria-label="퀴즈 끝내기">■</button>`;
+    if (quiz.phase === "ready") return `<div class="rrow"><button class="big next" data-a="qnext" ${busy ? "disabled" : ""}>Q1 ▶</button>${stop}</div>`;
+    return `<h3>Q${quiz.idx + 1}/${quizQs.length} · 정답 ${q ? q.a : "?"}</h3><div class="qq">${esc(quiz.q)}</div><div class="cnt">⭕ ${c.O} · ❌ ${c.X}</div>
+      <div class="rrow">${quiz.phase === "ask" ? `<button class="big next" data-a="qreveal" ${busy ? "disabled" : ""}>👁 정답</button>` : quiz.phase === "reveal" ? `<button class="big next" data-a="qnext" ${busy ? "disabled" : ""}>${quiz.idx + 1 < quizQs.length ? `Q${quiz.idx + 2} ▶` : "🏁"}</button>` : ""}${stop}</div>`;
   }
   function renderQuiz() {
     el.innerHTML = `
@@ -175,12 +180,11 @@ export function mountController({ entries }) {
   function remoteHTML(m) {
     const st = show.step, STEPS = stepsOf(m.kind), last = STEPS.length - 1;
     return `<div class="remote">
-      <div class="now">● 광장에서 재생 중</div>
-      <h3>${esc(m.name)}</h3>
-      ${m.kind !== "upleaders" && !m.descTitle && !m.desc ? `<p style="margin:0;font-size:12px;color:#ffb36a">⚠️ 상 설명 타이틀·설명이 비어 있어 ③단계엔 프로젝트 이름만 나와요. 메뉴 수정에서 채워 주세요.</p>` : ""}
-      <div class="steps">${STEPS.map(([t, d], i) => `<div class="${i < st ? "done" : i === st ? "cur" : ""}">${i + 1}. ${t}<small>${d}</small></div>`).join("")}</div>
-      ${st < last ? `<button class="big next" data-a="next" ${busy ? "disabled" : ""}>다음 ▶ ${STEPS[st + 1][0]}</button>` : m.kind === "upleaders" ? "" : `<button class="big next" data-a="again" ${busy ? "disabled" : ""}>🎉 한 번 더 축하</button>`}
-      <div class="row"><button class="ghost" data-a="prev" ${st === 0 || busy ? "disabled" : ""}>◀ 이전</button><button class="big red" data-a="stop" ${busy ? "disabled" : ""}>■ 끝내기 (커튼 닫기)</button></div>
+      <h3>● ${esc(m.name)}</h3>
+      <div class="steps">${STEPS.map(([t], i) => `<div class="${i < st ? "done" : i === st ? "cur" : ""}">${t}</div>`).join("")}</div>
+      <div class="rrow"><button class="ib" data-a="prev" ${st === 0 || busy ? "disabled" : ""} aria-label="이전">◀</button>
+        ${st < last ? `<button class="big next" data-a="next" ${busy ? "disabled" : ""}>▶ ${STEPS[st + 1][0]}</button>` : m.kind === "merit" ? `<button class="big next" data-a="again" ${busy ? "disabled" : ""}>🎉</button>` : `<span style="flex:1"></span>`}
+        <button class="ib red" data-a="stop" ${busy ? "disabled" : ""} aria-label="끝내기">■</button></div>
     </div>`;
   }
 
@@ -207,8 +211,8 @@ export function mountController({ entries }) {
     el.innerHTML = `
       <div class="ctl-head"><b>${draft.sid ? "메뉴 수정" : "새 메뉴"}</b><button data-a="back">취소</button></div>
       <div class="ctl-body">
-        <div class="ktabs"><button data-a="kind" data-v="merit" class="m ${draft.kind !== "upleaders" ? "on" : ""}">🏅 프로젝트 공로상</button><button data-a="kind" data-v="upleaders" class="${draft.kind === "upleaders" ? "on" : ""}">🏆 올해의 유플리더스</button></div>
-        ${draft.kind === "upleaders" ? uplFormHTML() : meritFormHTML()}
+        <div class="ktabs"><button data-a="kind" data-v="merit" class="m ${draft.kind === "merit" ? "on" : ""}">🏅 공로상</button><button data-a="kind" data-v="upleaders" class="${draft.kind === "upleaders" ? "on" : ""}">🏆 유플리더스</button><button data-a="kind" data-v="cover" class="${draft.kind === "cover" ? "on" : ""}">📜 표지</button></div>
+        ${draft.kind === "upleaders" ? uplFormHTML() : draft.kind === "cover" ? coverFormHTML() : meritFormHTML()}
         <button class="big" data-a="save" ${busy ? "disabled" : ""}>저장</button>
         <div class="msg">${esc(msg)}</div>
       </div>`;
@@ -225,22 +229,28 @@ export function mountController({ entries }) {
     return `
         <div class="f" style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:#c9c0dc">상 고르기 <small style="color:#7a7090">고르면 이름·상금이 채워져요(바꿔도 돼요)</small>
           <div class="awards">${UPL_AWARDS.map(([k, n, p]) => `<button data-a="award" data-v="${k}" class="${draft.award === k ? "on" : ""}">${n}<small>${p}</small></button>`).join("")}</div></div>
-        <label class="f">상 이름 <small>무대에 크게 나와요</small><input type="text" data-f="title" maxlength="40" value="${esc(draft.title)}" placeholder="예) 올해의 루키"></label>
-        <label class="f">메뉴명 <small>컨트롤러 목록에 보이는 이름</small><input type="text" data-f="name" maxlength="30" value="${esc(draft.name)}" placeholder="비우면 상 이름과 같게"></label>
-        <label class="f">상 설명 <small>'상 소개' 단계에 나와요</small><textarea data-f="desc" maxlength="200" placeholder="예) 올해 입사한 유플리더 중…">${esc(draft.desc)}</textarea></label>
+        <label class="f">상 이름<input type="text" data-f="title" maxlength="40" value="${esc(draft.title)}" placeholder="예) 올해의 루키"></label>
+        <label class="f">메뉴명<input type="text" data-f="name" maxlength="30" value="${esc(draft.name)}" placeholder="비우면 상 이름과 같게"></label>
+        <label class="f">상 설명<textarea data-f="desc" maxlength="200" placeholder="예) 올해 입사한 유플리더 중…">${esc(draft.desc)}</textarea></label>
         ${prizeHTML()}
-        <label class="f">수상 소감·인용구 <small>발표 때 수상자 아래에 나와요 (선택)</small><textarea data-f="quote" maxlength="160" placeholder="예) 세상을 보는 데는 두 가지 방법이 있습니다…">${esc(draft.quote)}</textarea></label>
+        <label class="f">수상 소감·인용구<textarea data-f="quote" maxlength="160" placeholder="예) 세상을 보는 데는 두 가지 방법이 있습니다…">${esc(draft.quote)}</textarea></label>
         ${peopleBox("수상자 1명(🏆)과 같이 무대에 설 후보(🙋 최대 7명)")}`;
+  }
+  function coverFormHTML() {
+    return `
+        <div class="f">빠른 선택<div class="awards">${COVERS.map((n) => `<button data-a="cover" data-v="${esc(n)}" class="${draft.title === n ? "on" : ""}">${esc(n)}</button>`).join("")}</div></div>
+        <label class="f">제목<input type="text" data-f="title" maxlength="40" value="${esc(draft.title)}" placeholder="예) 장기근속상"></label>
+        <label class="f">작은 문구<input type="text" data-f="sub" maxlength="30" value="${esc(draft.sub)}" placeholder="U PLEAT AWARDS"></label>
+        <label class="f">메뉴명<input type="text" data-f="name" maxlength="30" value="${esc(draft.name)}" placeholder="비우면 자동"></label>`;
   }
   function meritFormHTML() {
     return `
-        <p>프로젝트 공로상 시상 순서 ① <b>상 이름</b> → ② <b>프로젝트 이름 + 수상자</b> → ③ <b>상 설명</b></p>
-        <label class="f">상 이름 <small>① 크게 나와요 · 예) 이어달리기상</small><input type="text" data-f="title" maxlength="40" value="${esc(draft.title)}" placeholder="예) 이어달리기상"></label>
-        <label class="f">프로젝트 이름 <small>② 수상자와 함께 나와요</small><input type="text" data-f="sub" maxlength="60" value="${esc(draft.sub)}" placeholder="예) KB국민은행 UX 운영팀"></label>
-        <label class="f">상 설명 타이틀 <small>③ 크게 나와요</small><input type="text" data-f="descTitle" maxlength="40" value="${esc(draft.descTitle)}" placeholder="예) 4년을 쉬지 않고 이어 달린 팀"></label>
-        <label class="f">상 설명 <small>③ 타이틀 아래에 나와요</small><textarea data-f="desc" maxlength="200" placeholder="예) 담당자가 바뀌어도 바통을 놓치지 않고…">${esc(draft.desc)}</textarea></label>
-        <label class="f">메뉴명 <small>컨트롤러 목록에만 보여요 (비우면 상 이름)</small><input type="text" data-f="name" maxlength="30" value="${esc(draft.name)}" placeholder="비우면 상 이름과 같게"></label>
-        ${peopleBox(`수상자 선택 (<span class="pcnt">${draft.people.length}</span>명)`)}`;
+        <label class="f">상 이름<input type="text" data-f="title" maxlength="40" value="${esc(draft.title)}" placeholder="예) 이어달리기상"></label>
+        <label class="f">프로젝트 이름<input type="text" data-f="sub" maxlength="60" value="${esc(draft.sub)}" placeholder="예) KB국민은행 UX 운영팀"></label>
+        <label class="f">상 설명 타이틀<input type="text" data-f="descTitle" maxlength="40" value="${esc(draft.descTitle)}" placeholder="예) 4년을 쉬지 않고 이어 달린 팀"></label>
+        <label class="f">상 설명<textarea data-f="desc" maxlength="200" placeholder="예) 담당자가 바뀌어도 바통을 놓치지 않고…">${esc(draft.desc)}</textarea></label>
+        <label class="f">메뉴명<input type="text" data-f="name" maxlength="30" value="${esc(draft.name)}" placeholder="비우면 상 이름과 같게"></label>
+        ${peopleBox(`<span>수상자 <span class="pcnt">${draft.people.length}</span>명</span>`)}`;
   }
 
   // 입력값은 렌더 없이 draft에 반영(키보드가 닫히지 않게)
@@ -286,6 +296,7 @@ export function mountController({ entries }) {
     if (a === "qnext") return qctl("next");
     if (a === "qstop") return qctl("stop");
     if (a === "kind") { draft.kind = b.dataset.v; return renderEdit(); }
+    if (a === "cover") { draft.title = b.dataset.v; const sc = el.querySelector(".ctl-body").scrollTop; renderEdit(); el.querySelector(".ctl-body").scrollTop = sc; return; }
     if (a === "award") {
       const [k, n, p, d] = UPL_AWARDS.find((x) => x[0] === b.dataset.v);
       draft.award = k; draft.title = n; draft.name = n; draft.prize = p; draft.prizeOn = true; if (d && !draft.desc) draft.desc = d;
@@ -310,6 +321,10 @@ export function mountController({ entries }) {
         if (!draft.title.trim()) { msg = "상 이름을 적거나 위에서 상을 골라 주세요."; return renderEdit(); }
         if (draft.winner < 0) { msg = "🏆 수상자 1명을 골라 주세요."; return renderEdit(); }
         if (!draft.name.trim()) draft.name = draft.title;
+      } else if (draft.kind === "cover") {
+        if (!draft.title.trim()) { msg = "제목을 적거나 골라 주세요."; return renderEdit(); }
+        if (!draft.name.trim()) draft.name = draft.title.trim() + " 표지";
+        draft.people = [];
       } else {
         if (!draft.title.trim()) { msg = "상 이름을 적어 주세요."; return renderEdit(); }
         if (!draft.name.trim()) draft.name = draft.title;

@@ -1324,6 +1324,19 @@ async function doShow(sh) {
     return;
   }
   if (sh.kind === "upleaders") return doUpl(sh, isNew);
+  if (sh.kind === "cover") {
+    if (!isNew) return;
+    showCur = { ...sh, step: 0 };
+    await closeCurtain();
+    stopRace(); cancelAnimationFrame(walkRaf); walkRaf = 0; walkers = [];
+    showEl.classList.remove("up", "s1", "s2", "s3");
+    const fit = (t, max, w) => Math.min(max, w / Math.max(1, [...String(t)].length)).toFixed(2) + "cqw";
+    showCard.innerHTML = `<div class="mm mm-0"><div class="lk"><div class="lk-big" style="font-size:${fit(sh.title, 10, 60)}">${esc(sh.title)}</div><div class="lk-yr">2026</div><div class="lk-sm">${sh.sub ? esc(sh.sub) : "U PLEAT<br>AWARDS"}</div></div></div>`;
+    stepClass(0); showEl.classList.add("on", "mt"); startPix();
+    sfx.drumroll(1.1); await wait(1200);
+    openCurtain(); await wait(500); sfx.fanfare();
+    return;
+  }
   if (isNew) {
     showCur = { ...sh, step: 0 };
     await closeCurtain();
