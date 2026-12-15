@@ -1206,7 +1206,7 @@ function fillShow(sh) {
     <div class="mm mm-0"><div class="lk"><div class="lk-big" style="font-size:${fit(sh.title, 10, 56)}">${esc(sh.title)}</div><div class="lk-yr">2026</div><div class="lk-sm">U PLEAT<br>프로젝트<br>공로상</div></div></div>
     <div class="mm mm-1"><div class="chips"><span class="chip big" style="font-size:${fit(sh.title, 6.4, 60)}">${esc(sh.title)}</span></div>${sh.sub ? `<div class="mm-proj" style="font-size:${fit(sh.sub, 3.4, 70)}">${esc(sh.sub)}</div>` : ""}
       <div class="ppl">${sh.people.filter((id) => ALL[id]).map((id) => `<div class="pp" data-id="${id}"><div class="bub"></div><div class="emo"></div><canvas width="${SW}" height="${SH}"></canvas><b>${esc(ALL[id].name)}${ALL[id].rank ? `<small>${ALL[id].rank}</small>` : ""}</b></div>`).join("")}</div></div>
-    <div class="mm mm-2"><div class="chips"><span class="chip">${esc(sh.title)}</span>${sh.sub ? `<span class="chip line">${esc(sh.sub)}</span>` : ""}</div>
+    <div class="mm mm-2"><div class="chips"><span class="chip">프로젝트 공로상</span>${sh.sub ? `<span class="chip line">${esc(sh.sub)}</span>` : ""}</div>
       ${sh.descTitle ? `<div class="mm-dt" style="font-size:${fit(sh.descTitle, 5.6, 84)}">${esc(sh.descTitle)}</div>` : sh.desc ? "" : `<div class="mm-dt" style="font-size:${fit(sh.sub || sh.title, 5.6, 84)}">${esc(sh.sub || sh.title)}</div>`}${sh.desc ? `<p class="mm-desc">${esc(sh.desc)}</p>` : ""}
       <div class="sh-congrats">CONGRATULATIONS!</div></div>`;
   walkers = []; cancelAnimationFrame(walkRaf); walkRaf = 0;
