@@ -1561,7 +1561,9 @@ function applyQuiz(q, votes) {
     startStorm(quizOn());
     if (quizOn()) {
       setTrack("quiz");
-      for (const r of people) { r.speech = null; r.seat = null; r.state = "idle"; r.timer = 4; r.dir = 0; }
+      for (const r of people) { r.speech = null; r.seat = null; r.state = "idle"; r.timer = 4; r.dir = 0;
+        // 담장 위(운동장 밖)에 있던 사람은 전환되는 순간 운동장 안으로 내린다
+        if (r.y < WALL + 20) { r.y = WALL + 22 + Math.random() * 40; r.x = Math.max(20, Math.min(W - 20, r.x)); } }
       // 인형이 떨어진 뒤: 모두 어리둥절 → 잠시 뒤 준비 광장(가운데)으로
       setTimeout(() => { if (!quizOn()) return; for (const r of people) { r.dir = 0; r.state = "idle"; r.timer = 3; r.play(FX.confused, true, 2.2); if (Math.random() < 0.45) r.say(choose(["뭐야?!", "저게 뭐야…", "어디야 여기?", "헉 인형이…", "???"]), 2); } }, 1500);
       setTimeout(() => { if (!quizOn()) return; for (const r of people) placeQuiz(r); }, 3900); setTimeout(() => { if (quizOn()) $("#quizBar").hidden = false; }, 900); }
