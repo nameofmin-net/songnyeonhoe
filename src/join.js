@@ -1,5 +1,5 @@
 // 모바일 입장 페이지: 한 기기 = 한 사람. 입장 후엔 내 캐릭터(복장·한마디) 화면.
-import { mountEntry, connectLive, readMe } from "./joinform.js";
+import { mountEntry, connectLive, readMe, isAdmin } from "./joinform.js";
 import { mountController } from "./controller.js";
 
 const entries = new Map(); // id -> { message, style, at }
@@ -14,6 +14,7 @@ connectLive({
   chat: (m) => ui.chat(m),
   emote: (m) => ui.emote(m),
   out: (oid) => { entries.delete(oid); if (oid === readMe()) setTimeout(() => alert("👊 광장에서 퇴장당했어요!\n다시 입장할 수 있어요."), 300); ui.sync(); },
+  admins: () => { const me = readMe(); if (me !== null && entries.has(me) && isAdmin(me)) ctl.restore(); },
   show: (sh) => ctl.onShow(sh),
   mode: (m) => ctl.onMode(m),
   quiz: (q, v) => { ui.quiz(q, v); ctl.onQuiz(q, v); },

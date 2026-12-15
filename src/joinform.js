@@ -58,7 +58,8 @@ function watchPlaza() {
   addEventListener("fullscreenchange", function f() { if (!document.fullscreenElement && v.isConnected) { removeEventListener("fullscreenchange", f); close(); } });
 }
 // 👊 날리기는 관리자만: 관리자 명단이 바뀌면 버튼도 다시 보이거나 숨긴다
-const kickVis = () => { const me = readMe(); for (const b of document.querySelectorAll('[data-emo="kick"]')) b.hidden = !(me !== null && isAdmin(me)); };
+let adminWatch = null;
+const kickVis = () => { adminWatch?.(); const me = readMe(); for (const b of document.querySelectorAll('[data-emo="kick"]')) b.hidden = !(me !== null && isAdmin(me)); };
 export const setAdmins = (ids) => { adminIds = Array.isArray(ids) ? ids : null; kickVis(); };
 // 🍽 테이블 배정(이름 → 테이블). 관리자 페이지에서 정하고 서버가 모두에게 알려 준다
 let tables = {}, tableWatch = null, tablesIn = false;
@@ -483,6 +484,12 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
     document.body.appendChild(g);
     try { navigator.vibrate?.(120); } catch {}
   }
+  // 관리자 명단은 입장 명단보다 늦게 도착한다 → 내 관리자 여부가 바뀌면 상단(🎮·⚙️)을 다시 그린다
+  let wasAdmin = null;
+  if (lock) adminWatch = () => {
+    if (view !== "me" || me === null || !root.querySelector(".mob")) return;
+    if (isAdmin(me) !== wasAdmin) showMe(me);
+  };
   if (lock) tableWatch = (prev, first) => {
     if (view !== "me" || me === null) return;
     for (const el of root.querySelectorAll(".me-tbl")) el.textContent = tableOf(me) ? "🍽 " + tableLabel(tableOf(me)) : "";
@@ -519,7 +526,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
         ${lock ? "" : `<button class="btn sub" data-act="other">다른 사람 입장하기</button>`}
       </div>`;
     if (lock) {
-      document.body.classList.add("chatting");
+      document.body.classList.add("chatting"); wasAdmin = isAdmin(id);
       root.innerHTML = `
         <div class="mob">
           <header class="mob-head">

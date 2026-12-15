@@ -98,7 +98,7 @@ export function mountController({ entries }) {
   const call = async (path, body) => {
     try { return await adminPost(path, body); }
     catch (e) {
-      if (e.message === "forbidden") { adminKey.set(""); msg = "관리자 코드가 맞지 않아요. 다시 열어 주세요."; el.hidden = true; alert(msg); }
+      if (e.message === "forbidden") { adminKey.set(""); msg = "관리자 코드가 맞지 않아요. 다시 열어 주세요."; el.hidden = true; remember(false); alert(msg); }
       throw e;
     }
   };
@@ -108,12 +108,17 @@ export function mountController({ entries }) {
     if (!k) return false;
     adminKey.set(k); return true;
   }
+  // 새로고침해도 리모콘이 열려 있던 상태로 돌아오도록 기억(이 탭에서만)
+  const OPEN_SS = "songnyeonhoe-ctl-open";
+  const remember = (on) => { try { on ? sessionStorage.setItem(OPEN_SS, "1") : sessionStorage.removeItem(OPEN_SS); } catch {} };
+  const wasOpen = () => { try { return sessionStorage.getItem(OPEN_SS) === "1"; } catch { return false; } };
   async function open() {
     if (!(await ensureKey())) return;
+    remember(true);
     el.hidden = false; view = "list"; msg = "불러오는 중…"; render();
     try { const r = await call("/api/menus"); menus = r.menus; show = r.show; mode = r.mode; quizQs = r.quizQs || []; quiz = r.quiz; votes = r.votes || {}; msg = ""; render(); } catch { /* 위에서 처리 */ }
   }
-  const close = () => (el.hidden = true);
+  const close = () => { el.hidden = true; remember(false); };
 
   function render() {
     if (el.hidden) return;
@@ -338,6 +343,7 @@ export function mountController({ entries }) {
   return {
     open,
     /** 서버에서 무대 상태가 바뀌면(다른 기기 포함) 리모컨에 반영 */
+    restore() { if (el.hidden && wasOpen() && adminKey.get()) open(); },
     onShow(sh) { show = sh; if (!el.hidden && view === "list") render(); },
     onMode(m) { mode = m; if (!el.hidden && view === "list") render(); },
     onQuiz(q, v) { quiz = q; votes = v || {}; if (!el.hidden && view === "list") render(); },
