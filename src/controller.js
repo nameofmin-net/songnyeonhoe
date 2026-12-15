@@ -177,6 +177,7 @@ export function mountController({ entries }) {
     return `<div class="remote">
       <div class="now">● 광장에서 재생 중</div>
       <h3>${esc(m.name)}</h3>
+      ${m.kind !== "upleaders" && !m.descTitle && !m.desc ? `<p style="margin:0;font-size:12px;color:#ffb36a">⚠️ 상 설명 타이틀·설명이 비어 있어 ③단계엔 프로젝트 이름만 나와요. 메뉴 수정에서 채워 주세요.</p>` : ""}
       <div class="steps">${STEPS.map(([t, d], i) => `<div class="${i < st ? "done" : i === st ? "cur" : ""}">${i + 1}. ${t}<small>${d}</small></div>`).join("")}</div>
       ${st < last ? `<button class="big next" data-a="next" ${busy ? "disabled" : ""}>다음 ▶ ${STEPS[st + 1][0]}</button>` : m.kind === "upleaders" ? "" : `<button class="big next" data-a="again" ${busy ? "disabled" : ""}>🎉 한 번 더 축하</button>`}
       <div class="row"><button class="ghost" data-a="prev" ${st === 0 || busy ? "disabled" : ""}>◀ 이전</button><button class="big red" data-a="stop" ${busy ? "disabled" : ""}>■ 끝내기 (커튼 닫기)</button></div>
