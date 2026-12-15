@@ -290,7 +290,7 @@ export class Room extends DurableObject {
         const kind = body.kind === "upleaders" ? "upleaders" : body.kind === "cover" ? "cover" : "merit";
         const extra = { kind, prizeOn: !!body.prizeOn, prize: txt(body.prize, 24) };
         if (kind === "upleaders") {
-          extra.award = txt(body.award, 20); extra.desc = String(body.desc ?? "").slice(0, 200).trim(); extra.quote = String(body.quote ?? "").slice(0, 160).trim();
+          extra.award = txt(body.award, 20); extra.descTitle = txt(body.descTitle, 40); extra.desc = String(body.desc ?? "").slice(0, 200).trim(); extra.quote = String(body.quote ?? "").slice(0, 160).trim();
           const w = Number(body.winner); extra.winner = Number.isInteger(w) && w >= 0 && w < MAX ? w : -1;
           extra.rivals = ids(body.rivals).filter((n) => n !== extra.winner).slice(0, 7);
         } else if (kind === "cover") { /* 표지: 제목·작은 문구만 */ } else { extra.descTitle = txt(body.descTitle, 40); extra.desc = String(body.desc ?? "").slice(0, 200).trim(); }
@@ -309,7 +309,7 @@ export class Room extends DurableObject {
         else {
           const m = this.menus().find((x) => x.sid === Number(body.sid));
           if (!m) return json(req, { error: "no menu" }, 404);
-          const maxStep = m.kind === "upleaders" ? 3 : m.kind === "cover" ? 0 : 2;
+          const maxStep = m.kind === "upleaders" ? 2 : m.kind === "cover" ? 0 : 2;
           this.show = { ...m, step: Math.min(maxStep, Math.max(0, step)), at: Date.now() };
         }
         await this.ctx.storage.put("show", this.show);

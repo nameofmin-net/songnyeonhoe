@@ -76,7 +76,7 @@
   #show.up .sh-card { inset: 9cqh 4cqw 3cqh; display: none; }
   #show.up.on .sh-card { display: block; }
   #show .up-p { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.6cqh; opacity: 0; visibility: hidden; transition: opacity .6s; text-align: center; }
-  #show.s0 .up-0, #show.s1 .up-1, #show.s2 .up-2, #show.s3 .up-2 { opacity: 1; visibility: visible; }
+  #show.s0 .up-0, #show.s1 .up-1, #show.s2 .up-2 { opacity: 1; visibility: visible; }
   #show.up .sh-t { font-size: 7cqw; }
   #show.up .sh-t.sm { font-size: 3.6cqw; }
   #show.up .sh-prize { display: block; }
@@ -98,6 +98,10 @@
   #show .coins { position: absolute; inset: 0; pointer-events: none; z-index: 6; }
   @keyframes spin { to { background-position: -400% 0; } }
   #show .coins i { position: absolute; left: -1.2cqw; top: -1.2cqw; width: 2.4cqw; height: 2.4cqw; background: var(--coin) 0 0 / 400% 100%; image-rendering: pixelated; animation: spin .36s steps(4) infinite; }
+  #show.up .up-p .ppl { display: flex; }
+  #show.up .sh-congrats { position: static; display: block; font-size: 2.4cqw; letter-spacing: .3em; color: #39ff7a; text-shadow: none; }
+  #show .up-frame { border-color: #0029d2 !important; box-shadow: 0 0 0 .35cqw #000, 0 0 3cqw #2f5bff99 !important; background: #0a0f2a !important; }
+  #show.s2 .up-2 > * { animation: zoomIn .8s cubic-bezier(.22,1,.36,1) both; }
   #show .up-win { display: none; flex-direction: column; align-items: center; gap: 1.8cqh; }
   #show .up-2.done .up-win { display: flex; animation: zoomIn .9s cubic-bezier(.22,1,.36,1) both; }
   @keyframes zoomIn { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
