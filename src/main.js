@@ -1360,7 +1360,7 @@ function uplHTML(sh) {
   const cands = [sh.winner, ...(sh.rivals || [])].filter((id) => ALL[id]).sort(() => Math.random() - 0.5);
   const fit = (t, max, wd) => Math.min(max, wd / Math.max(1, [...String(t)].length)).toFixed(2) + "cqw";
   // ① 후보만 등장 ② 올해의 유플리더스(작게) + 상 이름 + 상 설명 타이틀 ③ 수상자 발표
-  return `<div class="up-p up-0"><div class="ppl up-c">${cands.map((id) => `<div class="pp" data-id="${id}"><div class="bub"></div><div class="emo"></div><canvas width="${SW}" height="${SH}"></canvas><b>${esc(ALL[id].name)}${ALL[id].rank ? `<small>${ALL[id].rank}</small>` : ""}</b></div>`).join("")}</div></div>
+  return `<div class="up-p up-0"><div class="chips"><span class="chip">올해의 유플리더스</span></div><div class="mm-proj" style="font-size:${fit(sh.title + " 후보", 4.6, 70)}">${esc(sh.title)} 후보</div><div class="ppl up-c">${cands.map((id) => `<div class="pp" data-id="${id}"><div class="bub"></div><div class="emo"></div><canvas width="${SW}" height="${SH}"></canvas><b>${esc(ALL[id].name)}${ALL[id].rank ? `<small>${ALL[id].rank}</small>` : ""}</b></div>`).join("")}</div></div>
     <div class="up-p up-1"><div class="chips"><span class="chip">올해의 유플리더스</span></div><div class="lk"><div class="lk-big" style="font-size:${fit(sh.title, 9, 56)}">${esc(sh.title)}</div></div>
       ${sh.descTitle ? `<div class="mm-dt" style="font-size:${fit(sh.descTitle, 4.6, 80)}">${esc(sh.descTitle)}</div>` : ""}${sh.desc ? `<p class="mm-desc">${esc(sh.desc)}</p>` : ""}${sh.prizeOn && sh.prize ? `<div class="sh-prize">상금 : ${esc(sh.prize)}</div>` : ""}</div>`;
 }
