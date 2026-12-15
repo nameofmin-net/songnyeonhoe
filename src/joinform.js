@@ -290,7 +290,8 @@ button:disabled { opacity: .45; filter: grayscale(.6); cursor: default; }
 .aw-big { font-size: 36px; line-height: 1.2; color: #ffd84a; text-shadow: 3px 3px 0 #0029d2; word-break: keep-all; }
 .aw-mid { font-size: 24px; line-height: 1.35; color: #fff; text-shadow: 2px 2px 0 #0029d2; word-break: keep-all; white-space: pre-line; }
 .mob-award p { margin: 0; font-size: 15px; line-height: 1.8; color: #d6defc; word-break: keep-all; white-space: pre-line; }
-.aw-glist { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; } .aw-glist span { font-size: 13px; padding: 4px 8px; box-shadow: inset 0 0 0 2px #2f5bff; color: #dfe6ff; } .aw-glist span.got { opacity: .35; text-decoration: line-through; }
+.aw-glist { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; } .aw-glist span { font-size: 13px; padding: 4px 8px; box-shadow: inset 0 0 0 2px #2f5bff; color: #dfe6ff; } .aw-glist span { display: inline-flex; align-items: center; gap: 4px; } .aw-glist img { width: 22px; height: 22px; object-fit: cover; background: #fff; } .aw-gimg { width: 160px; height: 160px; object-fit: cover; background: #fff; box-shadow: 0 0 0 4px #ffd84a; }
+.aw-glist span.got { opacity: .35; text-decoration: line-through; }
 .aw-gnum { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; width: 100%; } .aw-gnum span { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; background: #0029d2; font-size: 16px; } .aw-gnum span.off { background: #222; color: #555; }
 .aw-prize { font-size: 18px; color: #39ff7a; }
 .aw-cg { font-size: 14px; letter-spacing: .25em; color: #39ff7a; }
@@ -614,11 +615,12 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
         const names = (ids) => `<div class="aw-ppl">${ids.filter((i) => ALL[i]).map((i) => `<div><img alt="" src="${avatarURL(i, 3)}"><b>${esc(ALL[i].name)}</b>${ALL[i].rank ? `<small>${esc(ALL[i].rank)}</small>` : ""}</div>`).join("")}</div>`;
         let h = "";
         if (sh.kind === "gift") {
-          const g = sh.gifts || [], o = sh.order || [], op = new Set(sh.opened || []), given = new Set([...op].map((n) => o[n - 1]));
-          const lastG = sh.last ? g[o[sh.last - 1]] : "";
-          h = `${chip("2026 UPPY AWARD")}<div class="aw-big">${esc(sh.title)}</div>${sh.last && Date.now() - (sh.lastAt || 0) < 15000 ? `<div class="aw-mid">🎁 ${sh.last}번 · ${esc(lastG)}</div>` : ""}
-            <div class="aw-glist">${g.map((t, i) => `<span class="${given.has(i) ? "got" : ""}">${esc(t)}</span>`).join("")}</div>
-            <div class="aw-gnum">${g.map((_, i) => `<span class="${op.has(i + 1) ? "off" : ""}">${i + 1}</span>`).join("")}</div>`;
+          const gs = (sh.gifts || []).filter((g) => typeof g === "object"), op = new Set(sh.opened || []);
+          const src = (g) => (g.v ? `${API}/api/gift/img?sid=${sh.sid}&n=${g.n}&v=${g.v}` : "");
+          const lg = sh.last && Date.now() - (sh.lastAt || 0) < 15000 ? gs.find((g) => g.n === sh.last) : null;
+          h = `${chip("2026 UPPY AWARD")}<div class="aw-big">${esc(sh.title)}</div>${lg ? `<div class="aw-mid">🎁 ${lg.n}번 · ${esc(lg.name)}</div>${lg.v ? `<img class="aw-gimg" alt="" src="${src(lg)}">` : ""}` : ""}
+            <div class="aw-glist">${[...gs].sort((a, b) => a.name.localeCompare(b.name, "ko")).map((g) => `<span class="${op.has(g.n) ? "got" : ""}">${g.v ? `<img alt="" src="${src(g)}">` : ""}${esc(g.name)}</span>`).join("")}</div>
+            <div class="aw-gnum">${gs.map((g) => `<span class="${op.has(g.n) ? "off" : ""}">${g.n}</span>`).join("")}</div>`;
         } else if (sh.kind === "cover") h = `${chip("2026 UPPY AWARD")}<div class="aw-big">${esc(sh.title)}</div>`;
         else if (sh.kind === "upleaders") {
           const c = [sh.winner, ...(sh.rivals || [])].filter((i) => i >= 0);

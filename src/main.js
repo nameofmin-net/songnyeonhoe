@@ -17,7 +17,7 @@ import { QR } from "./qrdata.js";
 import { buildOfficeBg, officeLayout } from "./office.js";
 import { buildQuizBg, drawDoll, WALL, O_ZONE, X_ZONE, setQuizW } from "./quiz.js";
 import { sfx, setSound, soundOn, savedPref, setTrack } from "./audio.js";
-import { ALL, MAX, sortedByName, avatarURL, mountEntry, connectLive, sendJoin, sendCheers, resetAll, styleOf, chatItemHTML } from "./joinform.js";
+import { API, ALL, MAX, sortedByName, avatarURL, mountEntry, connectLive, sendJoin, sendCheers, resetAll, styleOf, chatItemHTML } from "./joinform.js";
 
 const H = 360;
 // 광장 가로폭은 화면에 맞춰 정한다: 좌우 패널(236+300) 고정, 남는 공간을 광장이 꽉 채움
@@ -1506,13 +1506,15 @@ function drawSpr(cv, id, dir, step, cache) {
   const g = cv.getContext("2d"); g.clearRect(0, 0, SW, SH); g.putImageData(img, 0, 0);
 }
 // ---------- 🎁 선물 뽑기: 선물 목록 + 번호 상자, 연 번호는 비활성 ----------
+const giftSrc = (sid, g) => (g && g.v ? `${API}/api/gift/img?sid=${sid}&n=${g.n}&v=${g.v}` : "");
 function giftHTML(sh) {
-  const gifts = sh.gifts || [], order = sh.order || [], op = new Set(sh.opened || []), N = gifts.length;
-  const given = new Set([...op].map((n) => order[n - 1]));
+  const gs = (sh.gifts || []).filter((g) => typeof g === "object"), op = new Set(sh.opened || []), N = gs.length;
   const cols = Math.min(10, Math.max(4, Math.ceil(Math.sqrt(N * 2))));
+  // 위: 어떤 선물이 있는지(사진 + 이름, 번호는 숨김) · 아래: 번호 상자
+  const shown = [...gs].sort((a, b) => a.name.localeCompare(b.name, "ko"));
   return `<div class="mm mm-0 gift"><div class="chips"><span class="chip">2026 UPPY AWARD</span></div><div class="g-title">${esc(sh.title)}</div>
-    <div class="g-list">${gifts.map((g, i) => `<span class="${given.has(i) ? "got" : ""}">${esc(g)}</span>`).join("")}</div>
-    <div class="g-grid" style="grid-template-columns:repeat(${cols},1fr);--gs:${Math.min(7, 62 / cols).toFixed(2)}cqw">${Array.from({ length: N }, (_, i) => i + 1).map((n) => op.has(n) ? `<div class="g-box off"><b>${n}</b><small>${esc(gifts[order[n - 1]] ?? "")}</small></div>` : `<div class="g-box"><b>${n}</b></div>`).join("")}</div></div>
+    <div class="g-list">${shown.map((g) => `<span class="${op.has(g.n) ? "got" : ""}">${g.v ? `<img alt="" src="${giftSrc(sh.sid, g)}">` : ""}${esc(g.name)}</span>`).join("")}</div>
+    <div class="g-grid" style="grid-template-columns:repeat(${cols},1fr);--gs:${Math.min(7, 62 / cols).toFixed(2)}cqw">${gs.map((g) => op.has(g.n) ? `<div class="g-box off">${g.v ? `<img alt="" src="${giftSrc(sh.sid, g)}">` : ""}<b>${g.n}</b><small>${esc(g.name)}</small></div>` : `<div class="g-box"><b>${g.n}</b></div>`).join("")}</div></div>
     <div class="g-pop" hidden></div>`;
 }
 async function doGift(sh, isNew) {
@@ -1528,11 +1530,11 @@ async function doGift(sh, isNew) {
   const prev = showCur; showCur = { ...sh };
   if (sh.last && sh.lastAt !== prev?.lastAt) {
     // 번호 상자가 흔들리다 펑! → 선물 이름 크게 → 목록·상자 갱신
-    const pop = showCard.querySelector(".g-pop"), gift = (sh.gifts || [])[(sh.order || [])[sh.last - 1]] ?? "";
+    const pop = showCard.querySelector(".g-pop"), g = (sh.gifts || []).find((x) => x.n === sh.last) || { name: "" };
     pop.hidden = false; pop.className = "g-pop shake";
     pop.innerHTML = `<div class="g-big"><b>${sh.last}</b></div>`;
     sfx.drumroll(1); await wait(1100);
-    pop.className = "g-pop open"; pop.innerHTML = `<div class="g-num">${sh.last}번</div><div class="g-name">${esc(gift)}</div>`;
+    pop.className = "g-pop open"; pop.innerHTML = `<div class="g-num">${sh.last}번</div>${g.v ? `<img class="g-photo" alt="" src="${giftSrc(sh.sid, g)}">` : ""}<div class="g-name">${esc(g.name)}</div>`;
     sfx.fanfare(); sfx.applause(2); confettiRain();
     await wait(3400);
     if (showCur?.sid !== sh.sid) return;

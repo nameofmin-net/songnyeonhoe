@@ -91,6 +91,14 @@ export class Room extends DurableObject {
       server.send(JSON.stringify({ type: "quiz", quiz: this.quiz, votes: Object.fromEntries(this.votes) }));
       return new Response(null, { status: 101, webSocket: client });
     }
+    // 🎁 선물 이미지(저장은 data URL, 내보낼 땐 그림 파일로). v로 캐시를 바꾼다
+    if (path === "/api/gift/img" && req.method === "GET") {
+      const d = await this.ctx.storage.get(`gimg:${Number(url.searchParams.get("sid"))}:${Number(url.searchParams.get("n"))}`);
+      const m = typeof d === "string" && d.match(/^data:(image\/[a-z+]+);base64,(.*)$/);
+      if (!m) return new Response("no image", { status: 404, headers: cors(req) });
+      const bin = Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0));
+      return new Response(bin, { headers: { "Content-Type": m[1], "Cache-Control": "public, max-age=31536000, immutable", ...cors(req) } });
+    }
     if (path === "/api/state" && req.method === "GET") return json(req, { attendees: this.list() });
     if (req.method !== "POST") return json(req, { error: "not found" }, 404);
     let body = {};
@@ -294,16 +302,26 @@ export class Room extends DurableObject {
           const w = Number(body.winner); extra.winner = Number.isInteger(w) && w >= 0 && w < MAX ? w : -1;
           extra.rivals = ids(body.rivals).filter((n) => n !== extra.winner).slice(0, 12);
         } else if (kind === "gift") {
-          // 🎁 선물: 줄마다 선물 하나 → 번호(1~N)에 섞어서 배정. 선물 목록이 그대로면 배정·개봉 상태 유지
-          extra.gifts = (Array.isArray(body.gifts) ? body.gifts : []).map((g) => txt(g, 30)).filter(Boolean).slice(0, 60);
-          const old = Number(body.sid) > 0 ? this.menus().find((x) => x.sid === Number(body.sid)) : null;
-          if (old && JSON.stringify(old.gifts) === JSON.stringify(extra.gifts) && Array.isArray(old.order)) { extra.order = old.order; extra.opened = old.opened || []; }
-          else { const o = extra.gifts.map((_, i) => i); if (body.shuffle !== false) for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } extra.order = o; extra.opened = []; }
+          // 🎁 선물: 관리자가 번호·선물명·이미지를 직접 정한다. 이미지는 따로 저장(gimg:sid:n)
+          const oldM = Number(body.sid) > 0 ? this.menus().find((x) => x.sid === Number(body.sid)) : null;
+          const oldG = new Map(((oldM && Array.isArray(oldM.gifts) && typeof oldM.gifts[0] === "object") ? oldM.gifts : []).map((g) => [g.n, g]));
+          const seen = new Set(); extra.gifts = []; var giftImgs = [];
+          for (const g of (Array.isArray(body.gifts) ? body.gifts : []).slice(0, 60)) {
+            const n = Number(g?.n), name = txt(g?.name, 30);
+            if (!Number.isInteger(n) || n < 1 || n > 999 || seen.has(n) || !name) continue;
+            seen.add(n);
+            let v = g.keep ? oldG.get(n)?.v || 0 : 0;
+            if (typeof g.imgData === "string" && /^data:image\/(jpeg|png|webp);base64,/.test(g.imgData) && g.imgData.length < 300000) { v = Date.now() + n; giftImgs.push([n, g.imgData]); }
+            extra.gifts.push({ n, name, v });
+          }
+          extra.gifts.sort((a, b) => a.n - b.n);
           if (!extra.gifts.length) return json(req, { error: "no gifts" }, 400);
+          extra.opened = (oldM?.opened || []).filter((n) => seen.has(n));
         } else if (kind === "cover") { /* 표지: 제목·작은 문구만 */ } else { extra.descTitle = String(body.descTitle ?? "").replace(/[ \t]+/g, " ").replace(/\n{2,}/g, "\n").trim().slice(0, 80); extra.desc = String(body.desc ?? "").slice(0, 200).trim(); }
         const sid = Number(body.sid);
         if (sid > 0) this.ctx.storage.sql.exec("UPDATE menus SET name = ?, title = ?, sub = ?, people = ?, extra = ? WHERE sid = ?", name, title, sub, JSON.stringify(people), JSON.stringify(extra), sid);
-        else this.ctx.storage.sql.exec("INSERT INTO menus (name, title, sub, people, at, extra) VALUES (?, ?, ?, ?, ?, ?)", name, title, sub, JSON.stringify(people), Date.now(), JSON.stringify(extra));
+        const newSid = sid > 0 ? sid : this.ctx.storage.sql.exec("INSERT INTO menus (name, title, sub, people, at, extra) VALUES (?, ?, ?, ?, ?, ?) RETURNING sid", name, title, sub, JSON.stringify(people), Date.now(), JSON.stringify(extra)).one().sid;
+        if (kind === "gift") for (const [n, d] of giftImgs) await this.ctx.storage.put(`gimg:${newSid}:${n}`, d);
         return json(req, { ok: true, menus: this.menus() });
       }
       // 🎁 번호 열기 / 전부 닫기: 메뉴에 저장하고, 지금 재생 중이면 광장에 바로 알림
@@ -313,7 +331,7 @@ export class Room extends DurableObject {
         const { sid, name, title, sub, people, at, ...ex } = m;
         let last = null;
         if (path === "/api/gift/reset") ex.opened = [];
-        else { const n = Number(body.n); if (!Number.isInteger(n) || n < 1 || n > m.gifts.length) return json(req, { error: "bad n" }, 400); if (!ex.opened.includes(n)) ex.opened = [...ex.opened, n]; last = n; }
+        else { const n = Number(body.n); if (!(m.gifts || []).some((g) => g.n === n)) return json(req, { error: "bad n" }, 400); if (!ex.opened.includes(n)) ex.opened = [...ex.opened, n]; last = n; }
         this.ctx.storage.sql.exec("UPDATE menus SET extra = ? WHERE sid = ?", JSON.stringify(ex), sid);
         if (this.show && this.show.sid === sid) {
           this.show = { ...this.menus().find((x) => x.sid === sid), step: 0, at: this.show.at, last, lastAt: Date.now() };

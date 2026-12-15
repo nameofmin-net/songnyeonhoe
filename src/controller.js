@@ -1,5 +1,12 @@
 // 어드민 컨트롤러(최민우 폰): 시상 메뉴 만들기·수정·삭제, 광장 무대 재생(커튼 → 타이틀 → 수상자 → 축하)
-import { ALL, adminKey, adminPost, avatarURL, sortedByName } from "./joinform.js";
+import { ALL, adminKey, adminPost, avatarURL, sortedByName, API } from "./joinform.js";
+export const giftImg = (sid, g) => (g && g.v ? `${API}/api/gift/img?sid=${sid}&n=${g.n}&v=${g.v}` : "");
+// 사진을 가로·세로 최대 360px JPEG로 줄인다(서버 저장·전송 부담 줄이기)
+const shrinkImage = (file) => new Promise((ok, no) => {
+  const fr = new FileReader();
+  fr.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, 360 / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL("image/jpeg", 0.82)); }; im.onerror = no; im.src = fr.result; };
+  fr.onerror = no; fr.readAsDataURL(file);
+});
 
 const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const STEPS_MERIT = [["상 이름", "프로젝트 공로상 + 상 이름"], ["수상자", "프로젝트 이름 + 수상자 등장"], ["상 설명", "설명 타이틀 + 설명 · 축하"]];
@@ -105,6 +112,12 @@ const CSS = `
 .ctl .gnum button b { font-size: 20px; font-weight: normal; }
 .ctl .gnum button:disabled { background: #2a2140; color: #7a7090; border-color: #3a2f52; box-shadow: none; }
 .ctl .gnum button small { font-size: 9px; line-height: 1.2; color: #9a90b0; word-break: keep-all; }
+.ctl .grows { display: flex; flex-direction: column; gap: 6px; }
+.ctl .grow { display: flex; align-items: center; gap: 6px; }
+.ctl .grow .gn { width: 56px; flex: none; font: inherit; font-size: 18px; text-align: center; color: #1c1624; background: #ffd84a; border: 2px solid #fff3b0; padding: 8px 2px; border-radius: 0; }
+.ctl .grow .gimg { width: 46px; height: 46px; flex: none; display: flex; align-items: center; justify-content: center; background: #15101f; border: 2px dashed #4a3f6a; font-size: 18px; cursor: pointer; overflow: hidden; }
+.ctl .grow .gimg img { width: 100%; height: 100%; object-fit: cover; }
+.ctl .grow .gname { flex: 1; min-width: 0; font: inherit; font-size: 15px; color: #f4eefc; background: #15101f; border: 2px solid #4a3f6a; padding: 10px; border-radius: 0; }
 .ctl .tag.c { background: #0029d2; color: #fff; }
 `;
 
@@ -183,10 +196,10 @@ export function mountController({ entries }) {
   }
   function remoteHTML(m) {
     if (m.kind === "gift") {
-      const gm = menus.find((x) => x.sid === m.sid) || m, op = new Set(gm.opened || []), n = (gm.gifts || []).length;
+      const gm = menus.find((x) => x.sid === m.sid) || m, op = new Set(gm.opened || []), gs = (gm.gifts || []).filter((g) => typeof g === "object");
       return `<div class="remote">
-        <h3>● ${esc(m.name)} <small style="font-size:12px;color:#9a90b0">${op.size}/${n}</small></h3>
-        <div class="gnum">${Array.from({ length: n }, (_, i) => i + 1).map((k) => op.has(k) ? `<button disabled><b>${k}</b><small>${esc(gm.gifts[gm.order[k - 1]])}</small></button>` : `<button data-a="gopen" data-n="${k}" ${busy ? "disabled" : ""}><b>${k}</b></button>`).join("")}</div>
+        <h3>● ${esc(m.name)} <small style="font-size:12px;color:#9a90b0">${op.size}/${gs.length}</small></h3>
+        <div class="gnum">${gs.map((g) => op.has(g.n) ? `<button disabled><b>${g.n}</b><small>${esc(g.name)}</small></button>` : `<button data-a="gopen" data-n="${g.n}" ${busy ? "disabled" : ""}><b>${g.n}</b></button>`).join("")}</div>
         <div class="rrow"><button class="ib" data-a="greset" ${busy ? "disabled" : ""} aria-label="전부 닫기">↺</button><span style="flex:1"></span><button class="ib red" data-a="stop" ${busy ? "disabled" : ""} aria-label="끝내기">■</button></div>
       </div>`;
     }
@@ -250,9 +263,15 @@ export function mountController({ entries }) {
         ${peopleBox("🙋 후보 (최대 8명)")}`;
   }
   function giftFormHTML() {
+    const rows = draft.giftRows || [];
     return `
         <label class="f">제목<input type="text" data-f="title" maxlength="40" value="${esc(draft.title)}" placeholder="선물 뽑기"></label>
-        <label class="f">선물 목록 (한 줄에 하나)<textarea data-f="giftsText" rows="10" placeholder="에어팟 프로&#10;스타벅스 5만원권&#10;치킨 기프티콘" style="height:220px">${esc(draft.giftsText ?? (draft.gifts || []).join("\n"))}</textarea></label>
+        <div class="grows">${rows.map((r, i) => `<div class="grow">
+          <input type="number" class="gn" data-gi="${i}" data-gk="n" value="${r.n}" min="1" max="999" inputmode="numeric">
+          <label class="gimg">${r.src ? `<img alt="" src="${r.src}">` : "📷"}<input type="file" accept="image/*" data-gi="${i}" data-gk="img" hidden></label>
+          <input type="text" class="gname" data-gi="${i}" data-gk="name" value="${esc(r.name)}" maxlength="30" placeholder="선물명">
+          <button class="ib" data-a="gdel" data-i="${i}" aria-label="삭제">✕</button></div>`).join("")}</div>
+        <button class="ghost" data-a="gadd">＋ 선물</button>
         <label class="f">메뉴명<input type="text" data-f="name" maxlength="30" value="${esc(draft.name)}" placeholder="비우면 제목"></label>`;
   }
   function coverFormHTML() {
@@ -273,13 +292,19 @@ export function mountController({ entries }) {
 
   // 입력값은 렌더 없이 draft에 반영(키보드가 닫히지 않게)
   el.addEventListener("input", (e) => {
+    if (e.target.dataset.gi !== undefined && draft?.giftRows) { const r = draft.giftRows[+e.target.dataset.gi], k = e.target.dataset.gk; if (k === "n") r.n = parseInt(e.target.value, 10) || ""; if (k === "name") r.name = e.target.value; return; }
     if (e.target.dataset.q !== undefined && qdraft) { qdraft[+e.target.dataset.q].q = e.target.value; return; }
     const f = e.target.dataset.f; if (!f || !draft) return;
     if (f === "q") { query = e.target.value.trim(); refreshList(); el.querySelector(".plist").scrollTop = 0; return; }
     if (f === "prizeOn") { draft.prizeOn = e.target.checked; const t = el.querySelector("[data-f=prize]"); t.disabled = !draft.prizeOn; if (draft.prizeOn) t.focus(); return; }
     draft[f] = e.target.value;
   });
-  el.addEventListener("change", (e) => {
+  el.addEventListener("change", async (e) => {
+    if (e.target.dataset.gk === "img" && e.target.files?.[0]) {
+      const r = draft.giftRows[+e.target.dataset.gi];
+      try { r.imgData = await shrinkImage(e.target.files[0]); r.src = r.imgData; } catch { alert("이미지를 읽지 못했어요."); }
+      const sc = el.querySelector(".ctl-body").scrollTop; renderEdit(); el.querySelector(".ctl-body").scrollTop = sc; return;
+    }
     if (e.target.dataset.f === "prizeOn") return;
     const id = e.target.dataset.id; if (id === undefined || e.target.type !== "checkbox") return;
     const n = +id;
@@ -292,7 +317,7 @@ export function mountController({ entries }) {
     const a = b.dataset.a, sid = +b.dataset.sid;
     if (a === "close") return close();
     if (a === "new") { draft = { sid: 0, kind: "merit", name: "", title: "", sub: "", people: [], prizeOn: false, prize: "", award: "", desc: "", descTitle: "", quote: "", winner: -1, rivals: [] }; query = ""; msg = ""; view = "edit"; return render(); }
-    if (a === "edit") { const m = menus.find((x) => x.sid === sid); draft = { ...{ sid: 0, kind: "merit", name: "", title: "", sub: "", people: [], prizeOn: false, prize: "", award: "", desc: "", descTitle: "", quote: "", winner: -1, rivals: [] }, ...m, people: [...m.people], rivals: [...(m.rivals || [])] }; query = ""; msg = ""; view = "edit"; return render(); }
+    if (a === "edit") { const m = menus.find((x) => x.sid === sid); draft = { ...{ sid: 0, kind: "merit", name: "", title: "", sub: "", people: [], prizeOn: false, prize: "", award: "", desc: "", descTitle: "", quote: "", winner: -1, rivals: [] }, ...m, people: [...m.people], rivals: [...(m.rivals || [])], giftRows: m.kind === "gift" ? (m.gifts || []).filter((g) => typeof g === "object").map((g) => ({ n: g.n, name: g.name, src: giftImg(m.sid, g), keep: !!g.v })) : undefined }; query = ""; msg = ""; view = "edit"; return render(); }
     if (a === "back") { view = "list"; msg = ""; return render(); }
     if (a === "qedit") { qdraft = quizQs.length ? quizQs.map((q) => ({ ...q })) : [{ q: "", a: "O" }]; msg = ""; view = "quiz"; return render(); }
     if (a === "qadd") { qdraft.push({ q: "", a: "O" }); renderQuiz(); el.querySelector(".ctl-body").scrollTop = 1e6; return; }
@@ -313,7 +338,9 @@ export function mountController({ entries }) {
     if (a === "qreveal") return qctl("reveal");
     if (a === "qnext") return qctl("next");
     if (a === "qstop") return qctl("stop");
-    if (a === "kind") { draft.kind = b.dataset.v; return renderEdit(); }
+    if (a === "kind") { draft.kind = b.dataset.v; if (draft.kind === "gift" && !draft.giftRows) draft.giftRows = [{ n: 1, name: "", src: "" }]; return renderEdit(); }
+    if (a === "gadd") { const rows = draft.giftRows; rows.push({ n: rows.reduce((m, r) => Math.max(m, +r.n || 0), 0) + 1, name: "", src: "" }); renderEdit(); el.querySelector(".ctl-body").scrollTop = 1e6; return; }
+    if (a === "gdel") { draft.giftRows.splice(+b.dataset.i, 1); const sc = el.querySelector(".ctl-body").scrollTop; renderEdit(); el.querySelector(".ctl-body").scrollTop = sc; return; }
     if (a === "cover") { draft.title = b.dataset.v; const sc = el.querySelector(".ctl-body").scrollTop; renderEdit(); el.querySelector(".ctl-body").scrollTop = sc; return; }
     if (a === "award") {
       const [k, n, p, d] = UPL_AWARDS.find((x) => x[0] === b.dataset.v);
@@ -341,9 +368,13 @@ export function mountController({ entries }) {
         if (!draft.name.trim()) draft.name = draft.title;
       } else if (draft.kind === "gift") {
         if (!draft.title.trim()) draft.title = "선물 뽑기";
-        const list = String(draft.giftsText ?? (draft.gifts || []).join("\n")).split("\n").map((t) => t.trim()).filter(Boolean);
-        if (!list.length) { msg = "선물을 한 줄에 하나씩 적어 주세요."; return renderEdit(); }
-        draft.gifts = list; draft.people = [];
+        const rows = (draft.giftRows || []).filter((r) => String(r.name).trim());
+        if (!rows.length) { msg = "선물을 하나 이상 적어 주세요."; return renderEdit(); }
+        const ns = rows.map((r) => +r.n);
+        if (ns.some((n) => !Number.isInteger(n) || n < 1)) { msg = "번호는 1 이상 숫자로 적어 주세요."; return renderEdit(); }
+        if (new Set(ns).size !== ns.length) { msg = "같은 번호가 두 번 있어요."; return renderEdit(); }
+        draft.gifts = rows.map((r) => ({ n: +r.n, name: String(r.name).trim(), keep: !!r.keep && !r.imgData, imgData: r.imgData || undefined }));
+        draft.people = [];
         if (!draft.name.trim()) draft.name = draft.title.trim();
       } else if (draft.kind === "cover") {
         if (!draft.title.trim()) { msg = "제목을 적거나 골라 주세요."; return renderEdit(); }
@@ -354,7 +385,7 @@ export function mountController({ entries }) {
         if (!draft.name.trim()) draft.name = draft.title;
       }
       if (!draft.name.trim()) { msg = "메뉴명을 적어 주세요."; return renderEdit(); }
-      const body = { ...draft, title: draft.title.trim() || draft.name.trim() };
+      const body = { ...draft, title: draft.title.trim() || draft.name.trim() }; delete body.giftRows;
       if (draft.kind === "upleaders") body.people = draft.winner >= 0 ? [draft.winner] : [];
       busy = true; msg = "저장 중…"; renderEdit();
       try { const r = await call("/api/menu/save", body); menus = r.menus; view = "list"; msg = "저장했어요 ✓"; } catch (err) { msg = err.message === "forbidden" ? "" : "저장에 실패했어요."; }
@@ -391,7 +422,7 @@ export function mountController({ entries }) {
     open,
     /** 서버에서 무대 상태가 바뀌면(다른 기기 포함) 리모컨에 반영 */
     restore() { if (el.hidden && wasOpen() && adminKey.get()) open(); },
-    onShow(sh) { show = sh; if (sh?.kind === "gift") { const i = menus.findIndex((x) => x.sid === sh.sid); if (i >= 0) menus[i] = { ...menus[i], opened: sh.opened, order: sh.order, gifts: sh.gifts }; } if (!el.hidden && view === "list") render(); },
+    onShow(sh) { show = sh; if (sh?.kind === "gift") { const i = menus.findIndex((x) => x.sid === sh.sid); if (i >= 0) menus[i] = { ...menus[i], opened: sh.opened, gifts: sh.gifts }; } if (!el.hidden && view === "list") render(); },
     onMode(m) { mode = m; if (!el.hidden && view === "list") render(); },
     onQuiz(q, v) { quiz = q; votes = v || {}; if (!el.hidden && view === "list") render(); },
     onVote(m) { votes[m.id] = m.pick; if (!el.hidden && view === "list" && !busy) render(); },
