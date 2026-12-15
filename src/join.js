@@ -15,7 +15,7 @@ connectLive({
   emote: (m) => ui.emote(m),
   out: (oid) => { entries.delete(oid); if (oid === readMe()) setTimeout(() => alert("👊 광장에서 퇴장당했어요!\n다시 입장할 수 있어요."), 300); ui.sync(); },
   admins: () => { const me = readMe(); if (me !== null && entries.has(me) && isAdmin(me)) ctl.restore(); },
-  show: (sh) => ctl.onShow(sh),
+  show: (sh) => { ctl.onShow(sh); ui.award(sh); },
   mode: (m) => ctl.onMode(m),
   quiz: (q, v) => { ui.quiz(q, v); ctl.onQuiz(q, v); },
   vote: (m) => ctl.onVote(m),

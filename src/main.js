@@ -218,7 +218,7 @@ function clearPath(x0, y0, x1, y1) {
 // ---------- 대사 ----------
 const LINES = [
   "올해 고생 많으셨어요!", "건배~! 🥂", "내년에도 잘 부탁해요", "벌써 연말이라니…", "케이크 어디 있어요?",
-  "사진 같이 찍어요!", "올해 최고의 순간은?", "경품 추첨 언제 해요?", "와 트리 진짜 크다 🎄", "단상에서 한마디 하실 분?", "다들 한 해 수고했어요 👏",
+  "사진 같이 찍어요!", "올해 최고의 순간은?", "경품 추첨 언제 해요?", "와 트리 진짜 크다 🎄", "트리 앞에서 사진 찍어요!", "다들 한 해 수고했어요 👏",
   "2차 가실 분~?", "이 노래 좋다 ♪", "새해 복 많이 받으세요!", "올해 목표 이뤘어요?", "배고파요 🍗",
   "오늘 드레스코드 레드!", "내년엔 더 잘될 거예요", "ㅋㅋㅋㅋㅋ", "소원 빌었어요 ✨", "선물 교환 하죠!",
 ];
@@ -274,7 +274,7 @@ class Resident {
   sprite(dir, step, blink) {
     const k = dir * 10 + step + (blink ? 5 : 0);
     let s = this.cache.get(k);
-    if (!s) this.cache.set(k, (s = renderSprite(quizVis ? { ...this.style, sp: "track" } : this.style, dir, step, blink)));
+    if (!s) this.cache.set(k, (s = shrinkSpr(renderSprite(quizVis ? { ...this.style, sp: "track" } : this.style, dir, step, blink))));
     return s;
   }
   get busy() { return this.state === "chat" || this.state === "ride" || this.fx.some((f) => f.loop); }
@@ -487,8 +487,8 @@ class Resident {
     if (this.d.hoppy && walking) bob += Math.round(Math.abs(Math.sin(this.t * 9)) * (this.carrying ? 3 : 2));
     this.lastBob = bob;
     if (this.state === "ride") bob = (this.lift || 0) + (this.mount?.lastBob || 0);
-    const x0 = Math.round(this.x) - SW / 2, y0 = Math.round(this.y) - SH - bob;
-    this.spo = sp && sp !== "none" ? { x0, y0, cx: Math.round(this.x), fy: Math.round(this.y), t: this.t, spr, flip: this.flip, dir: this.dir, seed: Math.abs(this.d.id) } : null;
+    const x0 = Math.round(this.x) - (PW >> 1), y0 = Math.round(this.y) - PH - bob;
+    this.spo = sp && sp !== "none" ? { x0, y0, cx: Math.round(this.x), fy: Math.round(this.y), t: this.t, spr, w: PW, h: PH, flip: this.flip, dir: this.dir, seed: Math.abs(this.d.id) } : null;
     // 그림자
     const p = painterFor(frame);
     if (this.state !== "ride" && !this.onStage) for (let dx = -6; dx <= 6; dx++) for (let dy = -1; dy <= 1; dy++) if ((dx / 6.5) ** 2 + dy * dy < 1.2) p.blendPx(Math.round(this.x) + dx, Math.round(this.y) + dy - 1, 0xff1a1222, 0.45);
@@ -496,10 +496,10 @@ class Resident {
     if (this.spo) drawSpecial(painterFor(frame), this.style.sp, "back", this.spo);
     if (this.state === "sit") {
       // 앉은 모습: 다리를 감추고 몸을 내린다(뒤에서 본 모습)
-      blit(spr, SW, 22, x0, y0 + 5, this.flip);
-      const cut = spr.slice(); cut.fill(0, SW * 22); this.last = { spr: cut, x0, y0: y0 + 5, flip: this.flip };
+      blit(spr, PW, PSIT, x0, y0 + 4, this.flip);
+      const cut = spr.slice(); cut.fill(0, PW * PSIT); this.last = { spr: cut, x0, y0: y0 + 4, flip: this.flip };
     } else {
-      blit(spr, SW, SH, x0, y0, this.flip);
+      blit(spr, PW, PH, x0, y0, this.flip);
       this.last = { spr, x0, y0, flip: this.flip };
     }
   }
@@ -510,11 +510,20 @@ class Resident {
     if (this.icon) {
       const u = this.icon.t, rise = u < 0.18 ? Math.round((1 - u / 0.18) * 5) : 0;
       const a = u < 0.12 ? u / 0.12 : u > this.icon.dur - 0.25 ? (this.icon.dur - u) / 0.25 : 1;
-      drawIcon(Math.round(this.x) - 7, Math.round(this.y) - SH - 14 + rise, this.icon.kind, a);
+      drawIcon(Math.round(this.x) - 7, Math.round(this.y) - PH - 14 + rise, this.icon.kind, a);
     }
   }
 }
 
+// 광장 사람 크기 줄이기(18×28 → 15×23): 얼굴(눈·입) 줄은 남기고 머리 위·몸통·다리 줄과 양옆 칸을 뺀다
+const DROP_C = new Set([2, 8, 15]), DROP_R = new Set([2, 14, 17, 20, 24]);
+const KEEP_C = [...Array(SW).keys()].filter((x) => !DROP_C.has(x)), KEEP_R = [...Array(SH).keys()].filter((y) => !DROP_R.has(y));
+const PW = KEEP_C.length, PH = KEEP_R.length, PSIT = KEEP_R.filter((y) => y < 22).length;
+function shrinkSpr(spr) {
+  const out = new Uint32Array(PW * PH);
+  KEEP_R.forEach((sy, y) => KEEP_C.forEach((sx, x) => { out[y * PW + x] = spr[sy * SW + sx]; }));
+  return out;
+}
 function blit(spr, w, h, x0, y0, flip) {
   const C = frame.color;
   for (let y = 0; y < h; y++) {
@@ -617,7 +626,7 @@ function drawOverlay() {
   c.font = `${talkF}px Galmuri14, "Apple SD Gothic Neo", sans-serif`;
   for (const r of list) {
     if (!r.speech || r.zapped) continue;
-    const x = r.x * S, top = (r.y - SH - 4 - (r.state === "ride" ? r.lift + 2 : 0)) * S - (r.icon ? 14 * S : 0) - (r.beering ? 18 * S : 0);
+    const x = r.x * S, top = (r.y - PH - 4 - (r.state === "ride" ? r.lift + 2 : 0)) * S - (r.icon ? 14 * S : 0) - (r.beering ? 18 * S : 0);
     const lines = wrap(c, r.speech.text, talkF * 11), lh = talkF * 1.35;
     const tw = Math.max(...lines.map((l) => c.measureText(l).width)) + talkF * 1.4, th = lh * lines.length + talkF * 0.8;
     const bx = Math.round(Math.min(Math.max(x - tw / 2, 4), W * S - tw - 4)), by = Math.round(top - th - 6 * u);
@@ -939,10 +948,10 @@ const growOf = (b) => (b < GROW_AT ? 0 : Math.min(1, (b - GROW_AT) / GROW_DUR));
 function dissolve(r) {
   const { spr, x0, y0, flip } = r.last;
   const pal = [C("#c8bca8"), C("#8a8070"), C("#e8dcc8")];
-  for (let y = 0; y < SH; y++) for (let x = 0; x < SW; x++) {
-    const c = spr[y * SW + (flip ? SW - 1 - x : x)];
+  for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
+    const c = spr[y * PW + (flip ? PW - 1 - x : x)];
     if (!c) continue;
-    const delay = (y / SH) * 0.9 + Math.random() * 0.5 + (x / SW) * 0.15;
+    const delay = (y / PH) * 0.9 + Math.random() * 0.5 + (x / PW) * 0.15;
     tree.dust.push({ x: x0 + x, y: y0 + y, vx: 14 + Math.random() * 30, vy: -8 - Math.random() * 22, c, ash: pal[(x + y) % 3], life: 0.9 + Math.random() * 0.8, t: -delay });
   }
 }

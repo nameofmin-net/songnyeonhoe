@@ -13,7 +13,10 @@ function hue(h) {
   return rgb(f(5), f(3), f(1));
 }
 // 스프라이트 픽셀(뒤집기 반영)
-const at = (o, x, y) => o.spr[y * SW + (o.flip ? SW - 1 - x : x)] >>> 0;
+// o.w·o.h: 줄인 스프라이트 크기(없으면 원래 크기). 원래 좌표 → 줄인 좌표는 kx·ky로
+const ow = (o) => o.w || SW, oh = (o) => o.h || SH;
+const kx = (o, x) => Math.round(x * ow(o) / SW), ky = (o, y) => Math.round(y * oh(o) / SH);
+const at = (o, x, y) => o.spr[y * ow(o) + (o.flip ? ow(o) - 1 - x : x)] >>> 0;
 
 /** 천사는 둥실 떠 있다(px) */
 export const floatOf = (sp, t) => (sp === "angel" ? 2 + Math.round(Math.sin(t * 2.4) * 1.5) : 0);
@@ -24,7 +27,7 @@ export function drawSpecial(p, sp, layer, o) {
   if (sp === "npcdeer") {
     // 빨간 코가 반짝반짝 (앞·옆에서만)
     if (layer !== "front" || o.dir === 1) return;
-    const nx = o.dir === 2 ? (o.flip ? x0 + SW - 1 - 15.5 : x0 + 15.5) : x0 + 8.5, ny = y0 + (o.dir === 2 ? 10.5 : 11);
+    const nx = o.dir === 2 ? (o.flip ? x0 + ow(o) - 1 - kx(o, 15.5) : x0 + kx(o, 15.5)) : x0 + kx(o, 8.5), ny = y0 + ky(o, o.dir === 2 ? 10.5 : 11);
     const k = 0.5 + 0.5 * Math.sin(t * 5);
     p.glow(nx, ny, 4 + k * 2, hex("#ff3b3b"), 0.22 + 0.2 * k);
     if (k > 0.92) sparkle(p, nx, ny - 1, 2, WHITE, hex("#ffb0a8"), 0.3);
@@ -76,7 +79,7 @@ export function drawSpecial(p, sp, layer, o) {
     p.glow(bx, by, 9, WHITE, 0.18);
     // 반짝이 옷: 몸통 픽셀 몇 개가 무지개로 번쩍
     for (let i = 0; i < 7; i++) {
-      const cyc = Math.floor(t * 5 + rnd(i, s) * 3), x = 4 + Math.floor(rnd(i, cyc) * 10), y = 14 + Math.floor(rnd(i + 5, cyc) * 12);
+      const cyc = Math.floor(t * 5 + rnd(i, s) * 3), x = kx(o, 4 + Math.floor(rnd(i, cyc) * 10)), y = ky(o, 14 + Math.floor(rnd(i + 5, cyc) * 12));
       const v = at(o, x, y);
       if (v && v !== OUTLINE) { const c = hue(t * 0.5 + i / 7); p.dot(x0 + x, y0 + y, c); p.light(x0 + x, y0 + y, c, 0.5); }
     }
@@ -85,9 +88,9 @@ export function drawSpecial(p, sp, layer, o) {
   if (sp === "tree") {
     if (layer === "back") { p.glow(cx, y0 + 18, 12, hex("#5ae08a"), 0.1); return; }
     const pts = [[8, 15], [6, 17], [11, 18], [8, 19], [4, 21], [13, 21], [7, 22], [10, 21], [12, 16], [5, 19]];
-    pts.forEach(([x, y], i) => {
+    pts.forEach(([x0p, y0p], i) => { const x = kx(o, x0p), y = ky(o, y0p);
       const on = (Math.floor(t * 3) + i) % 3 !== 0, c = BULBS[(i + Math.floor(t * 1.5)) % BULBS.length];
-      const sx = x0 + (o.flip ? SW - 1 - x : x), sy = y0 + y;
+      const sx = x0 + (o.flip ? ow(o) - 1 - x : x), sy = y0 + y;
       p.dot(sx, sy, on ? c : hex("#1d5a2c"));
       if (on) p.light(sx, sy, c, 0.55);
     });
@@ -99,7 +102,7 @@ export function drawSpecial(p, sp, layer, o) {
   if (sp === "neon") {
     if (layer === "back") { p.glow(cx, fy - 1, 12, hue(t * 0.4), 0.22); return; }
     // 외곽선이 무지개로 흐르며 빛난다
-    for (let y = 0; y < SH; y++) for (let x = 0; x < SW; x++) {
+    for (let y = 0; y < oh(o); y++) for (let x = 0; x < ow(o); x++) {
       if (at(o, x, y) !== OUTLINE) continue;
       const c = hue(t * 0.6 - y * 0.035);
       p.dot(x0 + x, y0 + y, c); p.light(x0 + x, y0 + y, c, 0.35);

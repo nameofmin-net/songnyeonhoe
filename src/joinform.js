@@ -280,6 +280,22 @@ button:disabled { opacity: .45; filter: grayscale(.6); cursor: default; }
 
 .mob-quiz { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 20px 16px; text-align: center; background: #e8d6b0; color: #3a2a1a; }
 .mob-quiz[hidden] { display: none; }
+.mob.awarding .mob-chat, .mob.awarding .mob-in, .mob.awarding .mob-quiz { display: none; }
+.mob-award { flex: 1; overflow-y: auto; background: #000; color: #fff; display: flex; }
+.mob-award[hidden] { display: none; }
+.aw-in { margin: auto; width: 100%; padding: 24px 18px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.aw-chips { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.aw-chip { background: #0029d2; color: #fff; padding: 6px 12px; font-size: 14px; }
+.aw-chip.line { background: #000; box-shadow: inset 0 0 0 2px #0029d2; color: #c7d3ff; }
+.aw-big { font-size: 36px; line-height: 1.2; color: #ffd84a; text-shadow: 3px 3px 0 #0029d2; word-break: keep-all; }
+.aw-mid { font-size: 24px; line-height: 1.35; color: #fff; text-shadow: 2px 2px 0 #0029d2; word-break: keep-all; white-space: pre-line; }
+.mob-award p { margin: 0; font-size: 15px; line-height: 1.8; color: #d6defc; word-break: keep-all; white-space: pre-line; }
+.aw-prize { font-size: 18px; color: #39ff7a; }
+.aw-cg { font-size: 14px; letter-spacing: .25em; color: #39ff7a; }
+.aw-ppl { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 10px; margin-top: 6px; }
+.aw-ppl > div { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 72px; }
+.aw-ppl img { width: 54px; height: auto; image-rendering: pixelated; }
+.aw-ppl b { font-size: 15px; color: #ffd84a; font-weight: normal; } .aw-ppl small { font-size: 11px; color: #9a90b0; }
 .mob.quizzing .mob-chat, .mob.quizzing .mob-in { display: none; }
 .qz-n { font-size: 14px; color: #c8327a; letter-spacing: .1em; }
 .qz-q { font-size: 22px; line-height: 1.5; word-break: keep-all; color: #1c1624; }
@@ -353,10 +369,10 @@ const PW = 40, PH = 46;
 export function mountEntry(root, { lock = true, entries, onEntered, onController }) {
   if (!cssOn) { const s = document.createElement("style"); s.textContent = CSS; document.head.append(s); cssOn = true; }
   let view = null, me = null, timer = null, chatItems = [], renderChat = null;
-  let quizState = null, myPick = {}, renderQuiz = null;
+  let quizState = null, myPick = {}, renderQuiz = null, awardState = null, renderAward = null;
 
   function showForm(note = "") {
-    view = "form"; me = null; clearInterval(timer); renderChat = null; renderQuiz = null;
+    view = "form"; me = null; clearInterval(timer); renderChat = null; renderQuiz = null; renderAward = null;
     document.body.classList.remove("chatting");
     root.innerHTML = `
       <form class="jf" autocomplete="off">
@@ -550,6 +566,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
             <button class="btn sub${isAdmin(id) ? " ctl-btn" : ""}" data-act="edit" aria-label="캐릭터 수정">${isAdmin(id) ? "✏️" : "캐릭터 수정"}</button>
           </header>
           <div class="mob-quiz" hidden></div>
+          <div class="mob-award" hidden></div>
           <ul class="mob-chat"></ul>
           <div class="mob-emo">${EMOTES.map(([k, e, l]) => `<button type="button" data-emo="${k}"${k === "kick" && !isAdmin(id) ? " hidden" : ""}><i>${e}</i>${l}</button>`).join("")}</div>
           <form class="mob-in" autocomplete="off"><input maxlength="100" placeholder="광장에 메시지 보내기" enterkeyhint="send"><button class="btn">전송</button></form>
@@ -584,6 +601,29 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
         try { await sendQuizVote(id, b.dataset.pick); } catch (err) { myPick[quizState.idx] = prev; renderQuiz(); if (err.message === "closed") alert("투표가 마감됐어요"); }
       });
       renderQuiz();
+      // 🏆 시상 중: 광장 무대와 같은 내용을 폰에도 크게(멀리서 스크린이 안 보여도 OK)
+      const abox = root.querySelector(".mob-award");
+      renderAward = () => {
+        const sh = awardState;
+        mob.classList.toggle("awarding", !!sh);
+        abox.hidden = !sh;
+        if (!sh) return;
+        const chip = (t, line) => `<span class="aw-chip${line ? " line" : ""}">${esc(t)}</span>`;
+        const names = (ids) => `<div class="aw-ppl">${ids.filter((i) => ALL[i]).map((i) => `<div><img alt="" src="${avatarURL(i, 3)}"><b>${esc(ALL[i].name)}</b>${ALL[i].rank ? `<small>${esc(ALL[i].rank)}</small>` : ""}</div>`).join("")}</div>`;
+        let h = "";
+        if (sh.kind === "cover") h = `${chip("2026 UPPY AWARD")}<div class="aw-big">${esc(sh.title)}</div>`;
+        else if (sh.kind === "upleaders") {
+          const c = [sh.winner, ...(sh.rivals || [])].filter((i) => i >= 0);
+          h = sh.step === 0 ? `${chip("올해의 유플리더스")}<div class="aw-big">${esc(sh.title)}</div><div class="aw-mid">후보</div>${names(c)}`
+            : `${chip("올해의 유플리더스")}<div class="aw-big">${esc(sh.title)}</div>${sh.descTitle ? `<div class="aw-mid">${esc(sh.descTitle)}</div>` : ""}${sh.desc ? `<p>${esc(sh.desc)}</p>` : ""}${sh.prizeOn && sh.prize ? `<div class="aw-prize">상금 : ${esc(sh.prize)}</div>` : ""}`;
+        } else {
+          h = sh.step === 0 ? `${chip("프로젝트 공로상")}<div class="aw-big">${esc(sh.title)}</div>`
+            : sh.step === 1 ? `${chip(sh.title)}${sh.sub ? `<div class="aw-mid">${esc(sh.sub)}</div>` : ""}${names(sh.people || [])}`
+            : `<div class="aw-chips">${chip("프로젝트 공로상")}${sh.sub ? chip(sh.sub, true) : ""}</div><div class="aw-mid">${esc(sh.descTitle || sh.sub || sh.title)}</div>${sh.desc ? `<p>${esc(sh.desc)}</p>` : ""}<div class="aw-cg">CONGRATULATIONS!</div>`;
+        }
+        abox.innerHTML = `<div class="aw-in">${h}</div>`;
+      };
+      renderAward();
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
         const text = input.value.trim(); if (!text) return;
@@ -743,6 +783,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
     chatlog: (items) => { chatItems = items.slice(-150); renderChat?.(); },
     chat: (m) => { chatItems.push(m); if (chatItems.length > 150) chatItems.shift(); renderChat?.(); },
     emote: (m) => { chatItems.push(m); if (chatItems.length > 150) chatItems.shift(); renderChat?.(); },
+    award: (sh) => { awardState = sh || null; renderAward?.(); },
     quiz: (q, votes) => { quizState = q && q.on ? q : null; if (q && me !== null && votes && votes[me]) myPick[q.idx] = votes[me]; renderQuiz?.(); },
   };
 }
