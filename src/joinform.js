@@ -336,8 +336,12 @@ a.ctl-btn { text-decoration: none; display: inline-block; line-height: 1.2; }
 .mob-in input { flex: 1; min-width: 0; font: inherit; font-size: 16px; color: #f4eefc; background: #15101f; border: 2px solid #4a3f6a; padding: 10px 12px; border-radius: 0; }
 .mob-in input:focus { outline: none; border-color: #ffd84a; }
 .mob-in .btn { padding: 10px 16px; font-size: 15px; }
-.mob-sheet { position: fixed; inset: 0; background: #110d18; overflow-y: auto; padding: 0 16px 24px; z-index: 5; }
+.mob-sheet { position: fixed; inset: 0; background: #110d18; overflow-y: auto; padding: 0 16px; z-index: 5; }
 .mob-sheet[hidden] { display: none; }
+/* 하단 고정 CTA */
+.cta-bar { position: sticky; bottom: 0; z-index: 4; display: flex; flex-direction: column; gap: 6px; margin: 4px -16px 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: #110d18; box-shadow: 0 -10px 16px #110d18; }
+.cta-bar .btn { width: 100%; }
+.cta-bar .msg:empty { display: none; }
 .mob-sheet .close { position: fixed; top: 12px; right: 12px; z-index: 3; padding: 6px 10px; font-size: 13px; }
 /* 스크롤해도 내 캐릭터 미리보기는 위에 고정 */
 .mob-sheet .me-stage { position: sticky; top: 0; z-index: 2; background: #110d18; margin: 0 -16px; padding: 14px 16px 12px; border-bottom: 2px solid #2e2546; box-shadow: 0 8px 16px #110d18; }
@@ -401,8 +405,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
           <textarea name="msg" maxlength="40" placeholder="예) 올해 다들 고생 많았어요!"></textarea>
           <span class="cnt">0 / 40</span>
         </label>
-        <button class="btn" type="submit" disabled>입장하기 🎉</button>
-        <div class="msg"></div>
+        <div class="cta-bar"><button class="btn" type="submit" disabled>입장하기 🎉</button><div class="msg"></div></div>
       </form>`;
     const f = root.querySelector("form"), q = f.q, hits = f.querySelector(".hits"), gst = f.querySelector(".gst"), msg = f.msg, btn = f.querySelector(".btn"), av = f.querySelector(".jf-av"), cnt = f.querySelector(".cnt"), out = f.querySelector(".msg"), noteEl = f.querySelector(".note"), box = f.querySelector(".msgbox");
     let pickId = null, guest = null; // guest = { name, gender }
@@ -558,9 +561,8 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
           <div class="tabs"><button data-tab="basic" class="on">기본 복장</button><button data-tab="sp" class="sp">✨ 특수 복장</button></div>
           <div class="parts"></div>
           <div class="row2"><button class="btn sub" data-act="rand">🎲 랜덤</button><button class="btn sub" data-act="undo">처음대로</button></div>
-          <button class="btn" data-act="save">저장하고 광장에 반영</button>
         </div>
-        <div class="msg"></div>
+        <div class="cta-bar"><button class="btn" data-act="save">저장하고 광장에 반영</button><div class="msg"></div></div>
         ${lock ? "" : `<button class="btn sub" data-act="other">다른 사람 입장하기</button>`}
       </div>`;
     if (lock) {

@@ -120,6 +120,7 @@ const CSS = `
 .ctl .grow .gname { flex: 1; min-width: 0; font: inherit; font-size: 15px; color: #f4eefc; background: #15101f; border: 2px solid #4a3f6a; padding: 10px; border-radius: 0; }
 .ctl .drag { flex: none; width: 26px; align-self: stretch; display: flex; align-items: center; justify-content: center; color: #7a7090; font-size: 16px; letter-spacing: -3px; cursor: grab; touch-action: none; user-select: none; margin-left: -6px; }
 .ctl .mi.dragging { opacity: .85; border-color: #ffd84a; box-shadow: 0 6px 16px #000a; transform: scale(1.02); }
+.ctl .cta-c { position: sticky; bottom: -14px; z-index: 5; margin: 0 -14px -14px; padding: 12px 14px calc(14px + env(safe-area-inset-bottom)); background: #110d18; box-shadow: 0 -10px 16px #110d18; display: flex; } .ctl .cta-c .big { flex: 1; }
 .ctl .tag.c { background: #0029d2; color: #fff; }
 `;
 
@@ -192,8 +193,8 @@ export function mountController({ entries }) {
         ${qdraft.map((q, i) => `<div class="card"><label class="f">Q${i + 1}<textarea data-q="${i}" maxlength="80" placeholder="예) 우리 회사 창립일은 3월이다">${esc(q.q)}</textarea></label>
           <div class="row"><div class="seg" style="flex:2"><button data-a="qans" data-i="${i}" data-v="O" class="${q.a === "O" ? "on" : ""}">정답 ⭕</button><button data-a="qans" data-i="${i}" data-v="X" class="${q.a === "X" ? "on" : ""}">정답 ❌</button></div><button class="ghost" data-a="qdel" data-i="${i}">삭제</button></div></div>`).join("")}
         <button class="ghost" data-a="qadd">＋ 문제 추가</button>
-        <button class="big" data-a="qsave" ${busy ? "disabled" : ""}>저장</button>
         <div class="msg">${esc(msg)}</div>
+        <div class="cta-c"><button class="big" data-a="qsave" ${busy ? "disabled" : ""}>저장</button></div>
       </div>`;
   }
   function remoteHTML(m) {
@@ -240,8 +241,8 @@ export function mountController({ entries }) {
       <div class="ctl-body">
         <div class="ktabs"><button data-a="kind" data-v="merit" class="m ${draft.kind === "merit" ? "on" : ""}">🏅 공로상</button><button data-a="kind" data-v="upleaders" class="${draft.kind === "upleaders" ? "on" : ""}">🏆 유플리더스</button><button data-a="kind" data-v="cover" class="${draft.kind === "cover" ? "on" : ""}">📜 표지</button><button data-a="kind" data-v="gift" class="${draft.kind === "gift" ? "on" : ""}">🎁 선물</button></div>
         ${draft.kind === "upleaders" ? uplFormHTML() : draft.kind === "cover" ? coverFormHTML() : draft.kind === "gift" ? giftFormHTML() : meritFormHTML()}
-        <button class="big" data-a="save" ${busy ? "disabled" : ""}>저장</button>
         <div class="msg">${esc(msg)}</div>
+        <div class="cta-c"><button class="big" data-a="save" ${busy ? "disabled" : ""}>저장</button></div>
       </div>`;
   }
   const prizeHTML = () => `<div class="f" style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:#c9c0dc">상금 <small style="color:#7a7090">체크하면 무대에 상금이 나와요</small>
