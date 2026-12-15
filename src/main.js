@@ -23,7 +23,8 @@ const H = 360;
 // 광장 가로폭은 화면에 맞춰 정한다: 좌우 패널(236+300) 고정, 남는 공간을 광장이 꽉 채움
 const W = (() => { const aw = innerWidth - 24 - 236 - 300 - 24, ah = innerHeight - 20; if (innerWidth < 1000) return 640; return Math.max(400, Math.min(760, Math.round((H * aw / ah) / 2) * 2)); })();
 setQuizW(W);
-const CX = W / 2, FY = 216; // 광장 중심(대형 트리)
+const CX = W / 2, FY = 216; // 광장 중심
+const TY = 148; // 대형 트리 밑동(위쪽 12시 방향, 예전 단상 자리)
 const params = new URLSearchParams(location.search);
 // 휴대폰에서는 광장 대신 입장(채팅) 페이지로
 // ?watch: 휴대폰 '광장 보기'(광장만 꽉 차게, 세로로 들면 돌려서 가로로, 소리·음악 없음, 30fps)
@@ -113,7 +114,7 @@ function buildBackground() {
     for (let x = 0; x < W; x++) {
       const tx = Math.floor((x + (Math.floor((y - FLOOR_TOP) / 12) % 2) * 8) / 16), ty = Math.floor((y - FLOOR_TOP) / 12);
       const gx = (x + (ty % 2) * 8) % 16, gy = (y - FLOOR_TOP) % 12;
-      const dx = x - CX, dy = (y - FY) * 1.9, d = Math.hypot(dx, dy);
+      const dx = x - CX, dy = (y - (TY - 4)) * 1.9, d = Math.hypot(dx, dy);
       let c;
       if (d < 104 && d > 92) c = (Math.floor(Math.atan2(dy, dx) * 8) % 2 ? "#4f5672" : "#4a516c");
       else c = hash2(tx, ty) < 0.5 ? "#373c52" : "#3a4058";
@@ -187,12 +188,10 @@ function buildProps() {
   for (const [x, y] of [[Math.round(CX - W * 0.4), 140], [Math.round(CX + W * 0.4), 140], [Math.round(CX - W * 0.4), 312], [Math.round(CX + W * 0.4), 312]]) addProp(lampSpr, x, y, [x - 4, y - 3, x + 4, y + 2], [x, y - 38, 46, "#ffcf80", 0.45]);
   for (const [x, y] of [[Math.round(CX - W * 0.31), 82], [Math.round(CX + W * 0.31), 82], [56, 200], [W - 56, 200]]) addProp(benchSpr, x, y, [x - 20, y - 6, x + 20, y + 2]);
   for (const [x, y] of [[36, 100], [W - 36, 100], [Math.round(CX - W * 0.36), 344], [Math.round(CX + W * 0.36), 344]]) addProp(treeSpr, x, y, [x - 14, y - 6, x + 14, y + 3]);
-  for (const [x, y] of [[CX - 110, 262], [CX + 110, 262], [CX - 88, 108], [CX + 88, 108], [CX, 336]]) addProp(potSpr, x, y, [x - 8, y - 4, x + 8, y + 2]);
-  // 12시 방향 단상
-  addProp(podium, CX, 104, Object.assign([CX - 76, 44, CX + 76, 108], { podium: true }), [CX, 70, 60, "#fff0c0", 0.25]);
-  // 중앙 대형 트리
-  addProp(bigTree, CX, FY + 20, null);
-  blocks.push({ ell: [CX, FY + 12, 62, 16], tree: true });
+  for (const [x, y] of [[CX - 110, 262], [CX + 110, 262], [CX - 92, 150], [CX + 92, 150], [CX, 336]]) addProp(potSpr, x, y, [x - 8, y - 4, x + 8, y + 2]);
+  // 대형 트리: 위쪽(단상은 없앰)
+  addProp(bigTree, CX, TY, null);
+  blocks.push({ ell: [CX, TY - 8, 62, 16], tree: true });
 }
 
 function blocked(x, y) {
@@ -266,7 +265,7 @@ class Resident {
     this.cache = new Map();
     this.actor = actorFor(this.sprite(0, 0, false));
     let x, y;
-    do { x = rnd(20, W - 20); y = rnd(FLOOR_TOP + 14, H - 10); } while (blocked(x, y) || (Math.abs(x - CX) < 76 && y < FY + 26 && y > FY - 140) || people.some((o) => Math.hypot(o.x - x, o.y - y) < 18));
+    do { x = rnd(20, W - 20); y = rnd(FLOOR_TOP + 14, H - 10); } while (blocked(x, y) || (Math.abs(x - CX) < 76 && y < TY + 6 && y > TY - 160) || people.some((o) => Math.hypot(o.x - x, o.y - y) < 18));
     this.x = x; this.y = y;
     this.state = "idle"; this.timer = rnd(0.3, 3); this.dir = 0; this.flip = false; this.t = rnd(0, 9);
     this.speed = rnd(16, 26); this.blinkAt = rnd(1, 4);
@@ -1672,7 +1671,7 @@ function setCeremony(on) {
     // 트리 자리에 앉아 있던 사람은 바깥으로 밀어낸다
     for (const r of people) {
       let k = 0;
-      while (blocked(r.x, r.y) && k++ < 60) { const an = Math.atan2(r.y - (FY + 12), r.x - CX) || 0; r.x += Math.cos(an) * 3; r.y += Math.sin(an) * 1.6 + (k > 30 ? 2 : 0); }
+      while (blocked(r.x, r.y) && k++ < 60) { const an = Math.atan2(r.y - (TY - 8), r.x - CX) || 0; r.x += Math.cos(an) * 3; r.y += Math.sin(an) * 1.6 + (k > 30 ? 2 : 0); }
     }
     tree.gone = false; tree.bits = []; tree.boom = GROW_AT; sfx.regrow();
     ride.cool = rnd(10, 20);
