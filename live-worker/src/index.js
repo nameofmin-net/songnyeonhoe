@@ -50,6 +50,7 @@ export class Room extends DurableObject {
     if (!cols.includes("style")) ctx.storage.sql.exec("ALTER TABLE att ADD COLUMN style TEXT NOT NULL DEFAULT '{}'");
     ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS chat (cid INTEGER PRIMARY KEY AUTOINCREMENT, who INTEGER NOT NULL, text TEXT NOT NULL, at INTEGER NOT NULL)");
     ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS menus (sid INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, title TEXT NOT NULL, sub TEXT NOT NULL, people TEXT NOT NULL, at INTEGER NOT NULL)");
+    if (!ctx.storage.sql.exec("PRAGMA table_info(menus)").toArray().some((c) => c.name === "ord")) ctx.storage.sql.exec("ALTER TABLE menus ADD COLUMN ord INTEGER NOT NULL DEFAULT 0");
     if (!ctx.storage.sql.exec("PRAGMA table_info(menus)").toArray().some((c) => c.name === "extra")) ctx.storage.sql.exec("ALTER TABLE menus ADD COLUMN extra TEXT NOT NULL DEFAULT '{}'");
     this.lastChat = new Map();
     this.show = null;
@@ -59,7 +60,7 @@ export class Room extends DurableObject {
     this.reqs = new Map(); this.reqN = 0;
   }
   menus() {
-    return this.ctx.storage.sql.exec("SELECT sid, name, title, sub, people, at, extra FROM menus ORDER BY sid").toArray().map(({ extra, ...m }) => ({ kind: "merit", ...JSON.parse(extra || "{}"), ...m, people: JSON.parse(m.people || "[]") }));
+    return this.ctx.storage.sql.exec("SELECT sid, name, title, sub, people, at, extra FROM menus ORDER BY ord, sid").toArray().map(({ extra, ...m }) => ({ kind: "merit", ...JSON.parse(extra || "{}"), ...m, people: JSON.parse(m.people || "[]") }));
   }
   list() {
     return this.ctx.storage.sql.exec("SELECT id, message, at, style FROM att ORDER BY at").toArray().map(row);
@@ -320,7 +321,7 @@ export class Room extends DurableObject {
         } else if (kind === "cover") { /* 표지: 제목·작은 문구만 */ } else { extra.descTitle = String(body.descTitle ?? "").replace(/[ \t]+/g, " ").replace(/\n{2,}/g, "\n").trim().slice(0, 80); extra.desc = String(body.desc ?? "").slice(0, 200).trim(); }
         const sid = Number(body.sid);
         if (sid > 0) this.ctx.storage.sql.exec("UPDATE menus SET name = ?, title = ?, sub = ?, people = ?, extra = ? WHERE sid = ?", name, title, sub, JSON.stringify(people), JSON.stringify(extra), sid);
-        const newSid = sid > 0 ? sid : this.ctx.storage.sql.exec("INSERT INTO menus (name, title, sub, people, at, extra) VALUES (?, ?, ?, ?, ?, ?) RETURNING sid", name, title, sub, JSON.stringify(people), Date.now(), JSON.stringify(extra)).one().sid;
+        const newSid = sid > 0 ? sid : this.ctx.storage.sql.exec("INSERT INTO menus (name, title, sub, people, at, extra, ord) VALUES (?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(ord), 0) + 1 FROM menus)) RETURNING sid", name, title, sub, JSON.stringify(people), Date.now(), JSON.stringify(extra)).one().sid;
         if (kind === "gift") for (const [n, d] of giftImgs) await this.ctx.storage.put(`gimg:${newSid}:${n}`, d);
         return json(req, { ok: true, menus: this.menus() });
       }
@@ -338,6 +339,11 @@ export class Room extends DurableObject {
           await this.ctx.storage.put("show", this.show);
           this.broadcast({ type: "show", show: this.show });
         }
+        return json(req, { ok: true, menus: this.menus() });
+      }
+      // 메뉴 순서(드래그로 바꾼 sid 순서)
+      if (path === "/api/menu/order") {
+        (Array.isArray(body.sids) ? body.sids : []).slice(0, 200).forEach((sid, i) => this.ctx.storage.sql.exec("UPDATE menus SET ord = ? WHERE sid = ?", i + 1, Number(sid)));
         return json(req, { ok: true, menus: this.menus() });
       }
       if (path === "/api/menu/delete") {

@@ -118,6 +118,8 @@ const CSS = `
 .ctl .grow .gimg { width: 46px; height: 46px; flex: none; display: flex; align-items: center; justify-content: center; background: #15101f; border: 2px dashed #4a3f6a; font-size: 18px; cursor: pointer; overflow: hidden; }
 .ctl .grow .gimg img { width: 100%; height: 100%; object-fit: cover; }
 .ctl .grow .gname { flex: 1; min-width: 0; font: inherit; font-size: 15px; color: #f4eefc; background: #15101f; border: 2px solid #4a3f6a; padding: 10px; border-radius: 0; }
+.ctl .drag { flex: none; width: 26px; align-self: stretch; display: flex; align-items: center; justify-content: center; color: #7a7090; font-size: 16px; letter-spacing: -3px; cursor: grab; touch-action: none; user-select: none; margin-left: -6px; }
+.ctl .mi.dragging { opacity: .85; border-color: #ffd84a; box-shadow: 0 6px 16px #000a; transform: scale(1.02); }
 .ctl .tag.c { background: #0029d2; color: #fff; }
 `;
 
@@ -169,7 +171,7 @@ export function mountController({ entries }) {
           ${quiz ? "" : `<button class="ib" data-a="qedit" aria-label="문제 설정">✏️</button><button class="ib go" data-a="qstart" ${busy || !quizQs.length ? "disabled" : ""} aria-label="시작">▶</button>`}</div>
         ${quiz ? `<div class="remote">${quizRemoteHTML()}</div>` : ""}
         ${menus.map((x) => { const [tc, ti] = tagOf(x.kind); return `
-          <div class="item"><span class="ic ${tc}">${ti}</span><span class="nm">${esc(x.name)}</span>
+          <div class="item mi" data-msid="${x.sid}"><span class="drag" aria-label="순서 바꾸기">⋮⋮</span><span class="ic ${tc}">${ti}</span><span class="nm">${esc(x.name)}</span>
             <button class="ib" data-a="edit" data-sid="${x.sid}" aria-label="수정">✏️</button><button class="ib" data-a="del" data-sid="${x.sid}" aria-label="삭제">🗑</button><button class="ib go" data-a="play" data-sid="${x.sid}" ${busy ? "disabled" : ""} aria-label="재생">▶</button></div>`; }).join("")}
         <button class="big" data-a="new">＋</button>
         <div class="msg">${esc(msg)}</div>
@@ -291,6 +293,27 @@ export function mountController({ entries }) {
   }
 
   // 입력값은 렌더 없이 draft에 반영(키보드가 닫히지 않게)
+  // ⋮⋮ 손잡이를 끌어 메뉴 순서 바꾸기(터치·마우스 공통)
+  el.addEventListener("pointerdown", (e) => {
+    const h = e.target.closest(".drag"); if (!h || view !== "list") return;
+    const item = h.closest(".mi"), box = item.parentElement; e.preventDefault();
+    item.classList.add("dragging");
+    const move = (ev) => {
+      const sibs = [...box.querySelectorAll(".mi:not(.dragging)")];
+      const after = sibs.find((x) => { const r = x.getBoundingClientRect(); return ev.clientY < r.top + r.height / 2; });
+      if (after) box.insertBefore(item, after); else (sibs.length ? sibs[sibs.length - 1].after(item) : 0);
+    };
+    const up = async () => {
+      removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up);
+      item.classList.remove("dragging");
+      const sids = [...box.querySelectorAll(".mi")].map((x) => +x.dataset.msid);
+      if (sids.join() === menus.map((m) => m.sid).join()) return;
+      menus = sids.map((sid) => menus.find((m) => m.sid === sid)).filter(Boolean);
+      try { const r = await call("/api/menu/order", { sids }); menus = r.menus; } catch { msg = "순서를 저장하지 못했어요."; }
+      render();
+    };
+    addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);
+  });
   el.addEventListener("input", (e) => {
     if (e.target.dataset.gi !== undefined && draft?.giftRows) { const r = draft.giftRows[+e.target.dataset.gi], k = e.target.dataset.gk; if (k === "n") r.n = parseInt(e.target.value, 10) || ""; if (k === "name") r.name = e.target.value; return; }
     if (e.target.dataset.q !== undefined && qdraft) { qdraft[+e.target.dataset.q].q = e.target.value; return; }
