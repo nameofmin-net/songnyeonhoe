@@ -75,6 +75,18 @@ export const adminPost = (path, body) => post(path, body, { "X-Admin-Key": admin
  * 서버와 WebSocket으로 연결해 신호를 받는다. 끊기면 자동 재연결.
  * handlers: { state(list), join(e), update(e), cheers(), status(connected) }
  */
+// 🔒 준비중 가림막: 관리자 비밀번호가 저장된 기기만 통과
+function closedGate(on) {
+  let g = document.getElementById("closedGate");
+  if (!on || adminKey.get()) { g?.remove(); return; }
+  if (g) return;
+  g = document.createElement("div"); g.id = "closedGate";
+  g.style.cssText = "position:fixed;inset:0;z-index:2147483000;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:24px;font-family:Galmuri14,sans-serif";
+  g.innerHTML = `<div style="display:flex;gap:6px"><span style="background:#0029d2;padding:10px 18px;font-size:clamp(22px,5vw,56px)">송년회 준비중</span></div>
+    <p style="margin:0;font-size:clamp(13px,1.6vw,20px);color:#c7d3ff;line-height:1.7">광장을 꾸미고 있어요.<br>잠시 후에 다시 와 주세요 🎄</p>
+    <a href="admin.html" style="position:absolute;right:14px;bottom:12px;font-size:11px;color:#333;text-decoration:none">관리자</a>`;
+  document.body.appendChild(g);
+}
 export function connectLive(h) {
   let ws, wait = 1000, ping;
   const open = () => {
@@ -92,6 +104,7 @@ export function connectLive(h) {
       else if (m.type === "reload") h.reload?.();
       else if (m.type === "admins") { setAdmins(m.ids); h.admins?.(m.ids); }
       else if (m.type === "adminreq") h.adminreq?.();
+      else if (m.type === "closed") { if (!h.noGate) closedGate(m.on); h.closed?.(m.on); }
       else if (m.type === "tables") { setTables(m.map); h.tables?.(tables); }
       else if (m.type === "music") h.music?.(m.play);
       else if (m.type === "chatlog") h.chatlog?.(m.items || []);

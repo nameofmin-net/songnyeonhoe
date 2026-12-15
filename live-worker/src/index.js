@@ -55,7 +55,7 @@ export class Room extends DurableObject {
     this.show = null;
     this.mode = null;
     this.quizQs = []; this.quiz = null; this.votes = new Map();
-    ctx.blockConcurrencyWhile(async () => { this.show = (await ctx.storage.get("show")) || null; this.mode = (await ctx.storage.get("mode")) || null; this.quizQs = (await ctx.storage.get("quizQs")) || []; this.quiz = (await ctx.storage.get("quiz")) || null; this.office = !!(await ctx.storage.get("office")); this.admins = (await ctx.storage.get("admins")) || null; this.tables = (await ctx.storage.get("tables")) || {}; });
+    ctx.blockConcurrencyWhile(async () => { this.show = (await ctx.storage.get("show")) || null; this.mode = (await ctx.storage.get("mode")) || null; this.quizQs = (await ctx.storage.get("quizQs")) || []; this.quiz = (await ctx.storage.get("quiz")) || null; this.office = !!(await ctx.storage.get("office")); this.admins = (await ctx.storage.get("admins")) || null; this.tables = (await ctx.storage.get("tables")) || {}; this.closed = !!(await ctx.storage.get("closed")); });
     this.reqs = new Map(); this.reqN = 0;
   }
   menus() {
@@ -87,6 +87,7 @@ export class Room extends DurableObject {
       server.send(JSON.stringify({ type: "office", on: this.office }));
       server.send(JSON.stringify({ type: "admins", ids: this.admins }));
       server.send(JSON.stringify({ type: "tables", map: this.tables }));
+      server.send(JSON.stringify({ type: "closed", on: this.closed }));
       server.send(JSON.stringify({ type: "quiz", quiz: this.quiz, votes: Object.fromEntries(this.votes) }));
       return new Response(null, { status: 101, webSocket: client });
     }
@@ -208,7 +209,7 @@ export class Room extends DurableObject {
     if (path.startsWith("/api/admin/")) {
       if (!this.admin(req)) return json(req, { error: "forbidden" }, 403);
       if (path === "/api/admin/check") return json(req, { ok: true });
-      if (path === "/api/admin/list") return json(req, { ok: true, admins: this.admins, tables: this.tables, reqs: [...this.reqs.values()].filter((r) => r.status === "wait") });
+      if (path === "/api/admin/list") return json(req, { ok: true, admins: this.admins, tables: this.tables, closed: this.closed, reqs: [...this.reqs.values()].filter((r) => r.status === "wait") });
       if (path === "/api/admin/set") {
         this.admins = (Array.isArray(body.ids) ? body.ids : []).map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n < MAX).slice(0, 30);
         await this.ctx.storage.put("admins", this.admins);
@@ -226,6 +227,13 @@ export class Room extends DurableObject {
         await this.ctx.storage.put("tables", map);
         this.broadcast({ type: "tables", map });
         return json(req, { ok: true, map });
+      }
+      // 🔒 준비중 잠금: 광장·입장·시상 화면을 가린다(관리자 기기는 그대로)
+      if (path === "/api/admin/closed") {
+        this.closed = body.toggle ? !this.closed : !!body.on;
+        await this.ctx.storage.put("closed", this.closed);
+        this.broadcast({ type: "closed", on: this.closed });
+        return json(req, { ok: true, on: this.closed });
       }
       if (path === "/api/admin/decide") {
         const r = this.reqs.get(String(body.rid || "")); if (!r) return json(req, { error: "gone" }, 404);

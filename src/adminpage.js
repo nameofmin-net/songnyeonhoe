@@ -4,6 +4,8 @@ const here = new Map(); // 입장한 사람(랜덤 입장용)
 
 const $ = (s) => document.querySelector(s);
 const root = $("#app");
+let closedOn = false;
+const closedUI = () => { const b = document.getElementById("closedBtn"); if (b) { b.textContent = closedOn ? "🔓 준비중 해제 (지금 잠김)" : "🔒 준비중 잠금"; b.classList.toggle("ok", closedOn); b.classList.toggle("sub", !closedOn); } };
 let admins = [], reqs = [], q = "", timer = 0, tables = {}, tq = "", tDirty = false;
 
 function login(msg = "") {
@@ -14,7 +16,7 @@ function login(msg = "") {
   $("#go").onclick = go; pw.onkeydown = (e) => e.key === "Enter" && go();
 }
 async function load() {
-  try { const r = await adminPost("/api/admin/list", {}); admins = r.admins || [ADMIN_ID]; reqs = r.reqs || []; if (!tDirty) tables = r.tables || {}; return true; }
+  try { const r = await adminPost("/api/admin/list", {}); admins = r.admins || [ADMIN_ID]; reqs = r.reqs || []; if (!tDirty) tables = r.tables || {}; closedOn = !!r.closed; closedUI(); return true; }
   catch (e) { if (e.message === "forbidden") adminKey.set(""); return false; }
 }
 async function save(ids) {
@@ -36,7 +38,7 @@ function main() {
       <button class="btn sub" data-c="rand">🎲 랜덤 5명 입장</button><button class="btn sub" data-c="wipe">💥 광장 초기화</button>
       <button class="btn sub" data-c="office">🏢 사옥⇄광장</button><button class="btn sub" data-c="reload">🔄 모니터 새로고침</button>
       <button class="btn sub" data-c="cheers">🍻 다같이 건배</button><button class="btn sub" data-c="mplay">▶️ 음악 재생</button>
-      <button class="btn sub" data-c="mpause">⏸ 음악 정지</button></div><div class="ctl-msg" id="cmsg"></div>
+      <button class="btn sub" data-c="mpause">⏸ 음악 정지</button><button class="btn sub" data-c="closed" id="closedBtn">🔒 준비중 잠금</button></div><div class="ctl-msg" id="cmsg"></div>
     <h2>🍽 테이블 배정</h2><p class="hint">한 줄에 테이블 하나: <code>번호: 이름, 이름 …</code> (번호 대신 “VIP”처럼 글자도 돼요). 입장하면 휴대폰에 “OO 님은 3번 테이블입니다” 확인창이 떠요. 입장한 뒤 바꾸면 그 사람 폰에 바뀐 테이블이 다시 떠요.</p>
     <textarea id="tbl" rows="8" spellcheck="false" placeholder="1: 최근화, 정찬민, 김범석&#10;2: 김해욱, 남희숙&#10;VIP: 이상진 천정열"></textarea>
     <div class="tbl-check" id="tchk"></div>
@@ -68,6 +70,7 @@ function main() {
       if (c === "wipe") { const me = readMe(); await adminWipe(me === null ? undefined : me); }
       if (c === "office") { await adminSignal("/api/office", { toggle: true }); say("🏢 전환 신호를 보냈어요"); }
       if (c === "reload" && confirm("🔄 광장 모니터 화면을 새로고침할까요?\n(참가자 휴대폰은 그대로예요)")) { await adminSignal("/api/reload", {}); say("🔄 새로고침 신호를 보냈어요"); }
+      if (c === "closed") { try { const r = await adminPost("/api/admin/closed", { toggle: true }); closedOn = r.on; closedUI(); say(r.on ? "🔒 광장·입장을 '송년회 준비중'으로 가렸어요" : "🔓 다시 열었어요"); } catch { alert("전송에 실패했어요."); } }
       if (c === "cheers") { sendCheers().catch(() => {}); say("🍻 건배!"); }
       if (c === "mplay" || c === "mpause") { await adminSignal("/api/music", { play: c === "mplay" }); say(c === "mplay" ? "▶️ 음악 재생" : "⏸ 음악 정지"); }
       return;
@@ -89,7 +92,7 @@ function main() {
   render(); renderTables();
   clearInterval(timer); timer = setInterval(async () => { if (await load()) { render(); if (document.activeElement?.closest?.("#thits") == null) renderTables(); } }, 4000);
 }
-connectLive({ state: (list) => { here.clear(); for (const a of list) { setOverride(a.id, a.style); here.set(a.id, a); } }, join: (m) => here.set(m.id, m), out: (oid) => here.delete(oid), reset: () => here.clear(), adminreq: async () => { if (await load() && $("#reqs")) render(); try { navigator.vibrate?.(200); } catch {} } });
+connectLive({ noGate: true, closed: (on) => { closedOn = on; closedUI(); }, state: (list) => { here.clear(); for (const a of list) { setOverride(a.id, a.style); here.set(a.id, a); } }, join: (m) => here.set(m.id, m), out: (oid) => here.delete(oid), reset: () => here.clear(), adminreq: async () => { if (await load() && $("#reqs")) render(); try { navigator.vibrate?.(200); } catch {} } });
 (async () => ((adminKey.get() && (await load())) ? main() : login()))();
 
 // ---------- 🍽 테이블 배정 ----------
