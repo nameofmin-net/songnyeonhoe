@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>2026 송년회 광장</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
   :root { --bg: #110d18; --panel: #1a1426; --line: #3a2f52; --ink: #f4eefc; --dim: #9a90b0; --accent: #ffd84a; --red: #b8332f; --m: #a8d4ff; --f: #ffc2dc; }
   * { box-sizing: border-box; }
@@ -192,13 +191,13 @@
   #show .sh-back { background: #000 !important; }
   #show .sh-pix { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; opacity: 0; transition: opacity .4s; }
   #show.on .sh-pix { opacity: 1; }
-  #show .sh-t { font-family: Pretendard, sans-serif; font-weight: 900; color: #fff; text-shadow: .5cqw .5cqw 0 #0029d2; letter-spacing: -.01em; }
-  #show .sh-t small { display: table; margin: 0 auto 1.6cqh; padding: .5cqh 1.2cqw; background: #0029d2; color: #fff; font-family: Pretendard, sans-serif; font-weight: 800; letter-spacing: .08em; text-shadow: none; }
-  #show .sh-prize { font-family: Pretendard, sans-serif; color: #39ff7a; }
-  #show .up-desc { font-family: Pretendard, sans-serif; color: #d6defc; }
+  #show .sh-t { font-weight: 900; color: #fff; text-shadow: .5cqw .5cqw 0 #0029d2; letter-spacing: -.01em; }
+  #show .sh-t small { display: table; margin: 0 auto 1.6cqh; padding: .5cqh 1.2cqw; background: #0029d2; color: #fff; font-weight: 800; letter-spacing: .08em; text-shadow: none; }
+  #show .sh-prize { color: #39ff7a; }
+  #show .up-desc { color: #d6defc; }
   #show.mt .sh-card { display: none; inset: 9cqh 4cqw 3cqh; }
   #show.mt.on .sh-card { display: block; }
-  #show .mm { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.4cqh; text-align: center; opacity: 0; visibility: hidden; transition: opacity .5s; font-family: Pretendard, sans-serif; }
+  #show .mm { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.4cqh; text-align: center; opacity: 0; visibility: hidden; transition: opacity .5s; }
   #show.s0 .mm-0, #show.s1 .mm-1, #show.s2 .mm-2 { opacity: 1; visibility: visible; }
   #show.s0 .mm-0 > *, #show.s1 .mm-1 > *, #show.s2 .mm-2 > * { animation: shIn .6s cubic-bezier(.25,1,.5,1) both; }
   #show.s1 .mm-1 > :nth-child(2), #show.s2 .mm-2 > :nth-child(2) { animation-delay: .12s; } #show.s2 .mm-2 > :nth-child(3) { animation-delay: .24s; }
@@ -213,7 +212,7 @@
   #show .mm-proj, #show .mm-dt { color: #fff; font-weight: 900; line-height: 1.2; word-break: keep-all; max-width: 88cqw; text-shadow: .45cqw .45cqw 0 #0029d2; }
   #show .mm-desc { margin: 0; max-width: 66cqw; font-size: 2.1cqw; line-height: 1.85; color: #d6defc; word-break: keep-all; white-space: pre-line; text-wrap: balance; }
   #show .mm .ppl { display: flex; margin-top: 4cqh; }
-  #show .pp b { font-family: Pretendard, sans-serif; font-weight: 700; background: #0029d2; }
+  #show .pp b { font-weight: 700; background: #0029d2; }
   #show .pp canvas { filter: drop-shadow(0 0 1.2cqw #2f5bff88); }
   #show.mt .sh-congrats { position: static; display: block; font-size: 2.4cqw; font-weight: 900; letter-spacing: .3em; color: #39ff7a; text-shadow: none; margin-top: 1cqh; }
 </style>
