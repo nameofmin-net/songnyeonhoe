@@ -240,7 +240,6 @@ export function mountController({ entries }) {
     return `
         <div class="f">빠른 선택<div class="awards">${COVERS.map((n) => `<button data-a="cover" data-v="${esc(n)}" class="${draft.title === n ? "on" : ""}">${esc(n)}</button>`).join("")}</div></div>
         <label class="f">제목<input type="text" data-f="title" maxlength="40" value="${esc(draft.title)}" placeholder="예) 장기근속상"></label>
-        <label class="f">작은 문구<input type="text" data-f="sub" maxlength="30" value="${esc(draft.sub)}" placeholder="U PLEAT AWARDS"></label>
         <label class="f">메뉴명<input type="text" data-f="name" maxlength="30" value="${esc(draft.name)}" placeholder="비우면 자동"></label>`;
   }
   function meritFormHTML() {

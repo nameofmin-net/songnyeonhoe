@@ -1331,7 +1331,7 @@ async function doShow(sh) {
     stopRace(); cancelAnimationFrame(walkRaf); walkRaf = 0; walkers = [];
     showEl.classList.remove("up", "s1", "s2", "s3");
     const fit = (t, max, w) => Math.min(max, w / Math.max(1, [...String(t)].length)).toFixed(2) + "cqw";
-    showCard.innerHTML = `<div class="mm mm-0"><div class="lk"><div class="lk-big" style="font-size:${fit(sh.title, 10, 60)}">${esc(sh.title)}</div><div class="lk-yr">2026</div><div class="lk-sm">${sh.sub ? esc(sh.sub) : "U PLEAT<br>AWARDS"}</div></div></div>`;
+    showCard.innerHTML = `<div class="mm mm-0"><div class="lk"><div class="lk-big" style="font-size:${fit(sh.title, 10, 60)}">${esc(sh.title)}</div><div class="lk-sm">2026<br>UPPY<br>AWARD</div></div></div>`;
     stepClass(0); showEl.classList.add("on", "mt"); startPix();
     sfx.drumroll(1.1); await wait(1200);
     openCurtain(); await wait(500); sfx.fanfare();
@@ -1359,7 +1359,7 @@ async function doShow(sh) {
 function uplHTML(sh) {
   const w = ALL[sh.winner];
   const cands = [sh.winner, ...(sh.rivals || [])].filter((id) => ALL[id]).sort(() => Math.random() - 0.5);
-  return `<div class="up-p up-0"><div class="sh-t"><small>2026 U PLEAT AWARDS</small>올해의 유플리더스</div></div>
+  return `<div class="up-p up-0"><div class="sh-t"><small>2026 UPPY AWARD</small>올해의 유플리더스</div></div>
     <div class="up-p up-1"><div class="sh-t"><small>올해의 유플리더스</small>${esc(sh.title)}</div>${sh.desc ? `<p class="up-desc">${esc(sh.desc)}</p>` : ""}${sh.prizeOn && sh.prize ? `<div class="sh-prize">상금 : ${esc(sh.prize)}</div>` : ""}</div>
     <div class="up-p up-2"><div class="sh-t sm"><small>올해의 유플리더스</small>${esc(sh.title)}</div>
       <div class="ppl up-c">${cands.map((id) => `<div class="pp" data-id="${id}"><div class="bub"></div><div class="emo"></div><canvas width="${SW}" height="${SH}"></canvas><b>${esc(ALL[id].name)}${ALL[id].rank ? `<small>${ALL[id].rank}</small>` : ""}</b></div>`).join("")}</div>
