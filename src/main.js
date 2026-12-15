@@ -813,12 +813,12 @@ function tick(nowMs) {
     else { if (!D.landed) { D.landed = true; sfx.boom(); shakeStage(true); landDust(); } const b = t - fall; dollY = b < 0.3 ? -Math.sin((b / 0.3) * Math.PI) * 10 : 0; }
     if (t > 1.2) quizSt.drop = null;
   }
-  if (Q) drawDoll(painterFor(frame), CX, WALL + 6 + dollY, quizSt.dollFront, quizSt.dollFront && quizSt.q?.phase === "reveal", now);
+  if (Q) drawBigDoll(CX, WALL + 6 + dollY, quizSt.dollFront, quizSt.dollFront && quizSt.q?.phase === "reveal", now);
   if (Q && quizSt.laser) {
     const L = quizSt.laser; L.t += dt;
     const p = painterFor(frame), tx = L.r.x, ty = L.r.y - 14, a = Math.max(0, 1 - L.t / 0.3);
-    for (const ex of [CX - 5.5, CX + 5.5]) {
-      const ey = WALL + 6 - 76 + 16.5;
+    for (const ex of [CX - 5.5 * DOLL_K, CX + 5.5 * DOLL_K]) {
+      const ey = WALL + 6 - (76 - 16.5) * DOLL_K;
       p.line(ex, ey, tx, ty, C("#ff3030"), a); p.line(ex + 1, ey, tx + 1, ty, C("#ffd0d0"), a);
       p.glowLine(ex, ey, tx, ty, 3, C("#ff2020"), 0.8 * a);
     }
@@ -1618,6 +1618,29 @@ function applyQuiz(q, votes) {
     }, 900);
   }
   renderQuizBar();
+}
+// ---------- 광장 영희: 40×78로 그린 뒤 DOLL_K배로 키워 찍는다 ----------
+const DOLL_K = 1.6, dollF = createFrame(40, 78), dollP = painterFor(dollF);
+function drawBigDoll(cx, footY, front, eyes, t) {
+  dollF.color.fill(0); dollF.light.fill(0);
+  drawDoll(dollP, 20, 77, front, false, t);
+  const Wd = Math.round(40 * DOLL_K), Hd = Math.round(78 * DOLL_K), x0 = Math.round(cx - Wd / 2), y0 = Math.round(footY - 77 * DOLL_K), Cc = frame.color;
+  for (let y = 0; y < Hd; y++) {
+    const sy = y0 + y; if (sy < 0 || sy >= H) continue;
+    const ry = Math.min(77, Math.floor(y / DOLL_K)) * 40;
+    for (let x = 0; x < Wd; x++) {
+      const c = dollF.color[ry + Math.min(39, Math.floor(x / DOLL_K))]; if (!c) continue;
+      const sx = x0 + x; if (sx >= 0 && sx < W) Cc[sy * W + sx] = c;
+    }
+  }
+  if (front) { // 눈(빨간 눈이면 빛나게)은 키운 크기에 맞춰 다시 찍는다
+    const p = painterFor(frame), ec = eyes ? C("#ff2a2a") : C("#1c1624");
+    for (const ex of [-5.5, 5.5]) {
+      const X = cx + ex * DOLL_K, Y = footY - (76 - 16.5) * DOLL_K;
+      p.ellipse(X, Y, 2.1 * DOLL_K * 0.6, 2.2 * DOLL_K * 0.6, ec);
+      if (eyes) p.light(X, Y, C("#ff3030"), 1.4);
+    }
+  }
 }
 // ---------- 영희 필살기 컷인 ----------
 let dollFaceURL = null;
