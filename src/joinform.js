@@ -290,6 +290,8 @@ button:disabled { opacity: .45; filter: grayscale(.6); cursor: default; }
 .aw-big { font-size: 36px; line-height: 1.2; color: #ffd84a; text-shadow: 3px 3px 0 #0029d2; word-break: keep-all; }
 .aw-mid { font-size: 24px; line-height: 1.35; color: #fff; text-shadow: 2px 2px 0 #0029d2; word-break: keep-all; white-space: pre-line; }
 .mob-award p { margin: 0; font-size: 15px; line-height: 1.8; color: #d6defc; word-break: keep-all; white-space: pre-line; }
+.aw-glist { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; } .aw-glist span { font-size: 13px; padding: 4px 8px; box-shadow: inset 0 0 0 2px #2f5bff; color: #dfe6ff; } .aw-glist span.got { opacity: .35; text-decoration: line-through; }
+.aw-gnum { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; width: 100%; } .aw-gnum span { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; background: #0029d2; font-size: 16px; } .aw-gnum span.off { background: #222; color: #555; }
 .aw-prize { font-size: 18px; color: #39ff7a; }
 .aw-cg { font-size: 14px; letter-spacing: .25em; color: #39ff7a; }
 .aw-ppl { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 10px; margin-top: 6px; }
@@ -611,7 +613,13 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
         const chip = (t, line) => `<span class="aw-chip${line ? " line" : ""}">${esc(t)}</span>`;
         const names = (ids) => `<div class="aw-ppl">${ids.filter((i) => ALL[i]).map((i) => `<div><img alt="" src="${avatarURL(i, 3)}"><b>${esc(ALL[i].name)}</b>${ALL[i].rank ? `<small>${esc(ALL[i].rank)}</small>` : ""}</div>`).join("")}</div>`;
         let h = "";
-        if (sh.kind === "cover") h = `${chip("2026 UPPY AWARD")}<div class="aw-big">${esc(sh.title)}</div>`;
+        if (sh.kind === "gift") {
+          const g = sh.gifts || [], o = sh.order || [], op = new Set(sh.opened || []), given = new Set([...op].map((n) => o[n - 1]));
+          const lastG = sh.last ? g[o[sh.last - 1]] : "";
+          h = `${chip("2026 UPPY AWARD")}<div class="aw-big">${esc(sh.title)}</div>${sh.last && Date.now() - (sh.lastAt || 0) < 15000 ? `<div class="aw-mid">🎁 ${sh.last}번 · ${esc(lastG)}</div>` : ""}
+            <div class="aw-glist">${g.map((t, i) => `<span class="${given.has(i) ? "got" : ""}">${esc(t)}</span>`).join("")}</div>
+            <div class="aw-gnum">${g.map((_, i) => `<span class="${op.has(i + 1) ? "off" : ""}">${i + 1}</span>`).join("")}</div>`;
+        } else if (sh.kind === "cover") h = `${chip("2026 UPPY AWARD")}<div class="aw-big">${esc(sh.title)}</div>`;
         else if (sh.kind === "upleaders") {
           const c = [sh.winner, ...(sh.rivals || [])].filter((i) => i >= 0);
           h = sh.step === 0 ? `${chip("올해의 유플리더스")}<div class="aw-big">${esc(sh.title)}</div><div class="aw-mid">후보</div>${names(c)}`

@@ -1355,6 +1355,7 @@ async function doShow(sh) {
     return;
   }
   if (sh.kind === "upleaders") return doUpl(sh, isNew);
+  if (sh.kind === "gift") return doGift(sh, isNew);
   if (sh.kind === "cover") {
     if (!isNew) return;
     showCur = { ...sh, step: 0 };
@@ -1503,6 +1504,40 @@ function coinBurst(el) {
 function drawSpr(cv, id, dir, step, cache) {
   const img = spriteImage(styleOf(id), dir, step, cache);
   const g = cv.getContext("2d"); g.clearRect(0, 0, SW, SH); g.putImageData(img, 0, 0);
+}
+// ---------- 🎁 선물 뽑기: 선물 목록 + 번호 상자, 연 번호는 비활성 ----------
+function giftHTML(sh) {
+  const gifts = sh.gifts || [], order = sh.order || [], op = new Set(sh.opened || []), N = gifts.length;
+  const given = new Set([...op].map((n) => order[n - 1]));
+  const cols = Math.min(10, Math.max(4, Math.ceil(Math.sqrt(N * 2))));
+  return `<div class="mm mm-0 gift"><div class="chips"><span class="chip">2026 UPPY AWARD</span></div><div class="g-title">${esc(sh.title)}</div>
+    <div class="g-list">${gifts.map((g, i) => `<span class="${given.has(i) ? "got" : ""}">${esc(g)}</span>`).join("")}</div>
+    <div class="g-grid" style="grid-template-columns:repeat(${cols},1fr);--gs:${Math.min(7, 62 / cols).toFixed(2)}cqw">${Array.from({ length: N }, (_, i) => i + 1).map((n) => op.has(n) ? `<div class="g-box off"><b>${n}</b><small>${esc(gifts[order[n - 1]] ?? "")}</small></div>` : `<div class="g-box"><b>${n}</b></div>`).join("")}</div></div>
+    <div class="g-pop" hidden></div>`;
+}
+async function doGift(sh, isNew) {
+  if (isNew) {
+    showCur = { ...sh };
+    await closeCurtain();
+    stopRace(); cancelAnimationFrame(walkRaf); walkRaf = 0; walkers = [];
+    showEl.classList.remove("up", "s1", "s2", "s3");
+    showCard.innerHTML = giftHTML(sh); stepClass(0); showEl.classList.add("on", "mt"); startPix();
+    sfx.drumroll(0.5); await wait(450); openCurtain(); await wait(300); sfx.jingle();
+    return;
+  }
+  const prev = showCur; showCur = { ...sh };
+  if (sh.last && sh.lastAt !== prev?.lastAt) {
+    // 번호 상자가 흔들리다 펑! → 선물 이름 크게 → 목록·상자 갱신
+    const pop = showCard.querySelector(".g-pop"), gift = (sh.gifts || [])[(sh.order || [])[sh.last - 1]] ?? "";
+    pop.hidden = false; pop.className = "g-pop shake";
+    pop.innerHTML = `<div class="g-big"><b>${sh.last}</b></div>`;
+    sfx.drumroll(1); await wait(1100);
+    pop.className = "g-pop open"; pop.innerHTML = `<div class="g-num">${sh.last}번</div><div class="g-name">${esc(gift)}</div>`;
+    sfx.fanfare(); sfx.applause(2); confettiRain();
+    await wait(3400);
+    if (showCur?.sid !== sh.sid) return;
+  }
+  showCard.innerHTML = giftHTML(showCur);
 }
 async function doUpl(sh, isNew) {
   if (isNew) {

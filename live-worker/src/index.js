@@ -243,7 +243,7 @@ export class Room extends DurableObject {
       }
       return json(req, { error: "not found" }, 404);
     }
-    if (path.startsWith("/api/menu") || path === "/api/show" || path === "/api/mode" || path === "/api/office" || path === "/api/reload" || path === "/api/music" || path.startsWith("/api/quiz")) {
+    if (path.startsWith("/api/menu") || path === "/api/show" || path === "/api/mode" || path === "/api/office" || path === "/api/reload" || path === "/api/music" || path.startsWith("/api/quiz") || path.startsWith("/api/gift/")) {
       if (!this.admin(req)) return json(req, { error: "forbidden" }, 403);
       const txt = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
       if (path === "/api/menus") return json(req, { ok: true, menus: this.menus(), show: this.show, mode: this.mode, quizQs: this.quizQs, quiz: this.quiz, votes: Object.fromEntries(this.votes) });
@@ -287,16 +287,39 @@ export class Room extends DurableObject {
         if (!name || !title) return json(req, { error: "name and title required" }, 400);
         // 종류별 추가 항목: 공로상(merit) / 올해의 유플리더스(upleaders)
         const ids = (v) => [...new Set((Array.isArray(v) ? v : []).map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n < MAX))];
-        const kind = body.kind === "upleaders" ? "upleaders" : body.kind === "cover" ? "cover" : "merit";
+        const kind = ["upleaders", "cover", "gift"].includes(body.kind) ? body.kind : "merit";
         const extra = { kind, prizeOn: !!body.prizeOn, prize: txt(body.prize, 24) };
         if (kind === "upleaders") {
           extra.award = txt(body.award, 20); extra.descTitle = String(body.descTitle ?? "").replace(/[ \t]+/g, " ").replace(/\n{2,}/g, "\n").trim().slice(0, 80); extra.desc = String(body.desc ?? "").slice(0, 200).trim(); extra.quote = String(body.quote ?? "").slice(0, 160).trim();
           const w = Number(body.winner); extra.winner = Number.isInteger(w) && w >= 0 && w < MAX ? w : -1;
           extra.rivals = ids(body.rivals).filter((n) => n !== extra.winner).slice(0, 12);
+        } else if (kind === "gift") {
+          // 🎁 선물: 줄마다 선물 하나 → 번호(1~N)에 섞어서 배정. 선물 목록이 그대로면 배정·개봉 상태 유지
+          extra.gifts = (Array.isArray(body.gifts) ? body.gifts : []).map((g) => txt(g, 30)).filter(Boolean).slice(0, 60);
+          const old = Number(body.sid) > 0 ? this.menus().find((x) => x.sid === Number(body.sid)) : null;
+          if (old && JSON.stringify(old.gifts) === JSON.stringify(extra.gifts) && Array.isArray(old.order)) { extra.order = old.order; extra.opened = old.opened || []; }
+          else { const o = extra.gifts.map((_, i) => i); if (body.shuffle !== false) for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } extra.order = o; extra.opened = []; }
+          if (!extra.gifts.length) return json(req, { error: "no gifts" }, 400);
         } else if (kind === "cover") { /* 표지: 제목·작은 문구만 */ } else { extra.descTitle = String(body.descTitle ?? "").replace(/[ \t]+/g, " ").replace(/\n{2,}/g, "\n").trim().slice(0, 80); extra.desc = String(body.desc ?? "").slice(0, 200).trim(); }
         const sid = Number(body.sid);
         if (sid > 0) this.ctx.storage.sql.exec("UPDATE menus SET name = ?, title = ?, sub = ?, people = ?, extra = ? WHERE sid = ?", name, title, sub, JSON.stringify(people), JSON.stringify(extra), sid);
         else this.ctx.storage.sql.exec("INSERT INTO menus (name, title, sub, people, at, extra) VALUES (?, ?, ?, ?, ?, ?)", name, title, sub, JSON.stringify(people), Date.now(), JSON.stringify(extra));
+        return json(req, { ok: true, menus: this.menus() });
+      }
+      // 🎁 번호 열기 / 전부 닫기: 메뉴에 저장하고, 지금 재생 중이면 광장에 바로 알림
+      if (path === "/api/gift/open" || path === "/api/gift/reset") {
+        const m = this.menus().find((x) => x.sid === Number(body.sid) && x.kind === "gift");
+        if (!m) return json(req, { error: "no menu" }, 404);
+        const { sid, name, title, sub, people, at, ...ex } = m;
+        let last = null;
+        if (path === "/api/gift/reset") ex.opened = [];
+        else { const n = Number(body.n); if (!Number.isInteger(n) || n < 1 || n > m.gifts.length) return json(req, { error: "bad n" }, 400); if (!ex.opened.includes(n)) ex.opened = [...ex.opened, n]; last = n; }
+        this.ctx.storage.sql.exec("UPDATE menus SET extra = ? WHERE sid = ?", JSON.stringify(ex), sid);
+        if (this.show && this.show.sid === sid) {
+          this.show = { ...this.menus().find((x) => x.sid === sid), step: 0, at: this.show.at, last, lastAt: Date.now() };
+          await this.ctx.storage.put("show", this.show);
+          this.broadcast({ type: "show", show: this.show });
+        }
         return json(req, { ok: true, menus: this.menus() });
       }
       if (path === "/api/menu/delete") {
@@ -309,7 +332,7 @@ export class Room extends DurableObject {
         else {
           const m = this.menus().find((x) => x.sid === Number(body.sid));
           if (!m) return json(req, { error: "no menu" }, 404);
-          const maxStep = m.kind === "upleaders" ? 1 : m.kind === "cover" ? 0 : 2;
+          const maxStep = m.kind === "upleaders" ? 1 : m.kind === "cover" || m.kind === "gift" ? 0 : 2;
           this.show = { ...m, step: Math.min(maxStep, Math.max(0, step)), at: Date.now() };
         }
         await this.ctx.storage.put("show", this.show);

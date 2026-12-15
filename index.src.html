@@ -229,6 +229,32 @@
   #show .pp b { font-weight: 700; background: #0029d2; }
   #show .pp canvas { filter: drop-shadow(0 0 1.2cqw #2f5bff88); }
   #show.mt .sh-congrats { position: static; display: block; font-size: 2.4cqw; font-weight: 900; letter-spacing: .3em; color: #39ff7a; text-shadow: none; margin-top: 1cqh; }
+  /* 🎁 선물 뽑기 */
+  #show .gift { justify-content: flex-start; padding-top: 1cqh; gap: 1.6cqh; }
+  #show .g-title { font-size: 5cqw; color: #ffd84a; text-shadow: .4cqw .4cqw 0 #0029d2; }
+  #show .g-list { display: flex; flex-wrap: wrap; justify-content: center; gap: .6cqh .8cqw; max-width: 90cqw; }
+  #show .g-list span { font-size: 1.6cqw; padding: .4cqh .9cqw; background: #0a1440; box-shadow: inset 0 0 0 .2cqw #2f5bff; color: #dfe6ff; }
+  #show .g-list span.got { opacity: .35; text-decoration: line-through; }
+  #show .g-grid { display: grid; gap: 1cqw; margin-top: 1cqh; }
+  #show .g-box { width: var(--gs); aspect-ratio: 1; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #0029d2; box-shadow: inset 0 -.5cqw 0 #001a8a, 0 .3cqw 0 #000; color: #fff; overflow: hidden; }
+  #show .g-box::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 14%; transform: translateX(-50%); background: #ffd84a; opacity: .9; }
+  #show .g-box::after { content: ""; position: absolute; top: 34%; left: 0; right: 0; height: 14%; background: #ffd84a; opacity: .9; }
+  #show .g-box b { position: relative; z-index: 1; font-size: calc(var(--gs) * .42); font-weight: normal; text-shadow: .25cqw .25cqw 0 #000; }
+  #show .g-box.off { background: #1a1a22; box-shadow: inset 0 0 0 .2cqw #333; color: #777; }
+  #show .g-box.off::before, #show .g-box.off::after { display: none; }
+  #show .g-box.off b { font-size: calc(var(--gs) * .26); text-shadow: none; }
+  #show .g-box.off small { font-size: calc(var(--gs) * .15); line-height: 1.15; color: #9aa; padding: 0 4%; text-align: center; word-break: keep-all; }
+  #show .g-pop { position: absolute; inset: -9cqh -4cqw -3cqh; z-index: 8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2cqh; background: #000c; }
+  #show .g-pop[hidden] { display: none; }
+  #show .g-big { width: 26cqh; aspect-ratio: 1; position: relative; display: flex; align-items: center; justify-content: center; background: #0029d2; box-shadow: inset 0 -1.4cqh 0 #001a8a, 0 0 6cqh #2f5bff; }
+  #show .g-big::before { content: ""; position: absolute; left: 43%; width: 14%; top: 0; bottom: 0; background: #ffd84a; }
+  #show .g-big::after { content: ""; position: absolute; top: 34%; height: 14%; left: 0; right: 0; background: #ffd84a; }
+  #show .g-big b { position: relative; z-index: 1; font-size: 11cqh; font-weight: normal; color: #fff; text-shadow: .6cqh .6cqh 0 #000; }
+  #show .g-pop.shake .g-big { animation: gShake .12s steps(2) infinite; }
+  @keyframes gShake { 0% { transform: rotate(-6deg) scale(1); } 100% { transform: rotate(6deg) scale(1.05); } }
+  #show .g-pop.open > * { animation: zoomIn .6s cubic-bezier(.22,1.4,.36,1) both; }
+  #show .g-num { font-size: 4cqw; color: #fff; background: #0029d2; padding: .6cqh 1.6cqw; }
+  #show .g-name { font-size: 7cqw; color: #ffd84a; text-shadow: .5cqw .5cqw 0 #0029d2, 0 0 3cqw #ffd84a88; text-align: center; word-break: keep-all; max-width: 90cqw; line-height: 1.2; animation-delay: .15s !important; }
   /* 영희 필살기 컷인 */
   .cutin { position: absolute; inset: 0; z-index: 7; pointer-events: none; overflow: hidden; transition: opacity .35s; }
   .cutin.out { opacity: 0; }

@@ -5,7 +5,8 @@ const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 const STEPS_MERIT = [["상 이름", "프로젝트 공로상 + 상 이름"], ["수상자", "프로젝트 이름 + 수상자 등장"], ["상 설명", "설명 타이틀 + 설명 · 축하"]];
 const STEPS_UPL = [["후보", "후보 등장"], ["상 이름", "올해의 유플리더스 + 상 이름 + 설명 타이틀"]];
 const STEPS_COVER = [["표지", "시상 앞 타이틀 화면"]];
-export const stepsOf = (kind) => (kind === "upleaders" ? STEPS_UPL : kind === "cover" ? STEPS_COVER : STEPS_MERIT);
+const STEPS_GIFT = [["선물", "번호를 눌러 열기"]];
+export const stepsOf = (kind) => (kind === "upleaders" ? STEPS_UPL : kind === "cover" ? STEPS_COVER : kind === "gift" ? STEPS_GIFT : STEPS_MERIT);
 const COVERS = ["프로젝트 공로상", "장기근속상", "올해의 유플리더스", "휴식타임"];
 // 올해의 유플리더스 상 목록(상금 기본값). 설명은 행사 자료에 있는 루키만 미리 채움.
 export const UPL_AWARDS = [
@@ -99,6 +100,11 @@ const CSS = `
 .ctl .rrow { display: flex; gap: 8px; align-items: stretch; } .ctl .rrow .big { flex: 1; } .ctl .rrow .ib { height: auto; min-height: 60px; width: 60px; font-size: 22px; }
 .ctl .remote .qq { font-size: 15px; color: #fff; line-height: 1.5; } .ctl .remote .cnt { font-size: 14px; color: #c9c0dc; }
 .ctl .remote .steps div { font-size: 13px; padding: 10px 4px; }
+.ctl .gnum { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.ctl .gnum button { font: inherit; aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: #ffd84a; color: #1c1624; border: 2px solid #fff3b0; box-shadow: 0 3px 0 #8a6a10; cursor: pointer; padding: 2px; overflow: hidden; }
+.ctl .gnum button b { font-size: 20px; font-weight: normal; }
+.ctl .gnum button:disabled { background: #2a2140; color: #7a7090; border-color: #3a2f52; box-shadow: none; }
+.ctl .gnum button small { font-size: 9px; line-height: 1.2; color: #9a90b0; word-break: keep-all; }
 .ctl .tag.c { background: #0029d2; color: #fff; }
 `;
 
@@ -140,7 +146,7 @@ export function mountController({ entries }) {
     if (view === "edit") return renderEdit();
     if (view === "quiz") return renderQuiz();
     const m = show && menus.find((x) => x.sid === show.sid);
-    const tagOf = (k) => (k === "upleaders" ? ["u", "🏆"] : k === "cover" ? ["c", "📜"] : ["", "🏅"]);
+    const tagOf = (k) => (k === "upleaders" ? ["u", "🏆"] : k === "cover" ? ["c", "📜"] : k === "gift" ? ["c", "🎁"] : ["", "🏅"]);
     const qst = quiz ? (quiz.phase === "end" ? "끝" : quiz.phase === "ready" ? "대기" : `Q${quiz.idx + 1}`) : `${quizQs.length}문제`;
     el.innerHTML = `
       <div class="ctl-head"><b>🎮</b><button data-a="close" aria-label="닫기">✕</button></div>
@@ -176,6 +182,14 @@ export function mountController({ entries }) {
       </div>`;
   }
   function remoteHTML(m) {
+    if (m.kind === "gift") {
+      const gm = menus.find((x) => x.sid === m.sid) || m, op = new Set(gm.opened || []), n = (gm.gifts || []).length;
+      return `<div class="remote">
+        <h3>● ${esc(m.name)} <small style="font-size:12px;color:#9a90b0">${op.size}/${n}</small></h3>
+        <div class="gnum">${Array.from({ length: n }, (_, i) => i + 1).map((k) => op.has(k) ? `<button disabled><b>${k}</b><small>${esc(gm.gifts[gm.order[k - 1]])}</small></button>` : `<button data-a="gopen" data-n="${k}" ${busy ? "disabled" : ""}><b>${k}</b></button>`).join("")}</div>
+        <div class="rrow"><button class="ib" data-a="greset" ${busy ? "disabled" : ""} aria-label="전부 닫기">↺</button><span style="flex:1"></span><button class="ib red" data-a="stop" ${busy ? "disabled" : ""} aria-label="끝내기">■</button></div>
+      </div>`;
+    }
     const st = show.step, STEPS = stepsOf(m.kind), last = STEPS.length - 1;
     return `<div class="remote">
       <h3>● ${esc(m.name)}</h3>
@@ -209,8 +223,8 @@ export function mountController({ entries }) {
     el.innerHTML = `
       <div class="ctl-head"><b>${draft.sid ? "메뉴 수정" : "새 메뉴"}</b><button data-a="back">취소</button></div>
       <div class="ctl-body">
-        <div class="ktabs"><button data-a="kind" data-v="merit" class="m ${draft.kind === "merit" ? "on" : ""}">🏅 공로상</button><button data-a="kind" data-v="upleaders" class="${draft.kind === "upleaders" ? "on" : ""}">🏆 유플리더스</button><button data-a="kind" data-v="cover" class="${draft.kind === "cover" ? "on" : ""}">📜 표지</button></div>
-        ${draft.kind === "upleaders" ? uplFormHTML() : draft.kind === "cover" ? coverFormHTML() : meritFormHTML()}
+        <div class="ktabs"><button data-a="kind" data-v="merit" class="m ${draft.kind === "merit" ? "on" : ""}">🏅 공로상</button><button data-a="kind" data-v="upleaders" class="${draft.kind === "upleaders" ? "on" : ""}">🏆 유플리더스</button><button data-a="kind" data-v="cover" class="${draft.kind === "cover" ? "on" : ""}">📜 표지</button><button data-a="kind" data-v="gift" class="${draft.kind === "gift" ? "on" : ""}">🎁 선물</button></div>
+        ${draft.kind === "upleaders" ? uplFormHTML() : draft.kind === "cover" ? coverFormHTML() : draft.kind === "gift" ? giftFormHTML() : meritFormHTML()}
         <button class="big" data-a="save" ${busy ? "disabled" : ""}>저장</button>
         <div class="msg">${esc(msg)}</div>
       </div>`;
@@ -234,6 +248,12 @@ export function mountController({ entries }) {
         ${prizeHTML()}
         <label class="f">수상 소감·인용구<textarea data-f="quote" maxlength="160" placeholder="예) 세상을 보는 데는 두 가지 방법이 있습니다…">${esc(draft.quote)}</textarea></label>
         ${peopleBox("🙋 후보 (최대 8명)")}`;
+  }
+  function giftFormHTML() {
+    return `
+        <label class="f">제목<input type="text" data-f="title" maxlength="40" value="${esc(draft.title)}" placeholder="선물 뽑기"></label>
+        <label class="f">선물 목록 (한 줄에 하나)<textarea data-f="giftsText" rows="10" placeholder="에어팟 프로&#10;스타벅스 5만원권&#10;치킨 기프티콘" style="height:220px">${esc(draft.giftsText ?? (draft.gifts || []).join("\n"))}</textarea></label>
+        <label class="f">메뉴명<input type="text" data-f="name" maxlength="30" value="${esc(draft.name)}" placeholder="비우면 제목"></label>`;
   }
   function coverFormHTML() {
     return `
@@ -319,6 +339,12 @@ export function mountController({ entries }) {
         if (!draft.title.trim()) { msg = "상 이름을 적거나 위에서 상을 골라 주세요."; return renderEdit(); }
         if (draft.winner < 0 && !draft.rivals.length) { msg = "🙋 후보를 골라 주세요."; return renderEdit(); }
         if (!draft.name.trim()) draft.name = draft.title;
+      } else if (draft.kind === "gift") {
+        if (!draft.title.trim()) draft.title = "선물 뽑기";
+        const list = String(draft.giftsText ?? (draft.gifts || []).join("\n")).split("\n").map((t) => t.trim()).filter(Boolean);
+        if (!list.length) { msg = "선물을 한 줄에 하나씩 적어 주세요."; return renderEdit(); }
+        draft.gifts = list; draft.people = [];
+        if (!draft.name.trim()) draft.name = draft.title.trim();
       } else if (draft.kind === "cover") {
         if (!draft.title.trim()) { msg = "제목을 적거나 골라 주세요."; return renderEdit(); }
         if (!draft.name.trim()) draft.name = draft.title.trim() + " 표지";
@@ -347,6 +373,8 @@ export function mountController({ entries }) {
       setTimeout(() => { busy = false; render(); }, 1200);
       render();
     };
+    if (a === "gopen" && show) { busy = true; render(); try { const r = await call("/api/gift/open", { sid: show.sid, n: +b.dataset.n }); menus = r.menus; } catch {} setTimeout(() => { busy = false; render(); }, 2500); render(); return; }
+    if (a === "greset" && show) { if (!confirm("열린 번호를 전부 다시 닫을까요?")) return; try { const r = await call("/api/gift/reset", { sid: show.sid }); menus = r.menus; } catch {} return render(); }
     if (a === "play") { if (show && !confirm("지금 재생 중인 무대를 바꿀까요?")) return; return go({ sid, step: 0 }); }
     if (a === "next" && show) return go({ sid: show.sid, step: show.step + 1 });
     if (a === "again" && show) { await go({ sid: show.sid, step: 1 }); setTimeout(() => go({ sid: show.sid, step: 2 }), 1300); return; }
@@ -363,7 +391,7 @@ export function mountController({ entries }) {
     open,
     /** 서버에서 무대 상태가 바뀌면(다른 기기 포함) 리모컨에 반영 */
     restore() { if (el.hidden && wasOpen() && adminKey.get()) open(); },
-    onShow(sh) { show = sh; if (!el.hidden && view === "list") render(); },
+    onShow(sh) { show = sh; if (sh?.kind === "gift") { const i = menus.findIndex((x) => x.sid === sh.sid); if (i >= 0) menus[i] = { ...menus[i], opened: sh.opened, order: sh.order, gifts: sh.gifts }; } if (!el.hidden && view === "list") render(); },
     onMode(m) { mode = m; if (!el.hidden && view === "list") render(); },
     onQuiz(q, v) { quiz = q; votes = v || {}; if (!el.hidden && view === "list") render(); },
     onVote(m) { votes[m.id] = m.pick; if (!el.hidden && view === "list" && !busy) render(); },
