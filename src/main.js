@@ -1416,7 +1416,7 @@ function uplHTML(sh) {
   return `<div class="up-p up-i"><div class="chips"><span class="chip">올해의 유플리더스</span></div><div class="lk"><div class="lk-big" style="font-size:${fit(sh.title, 9, 56)}">${esc(sh.title)}</div></div>${sh.desc ? `<p class="mm-desc up-why">${esc(sh.desc)}</p>` : ""}${sh.prizeOn && sh.prize ? `<div class="sh-prize">상금 : ${esc(sh.prize)}</div>` : ""}</div>
     <div class="up-p up-0"><div class="up-top">올해의 유플리더스</div><div class="up-big" style="font-size:${fit(sh.title, 7, 60)}">${esc(sh.title)}</div><div class="up-hu">후보</div><div class="ppl up-c">${cands.map((id) => `<div class="pp" data-id="${id}"><div class="bub"></div><div class="emo"></div><canvas width="${SW}" height="${SH}"></canvas><b>${esc(ALL[id].name)}${ALL[id].rank ? `<small>${ALL[id].rank}</small>` : ""}</b></div>`).join("")}</div></div>
     <div class="up-p up-1"><div class="chips"><span class="chip">${esc(sh.title)}</span></div>
-      ${sh.descTitle ? `<div class="mm-dt up-quote" style="font-size:${fitL(sh.descTitle, 3.4, 70)}">${esc(sh.descTitle)}</div>` : ""}${sh.quote ? `<p class="mm-desc up-close">${esc(sh.quote)}</p>` : ""}</div>`;
+      ${sh.descTitle ? `<div class="mm-dt" style="font-size:${fitL(sh.descTitle, 3.4, 70)}">${esc(sh.descTitle)}</div>` : ""}${sh.quote ? `<p class="mm-desc">${esc(sh.quote)}</p>` : ""}</div>`;
 }
 // 후보들이 걸어 나와 줄지어 서면 → 스포트라이트가 사람들 사이를 오가다 수상자에서 멈춤 → 나머지 퇴장, 수상자 확대
 let spotRaf = 0;
