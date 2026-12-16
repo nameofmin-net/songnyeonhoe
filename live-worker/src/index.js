@@ -59,8 +59,24 @@ export class Room extends DurableObject {
     ctx.blockConcurrencyWhile(async () => { this.show = (await ctx.storage.get("show")) || null; this.mode = (await ctx.storage.get("mode")) || null; this.quizQs = (await ctx.storage.get("quizQs")) || []; this.quiz = (await ctx.storage.get("quiz")) || null; this.office = !!(await ctx.storage.get("office")); this.admins = (await ctx.storage.get("admins")) || null; this.tables = (await ctx.storage.get("tables")) || {}; this.closed = !!(await ctx.storage.get("closed")); this.syncQs = (await ctx.storage.get("syncQs")) || []; this.sync = (await ctx.storage.get("sync")) || null;
       // 투표는 저장소에도 남겨 둔다(서버가 재시작돼도 집계가 사라지지 않게)
       const toMap = (o) => new Map(Object.entries(o || {}).map(([k, v]) => [Number(k), v]));
+      this.race = (await ctx.storage.get("race")) || null; this.raceTaps = toMap(await ctx.storage.get("raceTaps"));
       this.syncVotes = toMap(await ctx.storage.get("syncVotes")); this.votes = toMap(await ctx.storage.get("quizVotes")); });
     this.reqs = new Map(); this.reqN = 0;
+  }
+  // 🏃 테이블 달리기: 사람별 누적 터치 → 테이블별 합계·평균
+  raceView() {
+    if (!this.race) return null;
+    if (this.race.phase === "run" && Date.now() > this.race.endAt + 3000) this.race = { ...this.race, phase: "end" }; // 타이머가 사라졌어도 끝난 걸로
+    const tot = {}, cnt = {};
+    for (const [id, v] of this.raceTaps) { tot[v.t] = (tot[v.t] || 0) + v.n; cnt[v.t] = (cnt[v.t] || 0) + 1; }
+    const view = { ...this.race, totals: tot, players: cnt };
+    if (this.race.phase === "end") { let mvp = null; for (const [id, v] of this.raceTaps) if (!mvp || v.n > mvp.n) mvp = { id, n: v.n, t: v.t }; view.mvp = mvp; }
+    return view;
+  }
+  raceCast(now = false) {
+    if (now) { clearTimeout(this.raceTimer); this.raceTimer = 0; this.broadcast({ type: "race", race: this.raceView(), now: Date.now() }); return; }
+    if (this.raceTimer) return; // 터치 묶음은 0.8초마다 한 번만 모아서 알린다
+    this.raceTimer = setTimeout(() => { this.raceTimer = 0; this.broadcast({ type: "race", race: this.raceView(), now: Date.now() }); }, 800);
   }
   menus() {
     return this.ctx.storage.sql.exec("SELECT sid, name, title, sub, people, at, extra FROM menus ORDER BY ord, sid").toArray().map(({ extra, ...m }) => ({ kind: "merit", ...JSON.parse(extra || "{}"), ...m, people: JSON.parse(m.people || "[]") }));
@@ -92,6 +108,7 @@ export class Room extends DurableObject {
       server.send(JSON.stringify({ type: "admins", ids: this.admins }));
       server.send(JSON.stringify({ type: "tables", map: this.tables }));
       server.send(JSON.stringify({ type: "closed", on: this.closed }));
+      server.send(JSON.stringify({ type: "race", race: this.raceView(), now: Date.now() }));
       server.send(JSON.stringify({ type: "sync", sync: this.sync, votes: Object.fromEntries(this.syncVotes) }));
       server.send(JSON.stringify({ type: "quiz", quiz: this.quiz, votes: Object.fromEntries(this.votes) }));
       return new Response(null, { status: 101, webSocket: client });
@@ -203,6 +220,19 @@ export class Room extends DurableObject {
       this.broadcast({ type: "vote", id, pick, idx: this.quiz.idx });
       return json(req, { ok: true });
     }
+    // 🏃 달리기 터치 묶음(5초마다 폰이 모아서 보냄): 달리는 중 + 끝난 뒤 3초까지 받음
+    if (path === "/api/race/tap") {
+      const id = Number(body.id), n = Math.max(0, Math.min(120, Math.floor(Number(body.n) || 0))), t = String(body.table || "").slice(0, 10);
+      const r = this.race, now = Date.now();
+      if (!r || r.phase !== "run" || now < r.startAt - 500 || now > r.endAt + 3000) return json(req, { error: "closed" }, 409);
+      if (!t || !Object.values(this.tables || {}).includes(t)) return json(req, { error: "no table" }, 400);
+      if (!this.ctx.storage.sql.exec("SELECT id FROM att WHERE id = ?", id).toArray().length) return json(req, { error: "not joined" }, 403);
+      const cur = this.raceTaps.get(id) || { n: 0, t };
+      this.raceTaps.set(id, { n: cur.n + n, t });
+      this.ctx.storage.put("raceTaps", Object.fromEntries(this.raceTaps));
+      this.raceCast();
+      return json(req, { ok: true, total: cur.n + n });
+    }
     // 🔗 싱크로율 투표(입장한 사람만, 질문이 열려 있을 때만)
     if (path === "/api/sync/vote") {
       const id = Number(body.id), pick = Number(body.pick);
@@ -267,10 +297,10 @@ export class Room extends DurableObject {
       }
       return json(req, { error: "not found" }, 404);
     }
-    if (path.startsWith("/api/menu") || path === "/api/show" || path === "/api/mode" || path === "/api/office" || path === "/api/reload" || path === "/api/music" || path.startsWith("/api/quiz") || path.startsWith("/api/gift/") || path.startsWith("/api/sync/")) {
+    if (path.startsWith("/api/menu") || path === "/api/show" || path === "/api/mode" || path === "/api/office" || path === "/api/reload" || path === "/api/music" || path.startsWith("/api/quiz") || path.startsWith("/api/gift/") || path.startsWith("/api/sync/") || path === "/api/race/ctl") {
       if (!this.admin(req)) return json(req, { error: "forbidden" }, 403);
       const txt = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
-      if (path === "/api/menus") return json(req, { ok: true, menus: this.menus(), show: this.show, mode: this.mode, quizQs: this.quizQs, quiz: this.quiz, votes: Object.fromEntries(this.votes), syncQs: this.syncQs, sync: this.sync, svotes: Object.fromEntries(this.syncVotes) });
+      if (path === "/api/menus") return json(req, { ok: true, menus: this.menus(), show: this.show, mode: this.mode, quizQs: this.quizQs, quiz: this.quiz, votes: Object.fromEntries(this.votes), race: this.raceView(), syncQs: this.syncQs, sync: this.sync, svotes: Object.fromEntries(this.syncVotes) });
       if (path === "/api/quiz/save") {
         this.quizQs = (Array.isArray(body.questions) ? body.questions : []).slice(0, 50).map((q) => ({ q: txt(q.q, 80), a: q.a === "X" ? "X" : "O" })).filter((q) => q.q);
         await this.ctx.storage.put("quizQs", this.quizQs);
@@ -291,6 +321,22 @@ export class Room extends DurableObject {
         return json(req, { ok: true, quiz: this.quiz });
       }
       // 🔗 싱크로율 테스트: 질문(+보기 2~4개) 저장 / 진행
+      // 🏃 달리기 진행: ready(트랙 열기) → start(3초 카운트다운 후 20초) → 자동 end → stop
+      if (path === "/api/race/ctl") {
+        const act = String(body.action || ""), now = Date.now(), DUR = 20000;
+        clearTimeout(this.raceEnd);
+        if (act === "ready") { this.raceTaps = new Map(); this.race = { on: true, phase: "ready", dur: DUR }; }
+        else if (act === "start" && this.race) {
+          this.raceTaps = new Map();
+          this.race = { on: true, phase: "run", dur: DUR, startAt: now + 3500, endAt: now + 3500 + DUR };
+          // 끝나고 3초 동안 마지막 묶음을 받은 뒤 결과 발표
+          this.raceEnd = setTimeout(async () => { if (this.race?.phase !== "run") return; this.race = { ...this.race, phase: "end" }; await this.ctx.storage.put("race", this.race); this.raceCast(true); }, 3500 + DUR + 3000);
+        }
+        else if (act === "stop") { this.race = null; this.raceTaps = new Map(); }
+        await this.ctx.storage.put("race", this.race); await this.ctx.storage.put("raceTaps", Object.fromEntries(this.raceTaps));
+        this.raceCast(true);
+        return json(req, { ok: true, race: this.raceView() });
+      }
       if (path === "/api/sync/save") {
         this.syncQs = (Array.isArray(body.questions) ? body.questions : []).slice(0, 50).map((q) => ({ q: txt(q.q, 60), opts: (Array.isArray(q.opts) ? q.opts : []).map((o) => txt(o, 16)).filter(Boolean).slice(0, 4) })).filter((q) => q.q && q.opts.length >= 2);
         await this.ctx.storage.put("syncQs", this.syncQs);

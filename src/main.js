@@ -18,7 +18,7 @@ import { buildOfficeBg, officeLayout } from "./office.js";
 import { buildQuizBg, drawDoll, WALL, O_ZONE, X_ZONE, setQuizW } from "./quiz.js";
 import { sfx, setSound, soundOn, savedPref, setTrack } from "./audio.js";
 import { mountController } from "./controller.js";
-import { adminKey, API, ALL, MAX, sortedByName, avatarURL, mountEntry, connectLive, sendJoin, sendCheers, resetAll, styleOf, chatItemHTML } from "./joinform.js";
+import { allTables, tableLabel, raceNow, adminKey, API, ALL, MAX, sortedByName, avatarURL, mountEntry, connectLive, sendJoin, sendCheers, resetAll, styleOf, chatItemHTML } from "./joinform.js";
 
 const H = 360;
 // 광장 가로폭은 화면에 맞춰 정한다: 좌우 패널(236+300) 고정, 남는 공간을 광장이 꽉 채움
@@ -1843,6 +1843,60 @@ function syncFinal(s) {
   setTimeout(() => { syncPop(`<small>우리 팀 최종 싱크로율</small><div class="sp-rate"><span style="--r:${avg}%"></span><b>${avg}%</b></div><em>${sc.map((v, i) => `Q${i + 1} ${v}%`).join(" · ")}</em>`, 8000); sfx.fanfare(); sfx.applause(3); confettiRain(); for (const r of people) r.emote("party"); }, 1600);
 }
 
+// ---------- 🏃 테이블 달리기: 테이블마다 한 레인, 평균 터치 수만큼 달려 나간다 ----------
+var raceSt = { r: null, tick: 0, ended: "" };
+function raceLanes() {
+  const tb = allTables(), byT = new Map();
+  for (const [nm, t] of Object.entries(tb)) { if (!byT.has(t)) byT.set(t, []); const d = ALL.find((x) => x.name === nm); if (d) byT.get(t).push(d.id); }
+  return [...byT.entries()].sort((a, b) => (/^\d+$/.test(a[0]) && /^\d+$/.test(b[0]) ? a[0] - b[0] : a[0].localeCompare(b[0], "ko", { numeric: true }))).map(([t, ids]) => ({ t, rep: ids.find((i) => present.has(i)) ?? ids[0] }));
+}
+function applyRace(r) {
+  const el = $("#raceView"), was = raceSt.r;
+  raceSt.r = r && r.on ? r : null;
+  clearInterval(raceSt.tick);
+  if (!raceSt.r) { el.hidden = true; el.innerHTML = ""; if (was) setTrack("carol"); return; }
+  if (!was) { setTrack("quiz"); sfx.boom(); }
+  const lanes = raceLanes();
+  if (!el.dataset.built || el.dataset.built !== lanes.map((l) => l.t).join("|") || !was) {
+    el.dataset.built = lanes.map((l) => l.t).join("|");
+    el.innerHTML = `<div class="rv-head"><small>TABLE RACE</small><b>🏃 테이블 달리기</b><span class="rv-time"></span></div>
+      <div class="rv-track">${lanes.map((l, i) => `<div class="rv-lane" data-t="${esc(l.t)}"><span class="rv-lb">${esc(tableLabel(l.t).replace(" 테이블", ""))}</span><div class="rv-run"><img alt="" src="${avatarURL(l.rep, 3)}" style="animation-delay:${-(i % 4) * 0.07}s"></div><i class="rv-sc">0</i></div>`).join("")}<div class="rv-goal"></div></div>
+      <div class="rv-cd"></div><div class="rv-end" hidden></div>`;
+  }
+  el.hidden = false;
+  const r2 = raceSt.r, tot = r2.totals || {}, pl = r2.players || {};
+  const avg = (t) => (tot[t] || 0) / Math.max(1, pl[t] || 0), top = Math.max(0, ...lanes.map((l) => avg(l.t))), goal = Math.max(120, top);
+  const order = lanes.map((l) => l.t).sort((a, b) => avg(b) - avg(a));
+  el.querySelectorAll(".rv-lane").forEach((ln) => {
+    const t = ln.dataset.t, a = avg(t);
+    ln.style.setProperty("--x", Math.min(1, a / goal));
+    ln.querySelector(".rv-sc").textContent = Math.round(a);
+    ln.classList.toggle("lead", a > 0 && order[0] === t);
+  });
+  const cd = el.querySelector(".rv-cd"), tm = el.querySelector(".rv-time"), end = el.querySelector(".rv-end");
+  end.hidden = r2.phase !== "end";
+  if (r2.phase === "ready") { tm.textContent = "출발 대기"; cd.textContent = ""; return; }
+  if (r2.phase === "end") {
+    tm.textContent = "FINISH";
+    if (raceSt.ended !== String(r2.startAt)) {
+      raceSt.ended = String(r2.startAt);
+      const m = r2.mvp && ALL[r2.mvp.id];
+      end.innerHTML = `<small>최종 순위 · 테이블 평균 터치</small><div class="rv-pod">${order.slice(0, 3).map((t, i) => `<div class="p${i + 1}"><b>${["🥇", "🥈", "🥉"][i]}</b><span>${esc(tableLabel(t))}</span><i>${Math.round(avg(t))}회</i></div>`).join("")}</div>${m ? `<em>⚡ 손가락 MVP ${esc(m.name)} · ${r2.mvp.n}회</em>` : ""}`;
+      sfx.fanfare(); sfx.applause(3); confettiRain();
+    }
+    return;
+  }
+  // 카운트다운 → 달리기
+  let lastN = -1;
+  const upd = () => {
+    const now = raceNow();
+    if (now < r2.startAt) { const n = Math.ceil((r2.startAt - now) / 1000); cd.textContent = n > 3 ? "준비" : n; cd.className = "rv-cd on"; if (n !== lastN && n <= 3) { lastN = n; sfx.pop(); } tm.textContent = "20.0초"; }
+    else if (now <= r2.endAt) { if (lastN !== 0) { lastN = 0; cd.textContent = "GO!"; cd.className = "rv-cd on go"; sfx.boom(); setTimeout(() => (cd.className = "rv-cd"), 700); } tm.textContent = ((r2.endAt - now) / 1000).toFixed(1) + "초"; }
+    else { tm.textContent = "집계 중…"; cd.className = "rv-cd"; }
+  };
+  upd(); raceSt.tick = setInterval(upd, 100);
+}
+
 // ---------- 기본 메뉴: 시상식 준비 모드 ----------
 const CEO_NAME = "최근화";
 var ceremony = { on: false };
@@ -1946,6 +2000,7 @@ connectLive({
   reload: () => location.reload(), music: (play) => { if (!tvAudio) return; if (play) tvPlay(); else tvAudio.pause(); },
   quiz: (q, v) => { applyQuiz(q, v); ctlPC?.onQuiz(q, v); },
   sync: (q, v) => { applySync(q, v); ctlPC?.onSync(q, v); },
+  race: (r) => { applyRace(r); ctlPC?.onRace(r); },
   svote: (m) => { onSvote(m); ctlPC?.onSvote(m); },
   vote: (m) => { onVote(m); ctlPC?.onVote(m); },
   status: (on) => { online = on; const el = $("#live"); el.textContent = on ? "● 실시간 연결됨" : "○ 연결 중…"; el.className = on ? "on" : ""; },

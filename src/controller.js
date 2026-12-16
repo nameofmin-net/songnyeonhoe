@@ -133,7 +133,7 @@ export function mountController({ entries, dock = null }) {
   const el = document.createElement("div");
   el.className = dock ? "ctl dock" : "ctl"; el.hidden = true;
   (dock || document.body).appendChild(el);
-  let quizQs = [], quiz = null, votes = {}, qdraft = null, syncQs = [], sync = null, svotes = {}, sdraft = null;
+  let quizQs = [], quiz = null, votes = {}, qdraft = null, syncQs = [], sync = null, svotes = {}, sdraft = null, race = null;
   let menus = [], show = null, mode = null, view = "list", draft = null, query = "", sortMode = "here", busy = false, msg = "";
 
   const call = async (path, body) => {
@@ -157,7 +157,7 @@ export function mountController({ entries, dock = null }) {
     if (!(await ensureKey())) return;
     remember(true);
     el.hidden = false; view = "list"; msg = "불러오는 중…"; render();
-    try { const r = await call("/api/menus"); menus = r.menus; show = r.show; mode = r.mode; quizQs = r.quizQs || []; quiz = r.quiz; votes = r.votes || {}; syncQs = r.syncQs || []; sync = r.sync; svotes = r.svotes || {}; msg = ""; render(); } catch { /* 위에서 처리 */ }
+    try { const r = await call("/api/menus"); menus = r.menus; show = r.show; mode = r.mode; quizQs = r.quizQs || []; quiz = r.quiz; votes = r.votes || {}; syncQs = r.syncQs || []; sync = r.sync; race = r.race; svotes = r.svotes || {}; msg = ""; render(); } catch { /* 위에서 처리 */ }
   }
   const close = () => { if (dock) return; el.hidden = true; remember(false); };
   if (dock) setTimeout(() => open(), 0);
@@ -180,6 +180,9 @@ export function mountController({ entries, dock = null }) {
         <div class="item base ${sync ? "live" : ""}"><span class="ic">🔗</span><span class="nm">싱크로율 <small>${sync ? (sync.phase === "end" ? "끝" : sync.phase === "ready" ? "대기" : `Q${sync.idx + 1}`) : `${syncQs.length}문제`}</small></span>
           ${sync ? "" : `<button class="ib" data-a="sedit" aria-label="질문 설정">✏️</button><button class="ib go" data-a="sstart" ${busy || !syncQs.length ? "disabled" : ""} aria-label="시작">▶</button>`}</div>
         ${sync ? `<div class="remote">${syncRemoteHTML()}</div>` : ""}
+        <div class="item base ${race ? "live" : ""}"><span class="ic">🏃</span><span class="nm">테이블 달리기 <small>${race ? (race.phase === "ready" ? "대기" : race.phase === "run" ? "달리는 중" : "결과") : "20초"}</small></span>
+          ${race ? "" : `<button class="ib go" data-a="rready" ${busy ? "disabled" : ""} aria-label="열기">▶</button>`}</div>
+        ${race ? `<div class="remote"><div class="rrow">${race.phase === "run" ? `<span class="big next" style="text-align:center">🏃 달리는 중…</span>` : `<button class="big next" data-a="rstart" ${busy ? "disabled" : ""}>${race.phase === "end" ? "↺ 다시 달리기" : "🔫 출발"}</button>`}<button class="ib red" data-a="rstop" ${busy ? "disabled" : ""} aria-label="끝내기">■</button></div></div>` : ""}
         ${menus.map((x) => { const [tc, ti] = tagOf(x.kind); return `
           <div class="item mi" data-msid="${x.sid}"><span class="drag" aria-label="순서 바꾸기">⋮⋮</span><span class="ic ${tc}">${ti}</span><span class="nm">${esc(x.name)}</span>
             <button class="ib" data-a="edit" data-sid="${x.sid}" aria-label="수정">✏️</button><button class="ib" data-a="del" data-sid="${x.sid}" aria-label="삭제">🗑</button><button class="ib go" data-a="play" data-sid="${x.sid}" ${busy ? "disabled" : ""} aria-label="재생">▶</button></div>`; }).join("")}
@@ -416,6 +419,15 @@ export function mountController({ entries, dock = null }) {
       try { const r = await call("/api/sync/ctl", { action }); sync = r.sync; if (action !== "reveal") svotes = {}; msg = ""; } catch (err) { msg = err.message === "forbidden" ? "" : "광장에 보내지 못했어요."; }
       setTimeout(() => { busy = false; render(); }, 900); render();
     };
+    const rctl = async (action) => {
+      if (action === "stop" && !confirm("달리기를 끝내고 광장으로 돌아갈까요?")) return;
+      busy = true; render();
+      try { const r = await call("/api/race/ctl", { action }); race = r.race; msg = ""; } catch (err) { msg = err.message === "forbidden" ? "" : "광장에 보내지 못했어요."; }
+      setTimeout(() => { busy = false; render(); }, 900); render();
+    };
+    if (a === "rready") return rctl("ready");
+    if (a === "rstart") return rctl("start");
+    if (a === "rstop") return rctl("stop");
     if (a === "sstart") return sctl("start");
     if (a === "sreveal") return sctl("reveal");
     if (a === "snext") return sctl("next");
@@ -511,6 +523,7 @@ export function mountController({ entries, dock = null }) {
     onShow(sh) { show = sh; if (sh?.kind === "gift") { const i = menus.findIndex((x) => x.sid === sh.sid); if (i >= 0) menus[i] = { ...menus[i], opened: sh.opened, gifts: sh.gifts }; } if (!el.hidden && view === "list") render(); },
     onMode(m) { mode = m; if (!el.hidden && view === "list") render(); },
     onQuiz(q, v) { quiz = q; votes = v || {}; if (!el.hidden && view === "list") render(); },
+    onRace(r) { const ph = race?.phase; race = r; if (!el.hidden && view === "list" && (!r || r.phase !== ph)) render(); },
     onSync(q, v) { sync = q; svotes = v || {}; if (!el.hidden && view === "list") render(); },
     onSvote(m) { svotes[m.id] = m.pick; if (!el.hidden && view === "list" && !busy) render(); },
     onVote(m) { votes[m.id] = m.pick; if (!el.hidden && view === "list" && !busy) render(); },

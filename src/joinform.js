@@ -64,10 +64,15 @@ export const setAdmins = (ids) => { adminIds = Array.isArray(ids) ? ids : null; 
 // 🍽 테이블 배정(이름 → 테이블). 관리자 페이지에서 정하고 서버가 모두에게 알려 준다
 let tables = {}, tableWatch = null, tablesIn = false;
 export const tableLabel = (t) => (!t ? "" : /^\d+$/.test(t) ? `${t}번 테이블` : /테이블$/.test(t) ? t : `${t} 테이블`);
+export const allTables = () => tables;
 export const tableOf = (id) => (ALL[id]?.name ? tables[ALL[id].name] || "" : "");
 function setTables(map) { const prev = tables, first = !tablesIn; tablesIn = true; tables = map && typeof map === "object" ? map : {}; tableWatch?.(prev, first); }
 const ADMIN_LS = "songnyeonhoe-admin";
 export const adminKey = { get: () => { try { return localStorage.getItem(ADMIN_LS) || ""; } catch { return ""; } }, set: (k) => { try { k ? localStorage.setItem(ADMIN_LS, k) : localStorage.removeItem(ADMIN_LS); } catch {} } };
+// 🏃 달리기: 서버 시계와의 차이(카운트다운을 모든 폰에서 맞추려고)
+export let raceClock = 0;
+export const raceNow = () => Date.now() + raceClock;
+export const sendRaceTap = (id, n, table) => post("/api/race/tap", { id, n, table });
 export const sendSyncVote = (id, pick) => post("/api/sync/vote", { id, pick });
 export const SYNC_COLORS = ["#ff5a7a", "#3ad0ff", "#ffd84a", "#5ae08a"];
 export const sendQuizVote = (id, pick) => post("/api/quiz/vote", { id, pick });
@@ -118,6 +123,7 @@ export function connectLive(h) {
       else if (m.type === "quiz") h.quiz?.(m.quiz, m.votes || {});
       else if (m.type === "vote") h.vote?.(m);
       else if (m.type === "sync") h.sync?.(m.sync, m.votes || {});
+      else if (m.type === "race") { raceClock = (m.now || Date.now()) - Date.now(); h.race?.(m.race); }
       else if (m.type === "svote") h.svote?.(m);
     };
     ws.onclose = () => { clearInterval(ping); h.status?.(false); setTimeout(open, wait); wait = Math.min(wait * 2, 15000); };
@@ -284,6 +290,20 @@ button:disabled { opacity: .45; filter: grayscale(.6); cursor: default; }
 
 .mob-quiz { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 20px 16px; text-align: center; background: #e8d6b0; color: #3a2a1a; }
 .mob-quiz[hidden] { display: none; }
+.mob.racing .mob-chat, .mob.racing .mob-in, .mob.racing .mob-quiz, .mob.racing .mob-sync, .mob.racing .mob-emo { display: none; }
+.mob-race { flex: 1; background: #0b1a12; color: #fff; display: flex; user-select: none; -webkit-user-select: none; touch-action: manipulation; } .mob-race[hidden] { display: none; }
+.rc-in { margin: auto; width: 100%; padding: 20px 16px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.rc-in p { margin: 0; font-size: 14px; line-height: 1.8; color: #c9e0d0; }
+.rc-tb { font-size: 16px; color: #c9e0d0; } .rc-tb b { color: #ffd84a; font-weight: normal; font-size: 22px; }
+.rc-time { font-size: 30px; color: #ffd84a; min-height: 1.2em; } .rc-time.cd { font-size: 72px; color: #fff; }
+.rc-tap { width: min(78vw, 320px); aspect-ratio: 1; border-radius: 50%; font: inherit; color: #1c1624; background: #ffd84a; border: 6px solid #fff3b0; box-shadow: 0 10px 0 #8a6a10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; touch-action: manipulation; cursor: pointer; }
+.rc-tap span { font-size: 40px; } .rc-tap b { font-size: 30px; font-weight: normal; }
+.rc-tap.hit { animation: rcHit .12s ease-out; } @keyframes rcHit { 50% { transform: translateY(8px) scale(.96); box-shadow: 0 2px 0 #8a6a10; } }
+.rc-tap.wait, .rc-tap:disabled { opacity: .35; }
+.rc-big { font-size: 64px; color: #ffd84a; display: flex; flex-direction: column; } .rc-big small { font-size: 15px; color: #c9e0d0; }
+.rc-rank { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 6px; }
+.rc-rank li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #13281c; font-size: 16px; } .rc-rank li.me { outline: 2px solid #ffd84a; }
+.rc-rank li b { font-weight: normal; color: #ffd84a; width: 20px; } .rc-rank li i { margin-left: auto; font-style: normal; color: #9ad8b0; font-size: 13px; }
 .mob.syncing .mob-chat, .mob.syncing .mob-in, .mob.syncing .mob-quiz { display: none; }
 .mob-sync { flex: 1; overflow-y: auto; background: #0b0a1a; color: #fff; display: flex; } .mob-sync[hidden] { display: none; }
 .sy-in { margin: auto; width: 100%; padding: 22px 16px; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
@@ -398,10 +418,10 @@ const PW = 40, PH = 46;
 export function mountEntry(root, { lock = true, entries, onEntered, onController }) {
   if (!cssOn) { const s = document.createElement("style"); s.textContent = CSS; document.head.append(s); cssOn = true; }
   let view = null, me = null, timer = null, chatItems = [], renderChat = null;
-  let quizState = null, myPick = {}, renderQuiz = null, awardState = null, renderAward = null, syncState = null, syncPick = {}, renderSync = null;
+  let quizState = null, myPick = {}, renderQuiz = null, awardState = null, renderAward = null, syncState = null, syncPick = {}, renderSync = null, raceState = null, renderRace = null;
 
   function showForm(note = "") {
-    view = "form"; me = null; clearInterval(timer); renderChat = null; renderQuiz = null; renderAward = null; renderSync = null;
+    view = "form"; me = null; clearInterval(timer); renderChat = null; renderQuiz = null; renderAward = null; renderSync = null; renderRace = null;
     document.body.classList.remove("chatting");
     root.innerHTML = `
       <form class="jf" autocomplete="off">
@@ -595,6 +615,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
           <div class="mob-quiz" hidden></div>
           <div class="mob-award" hidden></div>
           <div class="mob-sync" hidden></div>
+          <div class="mob-race" hidden></div>
           <ul class="mob-chat"></ul>
           <div class="mob-emo">${EMOTES.map(([k, e, l]) => `<button type="button" data-emo="${k}"${k === "kick" && !isAdmin(id) ? " hidden" : ""}><i>${e}</i>${l}</button>`).join("")}</div>
           <form class="mob-in" autocomplete="off"><input maxlength="100" placeholder="광장에 메시지 보내기" enterkeyhint="send"><button class="btn">전송</button></form>
@@ -678,6 +699,39 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
         try { await sendSyncVote(id, +b.dataset.spick); } catch { syncPick[syncState.idx] = prev; renderSync(); }
       });
       renderSync();
+      // 🏃 테이블 달리기: 화면을 연타 → 5초마다 모아서 전송(끝나면 남은 것도)
+      const rbox = root.querySelector(".mob-race");
+      let taps = 0, sent = 0, myTotal = 0, flushT = 0, tick = 0, raceKey = "";
+      const flush = async () => { const n = taps - sent; if (n <= 0 || !raceState) return; sent = taps; try { await sendRaceTap(id, n, tableOf(id)); } catch { sent -= n; } };
+      renderRace = () => {
+        const r = raceState, myT = tableOf(id);
+        mob.classList.toggle("racing", !!r); rbox.hidden = !r;
+        const key = r ? r.phase + (r.startAt || "") : "";
+        // 달리는 중엔 합계 알림이 0.8초마다 와도 화면·타이머를 다시 만들지 않는다
+        if (r && r.phase === "run" && key === raceKey && rbox.querySelector(".rc-tap")) return;
+        clearInterval(tick); clearInterval(flushT);
+        if (!r) { raceKey = ""; return; }
+        if (key !== raceKey) { if (raceKey.startsWith("run") && r.phase === "end") flush(); raceKey = key; if (r.phase !== "end") { taps = 0; sent = 0; } }
+        if (r.phase === "ready") { rbox.innerHTML = `<div class="rc-in"><div class="sy-n">TABLE RACE</div><div class="sy-q">🏃 테이블 달리기</div><div class="rc-tb">${myT ? `우리 팀 <b>${esc(tableLabel(myT))}</b>` : "테이블 배정이 없어서 응원만 해요 📣"}</div><p>출발 신호가 나오면 20초 동안<br>화면을 최대한 빨리 두드려요!</p></div>`; return; }
+        if (r.phase === "end") {
+          const tbs = Object.keys(r.totals || {}).map((t) => ({ t, avg: (r.totals[t] || 0) / (r.players[t] || 1) })).sort((a, b) => b.avg - a.avg), rank = tbs.findIndex((x) => x.t === myT) + 1;
+          rbox.innerHTML = `<div class="rc-in"><div class="sy-n">FINISH</div><div class="sy-q">${rank === 1 ? "🏆 우리 팀 1등!" : rank ? `우리 팀 ${rank}등` : "경기 끝!"}</div><div class="rc-big">${taps}<small>번 두드렸어요</small></div>
+            <ol class="rc-rank">${tbs.slice(0, 5).map((x, i) => `<li class="${x.t === myT ? "me" : ""}"><b>${i + 1}</b>${esc(tableLabel(x.t))}<i>${Math.round(x.avg)}</i></li>`).join("")}</ol></div>`;
+          return;
+        }
+        // 달리는 중(카운트다운 포함)
+        rbox.innerHTML = `<div class="rc-in run"><div class="rc-time"></div><button class="rc-tap" ${myT ? "" : "disabled"}><span>TAP!</span><b>${taps}</b></button><div class="rc-tb">${myT ? esc(tableLabel(myT)) : "응원 중 📣"}</div></div>`;
+        const tm = rbox.querySelector(".rc-time"), btn = rbox.querySelector(".rc-tap"), cnt = btn.querySelector("b");
+        btn.addEventListener("pointerdown", (e) => { e.preventDefault(); const t = raceNow(); if (t < r.startAt || t > r.endAt) return; taps++; cnt.textContent = taps; btn.classList.remove("hit"); void btn.offsetWidth; btn.classList.add("hit"); });
+        const upd = () => {
+          const t = raceNow();
+          if (t < r.startAt) { tm.textContent = Math.ceil((r.startAt - t) / 1000) || "GO"; tm.className = "rc-time cd"; btn.classList.add("wait"); }
+          else if (t <= r.endAt) { tm.textContent = ((r.endAt - t) / 1000).toFixed(1) + "초"; tm.className = "rc-time"; btn.classList.remove("wait"); }
+          else { tm.textContent = "끝! 집계 중…"; btn.classList.add("wait"); clearInterval(tick); clearInterval(flushT); flush(); }
+        };
+        upd(); tick = setInterval(upd, 100); flushT = setInterval(flush, 5000);
+      };
+      renderRace();
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
         const text = input.value.trim(); if (!text) return;
@@ -837,6 +891,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
     chatlog: (items) => { chatItems = items.slice(-150); renderChat?.(); },
     chat: (m) => { chatItems.push(m); if (chatItems.length > 150) chatItems.shift(); renderChat?.(); },
     emote: (m) => { chatItems.push(m); if (chatItems.length > 150) chatItems.shift(); renderChat?.(); },
+    race: (r) => { raceState = r && r.on ? r : null; renderRace?.(); },
     syncGame: (q, votes) => { syncState = q && q.on ? q : null; if (q && me !== null && votes && votes[me] !== undefined) syncPick[q.idx] = votes[me]; renderSync?.(); },
     award: (sh) => { awardState = sh || null; renderAward?.(); },
     quiz: (q, votes) => { quizState = q && q.on ? q : null; if (q && me !== null && votes && votes[me]) myPick[q.idx] = votes[me]; renderQuiz?.(); },

@@ -238,6 +238,26 @@
   #show .pp b { font-weight: 700; background: #0029d2; }
   #show .pp canvas { filter: drop-shadow(0 0 1.2cqw #2f5bff88); }
   #show.mt .sh-congrats { position: static; display: block; font-size: 2.4cqw; font-weight: 900; letter-spacing: .3em; color: #39ff7a; text-shadow: none; margin-top: 1cqh; }
+  /* 🏃 테이블 달리기 */
+  #raceView { position: absolute; inset: 0; z-index: 4; background: linear-gradient(#123a24, #0b2416); color: #fff; display: flex; flex-direction: column; padding: 2cqh 3cqw; gap: 1.2cqh; }
+  #raceView[hidden] { display: none; }
+  .rv-head { display: flex; align-items: baseline; gap: 1.6cqw; } .rv-head small { font-size: 1.5cqw; letter-spacing: .3em; color: #9ad8b0; } .rv-head b { font-size: 3cqw; font-weight: normal; } .rv-time { margin-left: auto; font-size: 3.4cqw; color: #ffd84a; }
+  .rv-track { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; background: repeating-linear-gradient(90deg, #c8643a 0 7%, #b85a34 7% 14%); border: .4cqw solid #fff; padding: 0 6cqw 0 6cqw; }
+  .rv-goal { position: absolute; right: 5cqw; top: 0; bottom: 0; width: 1.2cqw; background: repeating-linear-gradient(#fff 0 1.2cqw, #000 1.2cqw 2.4cqw); opacity: .9; }
+  .rv-lane { position: relative; flex: 1; border-bottom: .2cqw dashed #ffffff66; display: flex; align-items: center; }
+  .rv-lb { position: absolute; left: -5.5cqw; width: 5cqw; text-align: center; font-size: 1.6cqw; background: #0b2416; padding: .2cqh 0; }
+  .rv-run { position: absolute; left: calc(var(--x, 0) * 100% - var(--x, 0) * 4cqw); bottom: 0; height: 100%; display: flex; align-items: flex-end; transition: left .8s linear; }
+  .rv-run img { height: 120%; image-rendering: pixelated; animation: rvBob .28s steps(2) infinite; filter: drop-shadow(0 .3cqh 0 #0006); }
+  @keyframes rvBob { 50% { transform: translateY(-12%); } }
+  .rv-lane.lead .rv-run img { filter: drop-shadow(0 0 1cqw #ffd84a); }
+  .rv-sc { position: absolute; right: -5.5cqw; width: 5cqw; text-align: center; font-style: normal; font-size: 1.6cqw; color: #ffd84a; }
+  .rv-cd { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; font-size: 22cqh; color: #fff; text-shadow: 1cqw 1cqw 0 #000; pointer-events: none; }
+  .rv-cd.on { display: flex; animation: callPop .4s cubic-bezier(.22,1,.36,1); } .rv-cd.go { color: #ffd84a; }
+  .rv-end { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3cqh; background: #000b; animation: zoomIn .5s cubic-bezier(.22,1.3,.36,1); }
+  .rv-end[hidden] { display: none; } .rv-end small { font-size: 2cqw; letter-spacing: .2em; color: #9ad8b0; } .rv-end em { font-style: normal; font-size: 2.6cqw; color: #ffd84a; }
+  .rv-pod { display: flex; align-items: flex-end; gap: 2cqw; } .rv-pod > div { display: flex; flex-direction: column; align-items: center; gap: 1cqh; padding: 2cqh 3cqw; background: #13281c; border: .3cqw solid #ffd84a; }
+  .rv-pod .p1 { order: 2; padding-bottom: 6cqh; } .rv-pod .p2 { order: 1; } .rv-pod .p3 { order: 3; }
+  .rv-pod b { font-size: 6cqh; font-weight: normal; } .rv-pod span { font-size: 3cqw; } .rv-pod i { font-style: normal; font-size: 1.8cqw; color: #9ad8b0; }
   /* 🔗 싱크로율 */
   #syncBar { position: absolute; left: 50%; top: 2.5cqh; transform: translateX(-50%); z-index: 4; display: flex; flex-direction: column; align-items: center; gap: .6cqh; padding: 1.4cqh 3cqw; background: #0b0a1acc; border: .35cqw solid #ff8ad8; box-shadow: 0 0 3cqw #ff8ad866; max-width: 70cqw; text-align: center; pointer-events: none; color: #fff; }
   #syncBar[hidden] { display: none; }
@@ -339,6 +359,7 @@
       <div id="announce"></div>
       <div id="quizBar" hidden></div>
       <div id="syncBar" hidden></div><div id="syncLabels"></div>
+      <div id="raceView" hidden></div>
       <div id="show"><div class="sh-back"></div><canvas class="sh-pix"></canvas><div class="sh-card"></div><div class="sh-conf"></div><canvas class="curtain"></canvas><div class="valance"></div></div>
     </div>
     <div class="col right">
