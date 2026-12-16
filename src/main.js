@@ -64,8 +64,11 @@ function resize() {
   const avail = Math.min((innerWidth - 24 - side) / W, ((wide ? innerHeight : innerHeight * 0.62) - 20) / H);
   S = Math.max(1, avail);
   const cw = Math.round(W * S), ch = Math.round(H * S);
-  for (const c of [cv, ov]) { c.style.width = cw + "px"; c.style.height = ch + "px"; }
-  stage.style.width = cw + "px"; stage.style.height = ch + "px";
+  // 왼쪽 칸이 빠진 동안(게임·시상)은 무대를 가로로 꽉 채우고, 광장 그림은 가운데에 둔다
+  const sw = wide && awarding && !ADMINPC ? Math.max(cw, Math.floor(innerWidth - 24 - side)) : cw, off = Math.floor((sw - cw) / 2);
+  for (const c of [cv, ov]) { c.style.width = cw + "px"; c.style.height = ch + "px"; c.style.left = off + "px"; c.style.right = "auto"; }
+  const lab = document.getElementById("syncLabels"); if (lab) { lab.style.left = off + "px"; lab.style.width = cw + "px"; lab.style.right = "auto"; }
+  stage.style.width = sw + "px"; stage.style.height = ch + "px";
   document.getElementById("row").style.height = wide ? ch + "px" : "";
   // 화면이 16:9보다 넓으면 남는 가로폭을 양옆 패널이 나눠 가져 여백을 없앤다
   const extra = 0;
