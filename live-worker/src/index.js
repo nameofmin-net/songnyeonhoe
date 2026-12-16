@@ -336,7 +336,7 @@ export class Room extends DurableObject {
     if (path.startsWith("/api/menu") || path === "/api/show" || path === "/api/mode" || path === "/api/office" || path === "/api/reload" || path === "/api/music" || path.startsWith("/api/quiz") || path.startsWith("/api/gift/") || path.startsWith("/api/sync/") || path === "/api/race/ctl" || path === "/api/cho/save" || path === "/api/cho/ctl") {
       if (!this.admin(req)) return json(req, { error: "forbidden" }, 403);
       const txt = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
-      if (path === "/api/menus") return json(req, { ok: true, menus: this.menus(), show: this.show, mode: this.mode, quizQs: this.quizQs, quiz: this.quiz, votes: Object.fromEntries(this.votes), race: this.raceView(), scores: this.scores, choQs: this.choQs, cho: this.cho, syncQs: this.syncQs, sync: this.sync, svotes: Object.fromEntries(this.syncVotes) });
+      if (path === "/api/menus") return json(req, { ok: true, gameOrder: (await this.ctx.storage.get("gameOrder")) || [], menus: this.menus(), show: this.show, mode: this.mode, quizQs: this.quizQs, quiz: this.quiz, votes: Object.fromEntries(this.votes), race: this.raceView(), scores: this.scores, choQs: this.choQs, cho: this.cho, syncQs: this.syncQs, sync: this.sync, svotes: Object.fromEntries(this.syncVotes) });
       if (path === "/api/quiz/save") {
         this.quizQs = (Array.isArray(body.questions) ? body.questions : []).slice(0, 50).map((q) => ({ q: txt(q.q, 80), a: q.a === "X" ? "X" : "O" })).filter((q) => q.q);
         await this.ctx.storage.put("quizQs", this.quizQs);
@@ -479,6 +479,11 @@ export class Room extends DurableObject {
         return json(req, { ok: true, menus: this.menus() });
       }
       // 메뉴 순서(드래그로 바꾼 sid 순서)
+      if (path === "/api/menu/gameorder") {
+        const order = (Array.isArray(body.order) ? body.order : []).map(String).filter((k) => /^[a-z]{2,10}$/.test(k)).slice(0, 20);
+        await this.ctx.storage.put("gameOrder", order);
+        return json(req, { ok: true, gameOrder: order });
+      }
       if (path === "/api/menu/order") {
         (Array.isArray(body.sids) ? body.sids : []).slice(0, 200).forEach((sid, i) => this.ctx.storage.sql.exec("UPDATE menus SET ord = ? WHERE sid = ?", i + 1, Number(sid)));
         return json(req, { ok: true, menus: this.menus() });
