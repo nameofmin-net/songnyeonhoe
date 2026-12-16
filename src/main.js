@@ -61,7 +61,7 @@ function resize() {
     return;
   }
   const awarding = document.body.classList.contains("awarding") || document.body.classList.contains("scoring");
-  const wide = innerWidth >= 1000, noR = !ADMINPC && document.body.classList.contains("awarding") && !document.body.classList.contains("scoring"), side = wide ? (awarding && !ADMINPC ? 0 : LEFTW + 12) + (noR ? 0 : 300 + 12) : 0;
+  const wide = innerWidth >= 1000, noR = !ADMINPC && ((document.body.classList.contains("awarding") && !document.body.classList.contains("scoring")) || document.body.classList.contains("syncing")), side = wide ? (awarding && !ADMINPC ? 0 : LEFTW + 12) + (noR ? 0 : 300 + 12) : 0;
   document.body.classList.toggle("narrow", !wide);
   const avail = Math.min((innerWidth - 24 - side) / W, ((wide ? innerHeight : innerHeight * 0.62) - 20) / H);
   S = Math.max(1, avail);
@@ -1826,6 +1826,7 @@ var scoreSt = {}, scorePrev = {};
 function scoreVis() {
   const on = !!(quizSt?.q || syncSt?.s || raceSt?.r || choSt?.c);
   if (document.body.classList.contains("scoring") !== on) { document.body.classList.toggle("scoring", on); resize(); }
+  const sy = !!syncSt?.s; if (document.body.classList.contains("syncing") !== sy) { document.body.classList.toggle("syncing", sy); resize(); } // 싱크로율 중엔 오른쪽 점수판도 뺀다(마무리에 등수 화면이 따로 나옴)
   if (on) renderScoreboard();
 }
 function renderScoreboard() {
@@ -1882,7 +1883,7 @@ function applySync(s, votes) {
   const was = syncOn(), prevIdx = syncSt.s?.idx, prevPhase = syncSt.s?.phase;
   syncSt.s = s && s.on ? s : null; syncSt.votes = votes || {};
   const bar = $("#syncBar"), lab = $("#syncLabels");
-  if (!syncSt.s) stage.querySelectorAll(".syncpop.ans").forEach((e) => e.remove());
+  if (!syncSt.s) stage.querySelectorAll(".syncpop.ans, .syncpop.rank").forEach((e) => e.remove());
   if (!syncSt.s) { if (was) transit("sync", () => { syncSt.vis = false; bar.hidden = true; lab.innerHTML = ""; for (const r of people) { r.seat = null; r.state = "idle"; } setTrack("carol"); }); return; }
   const k = Math.max(2, (s.opts || []).length || 2);
   if (!syncSt.scene || syncSt.k !== k) { syncSt.scene = buildSyncScene(k); syncSt.k = k; }
@@ -1916,6 +1917,7 @@ function renderSyncBar() {
 function syncPop(html, ms = 3200, cls = "") {
   const el = document.createElement("div"); el.className = "syncpop" + (cls ? " " + cls : ""); el.innerHTML = html; stage.appendChild(el);
   setTimeout(() => el.classList.add("out"), ms); setTimeout(() => el.remove(), ms + 400);
+  return el;
 }
 function syncReveal(s) {
   // 정답 공개: 드럼롤 → 각자 고른 답으로 우르르 이동 → 다 모이면 최다 답 강조 + 싱크로율
@@ -1961,9 +1963,34 @@ function syncSpotlight(d, now) {
   }
 }
 function syncFinal(s) {
-  const sc = s.scores || [], avg = sc.length ? Math.round(sc.reduce((a, b) => a + b, 0) / sc.length) : 0;
-  sfx.drumroll(1.5);
-  setTimeout(() => { syncPop(`<small>우리 팀 최종 싱크로율</small><div class="sp-rate"><span style="--r:${avg}%"></span><b>${avg}%</b></div><em>${sc.map((v, i) => `Q${i + 1} ${v}%`).join(" · ")}</em>`, 8000); sfx.fanfare(); sfx.applause(3); confettiRain(); for (const r of people) r.emote("party"); }, 1600);
+  // 마무리: 현재 테이블 등수. 게임 전 등수에서 지금 등수로 줄이 움직이고 점수가 올라간다
+  const before = s.startScores || {}, after = { ...(s.endScores || scoreSt) };
+  const ts = [...new Set([...Object.values(allTables()), ...Object.keys(after), ...Object.keys(before)])].filter(Boolean);
+  const order = (sc) => [...ts].sort((a, b) => (sc[b] || 0) - (sc[a] || 0) || a.localeCompare(b, "ko", { numeric: true }));
+  const o0 = order(before), o1 = order(after), BIG = 11, SM = 3.4, GAP = 1.6; // 1~3등은 크게, 4등부터 작게(cqh)
+  const Y = (r) => (r < 3 ? r * BIG : 3 * BIG + GAP + (r - 3) * SM), Hh = (r) => (r < 3 ? BIG : SM);
+  const rk = (o, t) => o.indexOf(t);
+  const rows = ts.map((t) => { const r0 = rk(o0, t), r1 = rk(o1, t), d = r0 - r1, gain = (after[t] || 0) - (before[t] || 0);
+    return `<div class="rk-row${r0 < 3 ? " big" : ""}" data-t="${esc(t)}" data-to="${r1}" data-v0="${before[t] || 0}" data-v1="${after[t] || 0}" style="top:${Y(r0)}cqh;height:${Hh(r0)}cqh">
+      <b class="rk-n">${r0 + 1}</b><span class="rk-t">${esc(tableLabel(t))}</span>${gain ? `<i class="rk-g">+${gain}</i>` : ""}<em class="rk-d ${d > 0 ? "up" : d < 0 ? "dn" : ""}">${d > 0 ? `▲${d}` : d < 0 ? `▼${-d}` : ""}</em><strong class="rk-v">${before[t] || 0}</strong></div>`; }).join("");
+  sfx.drumroll(1.2);
+  setTimeout(() => {
+    stage.querySelectorAll(".syncpop.rank").forEach((e) => e.remove());
+    const box = syncPop(`<div class="rk-box"><small>싱크로율 테스트 결과</small><div class="rk-h">현재 테이블 등수</div><div class="rk-list" style="height:${Y(ts.length - 1) + SM}cqh">${rows}</div></div>`, 600000, "rank");
+    setTimeout(() => {
+      let moved = false;
+      box.querySelectorAll(".rk-row").forEach((el) => {
+        const to = +el.dataset.to, v0 = +el.dataset.v0, v1 = +el.dataset.v1;
+        if (parseFloat(el.style.top) !== Y(to)) moved = true;
+        el.style.top = Y(to) + "cqh"; el.style.height = Hh(to) + "cqh"; el.classList.toggle("big", to < 3); el.classList.toggle("r1", to === 0); el.classList.toggle("r2", to === 1); el.classList.toggle("r3", to === 2); el.classList.add("go"); el.querySelector(".rk-n").textContent = to + 1;
+        if (to === 0 && v1 > 0) el.classList.add("first");
+        const st = performance.now(), num = el.querySelector(".rk-v");
+        const tick = (now) => { const k = Math.min(1, (now - st) / 900); num.textContent = Math.round(v0 + (v1 - v0) * k); if (k < 1) requestAnimationFrame(tick); };
+        if (v1 !== v0) requestAnimationFrame(tick);
+      });
+      if (moved) sfx.whoosh?.(); setTimeout(() => { sfx.fanfare(); sfx.applause(2); }, 1000);
+    }, 1400);
+  }, 1300);
 }
 
 // ---------- 🏃 테이블 달리기: 테이블마다 한 레인, 평균 터치 수만큼 달려 나간다 ----------
@@ -2195,5 +2222,9 @@ if (params.has("syncdemo")) setTimeout(() => {
   setTimeout(() => applySync(q, votes), 5000);
   setTimeout(() => { const c = [0, 0, 0]; Object.values(votes).forEach((v) => c[v]++); const bt = {}; for (const [id, v] of Object.entries(votes)) { const t = v === 1 && ALL[id] && allTables()[ALL[id].name]; if (t) bt[t] = (bt[t] || 0) + 1; }
     const top = Math.max(0, ...Object.values(bt)), gain = {}; for (const t in bt) if (bt[t] === top) gain[t] = 100; // 서버와 같은 규칙(점수는 안 넣음)
-    applySync({ ...q, phase: "reveal", counts: c, best: 1, gain, rate: Math.round((c[1] / ids.length) * 100) }, votes); }, 8000);
+    applySync({ ...q, phase: "reveal", counts: c, best: 1, gain, rate: Math.round((c[1] / ids.length) * 100) }, votes);
+    // 마무리 등수: 지금 점수를 게임 전으로 보고, 아래쪽 테이블에 +300을 줘서 순위가 바뀌는 걸 보여 준다(데모 전용)
+    setTimeout(() => { const st = { ...scoreSt }, ts = [...new Set(Object.values(allTables()))].sort((a, b) => (st[a] || 0) - (st[b] || 0)), en = { ...st };
+      ts.slice(0, 2).forEach((t) => (en[t] = (en[t] || 0) + 300)); for (const t in gain) en[t] = (en[t] || 0) + 100;
+      applySync({ ...q, phase: "end", startScores: st, endScores: en }, votes); }, 7000); }, 8000);
 }, 2500);

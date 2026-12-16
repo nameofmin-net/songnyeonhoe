@@ -399,8 +399,8 @@ export class Room extends DurableObject {
       }
       if (path === "/api/sync/ctl") {
         const act = String(body.action || ""), n = this.syncQs.length, prev = this.sync;
-        const ask = (idx) => { this.syncVotes = new Map(); const q = this.syncQs[idx]; this.sync = { on: true, idx, total: n, phase: "ask", q: q.q, opts: q.opts, scores: prev?.scores || [], at: Date.now() }; };
-        if (act === "start") { if (!n) return json(req, { error: "no questions" }, 400); await this.stopOthers("sync"); this.syncVotes = new Map(); this.sync = { on: true, idx: -1, total: n, phase: "ready", q: "", opts: [], scores: [], at: Date.now() }; }
+        const ask = (idx) => { this.syncVotes = new Map(); const q = this.syncQs[idx]; this.sync = { on: true, idx, total: n, phase: "ask", q: q.q, opts: q.opts, scores: prev?.scores || [], startScores: prev?.startScores || { ...this.scores }, at: Date.now() }; };
+        if (act === "start") { if (!n) return json(req, { error: "no questions" }, 400); await this.stopOthers("sync"); this.syncVotes = new Map(); this.sync = { on: true, idx: -1, total: n, phase: "ready", q: "", opts: [], scores: [], startScores: { ...this.scores }, at: Date.now() }; }
         else if (act === "reveal" && this.sync?.phase === "ask") {
           const c = this.sync.opts.map(() => 0); for (const v of this.syncVotes.values()) c[v]++;
           const tot = c.reduce((a, b) => a + b, 0), top = Math.max(0, ...c), rate = tot ? Math.round((top / tot) * 100) : 0;

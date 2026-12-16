@@ -187,7 +187,7 @@
   /* 휴대폰 '광장 보기': 광장만 화면 가득(세로면 main.js가 90° 돌림) */
   body.awarding:not(.adminpc) .col.left, body.scoring:not(.adminpc) .col.left { display: none; }
   /* 시상 중에는 채팅(오른쪽 칸)도 빼고 무대를 꽉 채운다. 게임 점수판(scoring)일 땐 유지 */
-  body.awarding:not(.adminpc):not(.scoring) .col.right { display: none; }
+  body.awarding:not(.adminpc):not(.scoring) .col.right, body.syncing:not(.adminpc) .col.right { display: none; }
   body.adminpc .col.left > .panel { display: none; }
   body.adminpc #ctlDock { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   body.adminpc #ctlDock[hidden], body.adminpc #setDock[hidden] { display: none; }
@@ -339,7 +339,23 @@
   #syncLabels .sl.best b { box-shadow: 0 0 0 .3cqw #fff, 0 0 3cqw var(--c); animation: callPop .5s cubic-bezier(.22,1,.36,1); }
   .syncpop { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2cqh; background: #0b0a1aaa; color: #fff; pointer-events: none; transition: opacity .4s; animation: zoomIn .5s cubic-bezier(.22,1.3,.36,1); }
   .syncpop.out { opacity: 0; }
-  #stage:has(.syncpop.ans) #syncBar { visibility: hidden; }
+  #stage:has(.syncpop.ans) #syncBar, #stage:has(.syncpop.rank) #syncBar { visibility: hidden; }
+  .syncpop.rank { background: #0b0a1aee; animation: none; justify-content: flex-start; padding-top: 4cqh; }
+  .rk-box { width: 72cqw; display: flex; flex-direction: column; align-items: center; gap: 1cqh; }
+  .rk-box > small { font-size: 1.6cqw; letter-spacing: .25em; color: #ff8ad8; } .rk-h { font-size: 3.4cqw; color: #fff; margin-bottom: 1cqh; }
+  .rk-list { position: relative; width: 100%; }
+  .rk-row { position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: 1.2cqw; padding: 0 1.4cqw; box-sizing: border-box; border-bottom: .25cqh solid #0b0a1a; background: #1c1630; font-size: 2cqw; color: #d6defc; transition: top 1s cubic-bezier(.5,0,.2,1), height 1s cubic-bezier(.5,0,.2,1), font-size 1s, background .4s; font-size: 1.5cqw; color: #9a90b0; background: #15101f; }
+  .rk-row.go { z-index: 1; } .rk-row.first { background: #3a2a10; box-shadow: inset 0 0 0 .3cqw #ffd84a; }
+  .rk-row.big { font-size: 4cqw; color: #fff; background: #241c3c; border-bottom-width: .6cqh; }
+  .rk-row.big .rk-n { width: 6cqw; font-size: 5cqw; } .rk-row.big .rk-v { width: 12cqw; font-size: 4.4cqw; } .rk-row.big .rk-g, .rk-row.big .rk-d { font-size: 2.2cqw; width: auto; }
+  .rk-row.r1 { background: #4a3510; box-shadow: inset 0 0 0 .4cqw #ffd84a; } .rk-row.r1 .rk-n::before { content: "👑"; font-size: .6em; margin-right: .2em; }
+  .rk-row.r2 { box-shadow: inset 0 0 0 .3cqw #d6defc; } .rk-row.r3 { box-shadow: inset 0 0 0 .3cqw #d08a4a; }
+  .rk-row .pxe { height: 1em; width: auto; vertical-align: -.1em; }
+  .rk-n { width: 2.6cqw; color: #ffd84a; font-weight: normal; } .rk-t { flex: 1; color: #fff; }
+  .rk-g { font-style: normal; font-size: 1.5cqw; color: #1c1624; background: #5ae08a; padding: 0 .5cqw; }
+  .rk-row .rk-d { font-style: normal; width: 3.4cqw; font-size: 1.5cqw; opacity: 0; transition: opacity .3s .9s; } .rk-row.go .rk-d { opacity: 1; }
+  .rk-d.up { color: #5ae08a; } .rk-d.dn { color: #ff6a7a; }
+  .rk-v { width: 6cqw; text-align: right; font-weight: normal; color: #fff; }
   /* 정답 공개: 빛기둥이 보이게 위쪽 패널로(다음 문제까지 유지) */
   .syncpop.ans { inset: 0 0 auto 0; justify-content: flex-start; padding: 2.5cqh 4cqw 6cqh; background: linear-gradient(#0b0a1af0 70%, #0b0a1a00); animation: none; }
   .sa-box { display: flex; flex-direction: column; align-items: center; gap: 1.2cqh; width: 100%; }
