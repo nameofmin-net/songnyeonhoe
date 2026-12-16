@@ -807,7 +807,7 @@ function tick(nowMs) {
   chats();
 
   frame.color.fill(0); frame.light.set(staticLight);
-  const Q = quizVis, SY = !Q && syncOn() && syncSt.scene;
+  const Q = quizVis, SY = !Q && syncSt.vis && syncSt.scene;
   if (Q) frame.light.set(quizScene.light); else if (SY) drawSyncLights(now); else { if (officeOn) frame.light.set(officeScene.light); drawGarland(now); }
   let dollY = 0;
   if (Q && quizSt.drop) {
@@ -1765,6 +1765,15 @@ function renderQuizBar() {
   el.innerHTML = `<small>Q${q.idx + 1}${q.total ? ` / ${q.total}` : ""}</small><b>${esc(q.q)}</b>${q.phase === "reveal" ? `<i class="ans ${q.a === "O" ? "o" : "x"}">정답 ${q.a === "O" ? "⭕" : "❌"}</i>` : ""}<span>⭕ ${c.O} · ❌ ${c.X}</span>`;
 }
 
+// ---------- 게임 전환 효과: 화면을 덮었다가(가운데서 장면 교체) 걷힌다 ----------
+function transit(kind, swap) {
+  const el = document.createElement("div"); el.className = "trans " + kind;
+  el.innerHTML = kind === "sync" ? `<div class="tb"></div><div class="tb b2"></div><b data-t="SYNC TEST">SYNC TEST</b>` : `<div class="tc"></div><b>READY?</b>`;
+  stage.appendChild(el);
+  if (kind === "sync") { sfx.blip(); setTimeout(() => sfx.boom(), 380); } else { sfx.drumroll(0.6); setTimeout(() => sfx.pop(), 450); }
+  setTimeout(() => swap?.(), 560);
+  setTimeout(() => el.remove(), 1400);
+}
 // ---------- 🔗 싱크로율 테스트: 어두운 스튜디오 + 보기마다 빛나는 원, 모두 같은 답을 고르면 성공 ----------
 const SYNC_COLORS = ["#ff5a7a", "#3ad0ff", "#ffd84a", "#5ae08a"];
 var syncSt = { s: null, votes: {}, scene: null, k: 0 };
@@ -1785,7 +1794,7 @@ function buildSyncScene(k) {
   return { bg: out, zones: Z };
 }
 function drawSyncLights(now) {
-  const p = painterFor(frame), s = syncSt.s, Z = syncSt.scene.zones;
+  const p = painterFor(frame), s = syncSt.s || { phase: "" }, Z = syncSt.scene.zones;
   Z.forEach((z, i) => { const best = s.phase === "reveal" && s.best === i, a = best ? 0.9 + 0.2 * Math.sin(now * 8) : 0.35 + 0.1 * Math.sin(now * 2 + i); p.light(z.x, z.y, C(SYNC_COLORS[i]), a); if (best) p.glow(z.x, z.y - 10, 60, C(SYNC_COLORS[i]), 0.25); });
 }
 function syncSpot(i) { const z = syncSt.scene.zones[i]; for (let k = 0; k < 40; k++) { const a = Math.random() * 6.28, d = Math.sqrt(Math.random()) * 0.8; const x = z.x + Math.cos(a) * z.rx * d, y = z.y + Math.sin(a) * z.ry * d; if (!blocked(x, y)) return { x, y }; } return { x: z.x, y: z.y }; }
@@ -1799,10 +1808,11 @@ function applySync(s, votes) {
   const was = syncOn(), prevIdx = syncSt.s?.idx, prevPhase = syncSt.s?.phase;
   syncSt.s = s && s.on ? s : null; syncSt.votes = votes || {};
   const bar = $("#syncBar"), lab = $("#syncLabels");
-  if (!syncSt.s) { if (was) { bar.hidden = true; lab.innerHTML = ""; for (const r of people) { r.seat = null; r.state = "idle"; } setTrack("carol"); } return; }
+  if (!syncSt.s) { if (was) transit("sync", () => { syncSt.vis = false; bar.hidden = true; lab.innerHTML = ""; for (const r of people) { r.seat = null; r.state = "idle"; } setTrack("carol"); }); return; }
   const k = Math.max(2, (s.opts || []).length || 2);
   if (!syncSt.scene || syncSt.k !== k) { syncSt.scene = buildSyncScene(k); syncSt.k = k; }
-  if (!was) { setTrack("quiz"); sfx.boom(); shakeStage(); for (const r of people) { r.seat = null; r.state = "idle"; r.timer = 1; let n = 0; while (blocked(r.x, r.y) && n++ < 60) { r.x = rnd(20, W - 20); r.y = rnd(FLOOR_TOP + 20, H - 10); } } }
+  if (!was) transit("sync", () => { syncSt.vis = true; renderSyncBar(); });
+  if (!was) { setTrack("quiz"); for (const r of people) { r.seat = null; r.state = "idle"; r.timer = 1; let n = 0; while (blocked(r.x, r.y) && n++ < 60) { r.x = rnd(20, W - 20); r.y = rnd(FLOOR_TOP + 20, H - 10); } } }
   if (s.idx !== prevIdx || (s.phase === "ask" && prevPhase !== "ask")) { for (const r of people) placeSync(r); sfx.drumroll(0.5); }
   if (s.phase === "reveal" && prevPhase !== "reveal") syncReveal(s);
   if (s.phase === "end" && prevPhase !== "end") syncFinal(s);
@@ -1816,7 +1826,7 @@ function onSvote(m) {
 }
 function renderSyncBar() {
   const s = syncSt.s, bar = $("#syncBar"), lab = $("#syncLabels"); if (!s) return;
-  bar.hidden = false;
+  bar.hidden = !syncSt.vis; if (!syncSt.vis) { lab.innerHTML = ""; return; }
   const c = (s.opts || []).map(() => 0); Object.values(syncSt.votes).forEach((v) => { if (c[v] !== undefined) c[v]++; });
   if (s.phase === "ready") { bar.innerHTML = `<small>SYNC TEST</small><b>🔗 싱크로율 테스트</b><span>다른 사람들이 고를 것 같은 답을 골라요 · 말하면 반칙! 🤫</span>`; lab.innerHTML = ""; return; }
   if (s.phase === "end") { bar.innerHTML = `<small>FINAL</small><b>우리 팀 싱크로율</b>`; lab.innerHTML = ""; return; }
@@ -1858,8 +1868,8 @@ function applyRace(r) {
   el.style.setProperty("--dust", `url(${DUST_URL})`);
   raceSt.r = r && r.on ? r : null;
   clearInterval(raceSt.tick);
-  if (!raceSt.r) { el.hidden = true; el.innerHTML = ""; if (was) setTrack("carol"); return; }
-  if (!was) { setTrack("quiz"); sfx.boom(); }
+  if (!raceSt.r) { if (was) transit("race", () => { if (raceSt.r) return; el.hidden = true; el.innerHTML = ""; setTrack("carol"); }); return; }
+  if (!was) { setTrack("quiz"); el.classList.add("pre"); transit("race", () => el.classList.remove("pre")); }
   const lanes = raceLanes();
   // 2.5D 경기장: 위는 관중석, 아래로 갈수록 넓어지는 원근 트랙(SVG 1000×560 좌표)
   const n = Math.max(1, lanes.length), TY0 = 205, TY1 = 548, Y = (t) => TY0 + (TY1 - TY0) * t, XL = (t) => 230 - 210 * t, XR = (t) => 770 + 210 * t;

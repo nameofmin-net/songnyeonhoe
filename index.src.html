@@ -238,6 +238,23 @@
   #show .pp b { font-weight: 700; background: #0029d2; }
   #show .pp canvas { filter: drop-shadow(0 0 1.2cqw #2f5bff88); }
   #show.mt .sh-congrats { position: static; display: block; font-size: 2.4cqw; font-weight: 900; letter-spacing: .3em; color: #39ff7a; text-shadow: none; margin-top: 1cqh; }
+  /* 게임 전환 효과 */
+  .trans { position: absolute; inset: 0; z-index: 9; pointer-events: none; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+  .trans b { position: relative; z-index: 2; font-weight: normal; font-size: 9cqw; color: #fff; opacity: 0; animation: trTxt 1.4s steps(1) forwards; }
+  @keyframes trTxt { 0%, 25% { opacity: 0; } 30%, 62% { opacity: 1; } 66%, 100% { opacity: 0; } }
+  /* 싱크로: 분홍·하늘 네온 줄무늬가 양쪽에서 닫혔다 열림 + 글리치 글자 */
+  .trans.sync .tb { position: absolute; top: 0; bottom: 50%; left: 0; right: 0; background: repeating-linear-gradient(0deg, #ff5a7a 0 2.2cqh, #0b0a1a 2.2cqh 3cqh, #3ad0ff 3cqh 5.2cqh, #0b0a1a 5.2cqh 6cqh); animation: trL 1.4s steps(10) forwards; }
+  .trans.sync .tb.b2 { top: 50%; bottom: 0; animation-name: trR; }
+  @keyframes trL { 0% { transform: translateX(-100%); } 38%, 60% { transform: none; } 100% { transform: translateX(100%); } }
+  @keyframes trR { 0% { transform: translateX(100%); } 38%, 60% { transform: none; } 100% { transform: translateX(-100%); } }
+  .trans.sync b { text-shadow: .5cqw 0 #ff5a7a, -.5cqw 0 #3ad0ff; letter-spacing: .1em; }
+  .trans.sync b::after { content: attr(data-t); position: absolute; left: 0; top: 0; color: #3ad0ff; clip-path: inset(40% 0 35% 0); transform: translateX(1.2cqw); animation: trGl .18s steps(2) infinite; }
+  @keyframes trGl { 50% { transform: translateX(-1.2cqw); clip-path: inset(10% 0 70% 0); } }
+  /* 달리기: 체크무늬 깃발이 대각선으로 휩쓸고 지나감 */
+  .trans.race .tc { position: absolute; left: -60%; top: -30%; width: 220%; height: 160%; background: conic-gradient(#fff 25%, #111 0 50%, #fff 0 75%, #111 0) 0 0 / 8cqh 8cqh; image-rendering: pixelated; transform: translateX(-100%) skewX(-18deg); animation: trFlag 1.4s steps(12) forwards; }
+  @keyframes trFlag { 0% { transform: translateX(-100%) skewX(-18deg); } 40%, 58% { transform: translateX(-8%) skewX(-18deg); } 100% { transform: translateX(100%) skewX(-18deg); } }
+  .trans.race b { color: #ffd84a; background: #111; padding: 1cqh 3cqw; border: .5cqw solid #ffd84a; text-shadow: .5cqw .5cqw 0 #b8332f; }
+  #raceView.pre { visibility: hidden; }
   /* 🏃 테이블 달리기: 2.5D 경기장 */
   #raceView { position: absolute; inset: 0; z-index: 4; background: #0a1840; color: #fff; overflow: hidden; }
   #raceView[hidden] { display: none; }
