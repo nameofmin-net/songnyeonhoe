@@ -133,6 +133,9 @@ const CSS = `
 .ctl .scard .srow { display: flex; gap: 6px; width: 100%; } .ctl .scard .srow button { flex: 1; padding: 10px 4px; font-size: 15px; } .ctl .scard .srow .ghost { flex: .7; font-size: 13px; }
 .ctl .wgive { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .ctl .wgive small { width: 100%; font-size: 12px; color: #ffd84a; }
 .ctl .wgive button { font: inherit; font-size: 14px; padding: 9px 12px; background: #5ae08a; color: #1c1624; border: 2px solid #b8f4cc; cursor: pointer; } .ctl .wgive button.done { background: #2a2140; color: #9a90b0; border-color: #4a3f6a; }
+.ctl .item.mi.cover { background: #0029d2; border-color: #6a8aff; margin-top: 10px; }
+.ctl .item.mi.cover .nm { color: #fff; } .ctl .item.mi.cover .nm::before { content: "표지"; font-size: 11px; padding: 2px 6px; margin-right: 8px; background: #ffd84a; color: #1c1624; vertical-align: 2px; }
+.ctl .item.mi.cover .drag { color: #c7d3ff; }
 .ctl .tag.c { background: #0029d2; color: #fff; }
 `;
 
@@ -198,7 +201,7 @@ export function mountController({ entries, dock = null }) {
           ${race ? "" : `<button class="ib go" data-a="rready" ${busy ? "disabled" : ""} aria-label="열기">▶</button>`}</div>
         ${race ? `<div class="remote"><div class="rrow">${race.phase === "run" ? `<span class="big next" style="text-align:center">🏃 달리는 중…</span>` : `<button class="big next" data-a="rstart" ${busy ? "disabled" : ""}>${race.phase === "end" ? "↺ 다시 달리기" : "🔫 출발"}</button>`}<button class="ib red" data-a="rstop" ${busy ? "disabled" : ""} aria-label="끝내기">■</button></div>${race.phase === "end" ? winGive(raceWinner(), "🏆 1등") : ""}</div>` : ""}
         ${menus.map((x) => { const [tc, ti] = tagOf(x.kind); return `
-          <div class="item mi" data-msid="${x.sid}"><span class="drag" aria-label="순서 바꾸기">⋮⋮</span><span class="ic ${tc}">${ti}</span><span class="nm">${esc(x.name)}</span>
+          <div class="item mi${x.kind === "cover" ? " cover" : ""}" data-msid="${x.sid}"><span class="drag" aria-label="순서 바꾸기">⋮⋮</span><span class="ic ${tc}">${ti}</span><span class="nm">${esc(x.name)}</span>
             <button class="ib" data-a="edit" data-sid="${x.sid}" aria-label="수정">✏️</button><button class="ib" data-a="del" data-sid="${x.sid}" aria-label="삭제">🗑</button><button class="ib go" data-a="play" data-sid="${x.sid}" ${busy ? "disabled" : ""} aria-label="재생">▶</button></div>`; }).join("")}
         <button class="big" data-a="new">＋</button>
         <div class="msg">${esc(msg)}</div>
