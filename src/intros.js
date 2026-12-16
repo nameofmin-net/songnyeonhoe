@@ -32,7 +32,7 @@ function overlay(host) {
 }
 
 // ── [오래, 곁에 있어 주어서] — 벤치에 나란히 앉은 둘, 나무만 사계절을 돈다 ──
-function together(host, sh) {
+function together(host, sh, start) {
   return new Promise((done) => {
     const el = overlay(host), cv = el.querySelector("canvas"), g = cv.getContext("2d"), tx = el.querySelector(".it");
     g.imageSmoothingEnabled = false;
@@ -47,7 +47,7 @@ function together(host, sh) {
       { sky: [[255, 150, 90], [255, 214, 150]], leaf: ["#9a3a1c", "#dc6a28", "#f6b446"], fall: "#e8862e", ground: ["#a8884a", "#8a6c38"] },    // 가을
       { sky: [[40, 44, 90], [96, 102, 160]], leaf: ["#8c9cbc", "#d4def0", "#ffffff"], fall: "#ffffff", ground: ["#e8eef8", "#c8d2e6"] },      // 겨울
     ];
-    const GY = 84, TX = 134, T0 = performance.now(), DUR = 4600, SEASON = 3000;
+    const GY = 84, TX = 134, DUR = 4600, SEASON = 3000;
     // 수관: 둥근 덩어리 여러 개를 겹쳐 한 번만 계산 → 픽셀마다 톤·교체 순서
     let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     const clumps = [[0, 34, 15], [-13, 39, 11], [13, 39, 11], [-8, 25, 10], [8, 24, 11], [0, 17, 9], [-19, 45, 8], [19, 45, 8], [-3, 46, 10], [10, 49, 7], [-11, 50, 7]];
@@ -66,7 +66,8 @@ function together(host, sh) {
     const bulbs = leaves.filter((p, i) => i % 23 === 0 && p[2] !== 0).slice(0, 26);
     const parts = []; for (let i = 0; i < 60; i++) parts.push([(i * 37) % W, (i * 53) % H, 0.6 + (i % 5) * 0.2, i]);
     const tufts = []; for (let i = 0; i < 26; i++) tufts.push([(i * 29 + 5) % W, GY + 3 + ((i * 7) % 18)]);
-    let shown = false, fin = false;
+    let shown = false, fin = false, T0 = Infinity; // start가 끝나야 시계가 돈다(그 전엔 첫 장면에 멈춤)
+    Promise.resolve(start).then(() => { T0 = performance.now(); });
     const frame = (now) => {
       const ms = Math.min(Math.max(0, now - T0), DUR + 100000), f = Math.min(ms, SEASON) / SEASON * 3.999; // 0~4: 봄→여름→가을→겨울
       const si = Math.floor(f), k = ease((f - si) * 2 - 1), a = S[si], b = S[Math.min(3, si + 1)];
@@ -117,4 +118,4 @@ export const INTROS = {
 export function closeIntro() {
   document.querySelectorAll(".intro").forEach((el) => { el.classList.remove("on"); setTimeout(() => el.remove(), 380); });
 }
-export const playIntro = (key, sh, host = document.querySelector("#show")) => (INTROS[key] ? INTROS[key].play(host, sh) : Promise.resolve());
+export const playIntro = (key, sh, start, host = document.querySelector("#show")) => (INTROS[key] ? INTROS[key].play(host, sh, start) : Promise.resolve());
