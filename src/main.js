@@ -1244,10 +1244,11 @@ function fillShow(sh) {
   const pplHTML = `<div class="ppl">${sh.people.filter((id) => ALL[id]).map((id) => `<div class="pp" data-id="${id}"><div class="bub"></div><div class="emo"></div><canvas width="${SW}" height="${SH}"></canvas><b>${esc(ALL[id].name)}${ALL[id].rank ? `<small>${ALL[id].rank}</small>` : ""}</b></div>`).join("")}</div>`;
   if (sh.kind === "longsvc") {
     // 🎖 장기근속상: ① 장기근속상(작게) + "3년 장기근속상" ② 같은 제목 + 상금 + 수상자
-    const big = `${sh.years ? esc(sh.years) + " " : ""}${esc(sh.title)}`, small = `<div class="chips"><span class="chip">${esc(sh.title)}</span></div>`;
+    // 공로상과 같은 틀: ① [N년 장기근속상 | 2026 | U PLEAT 장기근속상] 블록 ② 칩(N년 장기근속상) + 상금(크게) + 수상자
+    const bigT = `${sh.years ? sh.years + " " : ""}${sh.title}`;
     showCard.innerHTML = `
-    <div class="mm mm-0">${small}<div class="mm-dt ls-big" style="font-size:${fit(big.replace(/&[a-z]+;/g, "x"), 8, 60)}">${big}</div></div>
-    <div class="mm mm-1">${small}<div class="mm-dt" style="font-size:${fit(big, 4.6, 50)}">${big}</div>${sh.prize ? `<div class="sh-prize ls-prize">상금 : ${esc(sh.prize)}</div>` : ""}${pplHTML}</div>`;
+    <div class="mm mm-0"><div class="lk"><div class="lk-big" style="font-size:${fit(bigT, 10, 56)}">${esc(bigT)}</div><div class="lk-yr">2026</div><div class="lk-sm">U PLEAT<br>${esc(sh.title)}</div></div></div>
+    <div class="mm mm-1"><div class="chips"><span class="chip big" style="font-size:${fit(bigT, 6.4, 60)}">${esc(bigT)}</span></div>${sh.prize ? `<div class="mm-proj ls-prize" style="font-size:${fit("상금 : " + sh.prize, 3.4, 70)}">상금 : ${esc(sh.prize)}</div>` : ""}${pplHTML}</div>`;
     walkers = []; cancelAnimationFrame(walkRaf); walkRaf = 0; return;
   }
   // ① 프로젝트 공로상(작게) + 상 이름 ② 상 이름(작게) + 프로젝트 + 수상자 ③ 상 이름·프로젝트(작게) + 설명 타이틀 + 설명

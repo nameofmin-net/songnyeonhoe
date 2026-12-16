@@ -685,8 +685,8 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
             : `${chip(sh.title)}${sh.descTitle ? `<div class="aw-mid">${esc(sh.descTitle)}</div>` : ""}${sh.quote ? `<p>${esc(sh.quote)}</p>` : ""}`;
         } else if (sh.kind === "longsvc") {
           const big = `${sh.years ? esc(sh.years) + " " : ""}${esc(sh.title)}`;
-          h = sh.step === 0 ? `${chip(sh.title)}<div class="aw-big">${big}</div>`
-            : `${chip(sh.title)}<div class="aw-mid">${big}</div>${sh.prize ? `<div class="aw-prize">상금 : ${esc(sh.prize)}</div>` : ""}${names(sh.people || [])}`;
+          h = sh.step === 0 ? `${chip("장기근속상")}<div class="aw-big">${big}</div>`
+            : `${chip(big.replace(/&amp;/g, "&"))}${sh.prize ? `<div class="aw-mid">상금 : ${esc(sh.prize)}</div>` : ""}${names(sh.people || [])}`;
         } else {
           h = sh.step === 0 ? `${chip("프로젝트 공로상")}<div class="aw-big">${esc(sh.title)}</div>`
             : sh.step === 1 ? `${chip(sh.title)}${sh.sub ? `<div class="aw-mid">${esc(sh.sub)}</div>` : ""}${names(sh.people || [])}`
