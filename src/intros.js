@@ -19,14 +19,14 @@ function overlay(host) {
   const el = document.createElement("div");
   el.className = "intro";
   el.innerHTML = `<style>
-    .intro { position: fixed; inset: 0; z-index: 9999; background: #0b0814; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity .35s; }
+    .intro { position: absolute; inset: 0; background: #0b0814; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity .35s; }
     .intro.on { opacity: 1; }
-    .intro canvas { width: 100vw; height: 56.25vw; max-height: 100vh; max-width: 177.8vh; image-rendering: pixelated; }
-    .intro .it { position: absolute; left: 0; right: 0; top: 0; padding: 7vh 0 12vh; background: linear-gradient(#0b0814dd 55%, #0b081400); text-align: center; font-family: Galmuri14, "Apple SD Gothic Neo", sans-serif; color: #fff6dc; font-size: clamp(32px, 6vw, 96px); letter-spacing: .04em; text-shadow: 0 .08em 0 #3a2410, 0 0 .5em #ffb44a88; opacity: 0; transform: translateY(.3em); transition: opacity .6s, transform .6s; }
+    .intro canvas { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+    .intro .it { position: absolute; left: 0; right: 0; top: 0; padding: 7cqh 0 12cqh; background: linear-gradient(#0b0814dd 55%, #0b081400); text-align: center; font-family: Galmuri14, "Apple SD Gothic Neo", sans-serif; color: #fff6dc; font-size: 7cqw; letter-spacing: .04em; text-shadow: 0 .08em 0 #3a2410, 0 0 .5em #ffb44a88; opacity: 0; transform: translateY(.3em); transition: opacity .6s, transform .6s; }
     .intro .it.on { opacity: 1; transform: none; }
     .intro .it small { display: block; font-size: .38em; color: #ffd84a; margin-top: .5em; letter-spacing: .2em; }
   </style><canvas width="${W}" height="${H}"></canvas><div class="it"></div>`;
-  host.appendChild(el);
+  host.insertBefore(el, host.querySelector(".curtain"));
   requestAnimationFrame(() => el.classList.add("on"));
   return el;
 }
@@ -49,7 +49,7 @@ function together(host, sh) {
     ];
     const blobs = []; for (let i = 0; i < 140; i++) { const a = i * 2.39996, r = Math.sqrt(i / 140) * 22; blobs.push([Math.cos(a) * r * 1.35, Math.sin(a) * r * 0.75, 5 + (i % 3) * 2, (i * 7) % 3]); }
     const parts = []; for (let i = 0; i < 60; i++) parts.push([(i * 37) % W, (i * 53) % H, 0.6 + (i % 5) * 0.2, i]);
-    const TX = 142, TY = 38, T0 = performance.now(), DUR = 4600, SEASON = 3000;
+    const TX = 134, TY = 40, T0 = performance.now(), DUR = 4600, SEASON = 3000;
     let shown = false, fin = false;
     const frame = (now) => {
       const ms = Math.min(Math.max(0, now - T0), DUR + 100000), f = Math.min(ms, SEASON) / SEASON * 3.999; // 0~4: 봄→여름→가을→겨울
@@ -106,4 +106,4 @@ export const INTROS = {
 export function closeIntro() {
   document.querySelectorAll(".intro").forEach((el) => { el.classList.remove("on"); setTimeout(() => el.remove(), 380); });
 }
-export const playIntro = (key, sh, host = document.body) => (INTROS[key] ? INTROS[key].play(host, sh) : Promise.resolve());
+export const playIntro = (key, sh, host = document.querySelector("#show")) => (INTROS[key] ? INTROS[key].play(host, sh) : Promise.resolve());
