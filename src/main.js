@@ -61,7 +61,7 @@ function resize() {
     return;
   }
   const awarding = document.body.classList.contains("awarding") || document.body.classList.contains("scoring");
-  const wide = innerWidth >= 1000, side = wide ? (awarding && !ADMINPC ? 0 : LEFTW + 12) + 300 + 12 : 0;
+  const wide = innerWidth >= 1000, noR = !ADMINPC && document.body.classList.contains("awarding") && !document.body.classList.contains("scoring"), side = wide ? (awarding && !ADMINPC ? 0 : LEFTW + 12) + (noR ? 0 : 300 + 12) : 0;
   document.body.classList.toggle("narrow", !wide);
   const avail = Math.min((innerWidth - 24 - side) / W, ((wide ? innerHeight : innerHeight * 0.62) - 20) / H);
   S = Math.max(1, avail);
