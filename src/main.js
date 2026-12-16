@@ -1250,7 +1250,7 @@ function fillShow(sh) {
     showCard.innerHTML = `
     <div class="mm mm-0"><div class="chips"><span class="chip">${CH}</span></div><div class="lk"><div class="lk-big" style="font-size:${fit(bigT, 9, 56)}">${esc(bigT)}</div></div></div>
     <div class="mm mm-1"><div class="chips"><span class="chip">${CH}</span></div><div class="mm-proj" style="font-size:${fit(bigT, 5, 60)}">${esc(bigT)}</div>${sh.prize ? `<div class="sh-prize ls-prize">상금 : ${esc(sh.prize)}</div>` : ""}${pplHTML}</div>
-    <div class="mm mm-2"><div class="chips"><span class="chip">${esc(bigT)}</span></div>${sh.descTitle ? `<div class="mm-dt" style="font-size:${fitL(sh.descTitle, 5.6, 84)}">${esc(sh.descTitle)}</div>` : ""}${sh.desc ? `<p class="mm-desc">${esc(sh.desc)}</p>` : ""}</div>`;
+    <div class="mm mm-2"><div class="chips"><span class="chip">${esc(bigT)}</span></div>${sh.descTitle ? `<div class="mm-dt dt-fix">${esc(sh.descTitle)}</div>` : ""}${sh.desc ? `<p class="mm-desc">${esc(sh.desc)}</p>` : ""}</div>`;
     walkers = []; cancelAnimationFrame(walkRaf); walkRaf = 0; return;
   }
   // ① 프로젝트 공로상(작게) + 상 이름 ② 상 이름(작게) + 프로젝트 + 수상자 ③ 상 이름·프로젝트(작게) + 설명 타이틀 + 설명
@@ -1259,8 +1259,7 @@ function fillShow(sh) {
     <div class="mm mm-1"><div class="chips"><span class="chip">${esc(sh.title)}</span></div>${sh.sub ? `<div class="mm-proj" style="font-size:${fit(sh.sub, 6, 80)}">${esc(sh.sub)}</div>` : ""}
       <div class="ppl">${sh.people.filter((id) => ALL[id]).map((id) => `<div class="pp" data-id="${id}"><div class="bub"></div><div class="emo"></div><canvas width="${SW}" height="${SH}"></canvas><b>${esc(ALL[id].name)}${ALL[id].rank ? `<small>${ALL[id].rank}</small>` : ""}</b></div>`).join("")}</div></div>
     <div class="mm mm-2"><div class="chips"><span class="chip">프로젝트 공로상</span>${sh.sub ? `<span class="chip line">${esc(sh.sub)}</span>` : ""}</div>
-      ${sh.descTitle ? `<div class="mm-dt" style="font-size:${fitL(sh.descTitle, 5.6, 84)}">${esc(sh.descTitle)}</div>` : sh.desc ? "" : `<div class="mm-dt" style="font-size:${fit(sh.sub || sh.title, 5.6, 84)}">${esc(sh.sub || sh.title)}</div>`}${sh.desc ? `<p class="mm-desc">${esc(sh.desc)}</p>` : ""}
-      <div class="sh-congrats">CONGRATULATIONS!</div></div>`;
+      ${sh.descTitle ? `<div class="mm-dt dt-fix">${esc(sh.descTitle)}</div>` : sh.desc ? "" : `<div class="mm-dt" style="font-size:${fit(sh.sub || sh.title, 5.6, 84)}">${esc(sh.sub || sh.title)}</div>`}${sh.desc ? `<p class="mm-desc">${esc(sh.desc)}</p>` : ""}</div>`;
   walkers = []; cancelAnimationFrame(walkRaf); walkRaf = 0;
 }
 // ---------- 시상 배경: 검정 위에 픽셀 조각·픽셀 아이콘이 반짝인다 ----------
@@ -1421,7 +1420,7 @@ function uplHTML(sh) {
   return `<div class="up-p up-i"><div class="chips"><span class="chip">올해의 유플리더스</span></div><div class="lk"><div class="lk-big" style="font-size:${fit(sh.title, 9, 56)}">${esc(sh.title)}</div></div>${sh.desc ? `<p class="mm-desc up-why">${esc(sh.desc)}</p>` : ""}${sh.prizeOn && sh.prize ? `<div class="sh-prize">상금 : ${esc(sh.prize)}</div>` : ""}</div>
     <div class="up-p up-0"><div class="up-top">올해의 유플리더스</div><div class="up-big" style="font-size:${fit(sh.title, 7, 60)}">${esc(sh.title)}</div><div class="up-hu">후보</div><div class="ppl up-c">${cands.map((id) => `<div class="pp" data-id="${id}"><div class="bub"></div><div class="emo"></div><canvas width="${SW}" height="${SH}"></canvas><b>${esc(ALL[id].name)}${ALL[id].rank ? `<small>${ALL[id].rank}</small>` : ""}</b></div>`).join("")}</div></div>
     <div class="up-p up-1"><div class="chips"><span class="chip">${esc(sh.title)}</span></div>
-      ${sh.descTitle ? `<div class="mm-dt" style="font-size:${fitL(sh.descTitle, 5.6, 84)}">${esc(sh.descTitle)}</div>` : ""}${sh.quote ? `<p class="mm-desc">${esc(sh.quote)}</p>` : ""}</div>`;
+      ${sh.descTitle ? `<div class="mm-dt dt-fix">${esc(sh.descTitle)}</div>` : ""}${sh.quote ? `<p class="mm-desc">${esc(sh.quote)}</p>` : ""}</div>`;
 }
 // 후보들이 걸어 나와 줄지어 서면 → 스포트라이트가 사람들 사이를 오가다 수상자에서 멈춤 → 나머지 퇴장, 수상자 확대
 let spotRaf = 0;
