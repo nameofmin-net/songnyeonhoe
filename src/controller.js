@@ -13,7 +13,7 @@ const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 const STEPS_MERIT = [["상 이름", "프로젝트 공로상 + 상 이름"], ["수상자", "프로젝트 이름 + 수상자 등장"], ["상 설명", "설명 타이틀 + 설명 · 축하"]];
 const STEPS_UPL = [["상 소개", "설명 · 상금"], ["후보", "후보 등장"], ["인용구", "인용구 · 마무리 문구"]];
 const STEPS_COVER = [["표지", "시상 앞 타이틀 화면"]];
-const STEPS_LONG = [["상 이름", "N년 장기근속상"], ["수상자", "상금 · 수상자 · 축하"]];
+const STEPS_LONG = [["상 이름", "N년 장기근속상"], ["수상자", "상금 · 수상자 · 축하"], ["설명", "설명 타이틀 · 설명"]];
 const STEPS_GIFT = [["선물", "번호를 눌러 열기"]];
 export const stepsOf = (kind) => (kind === "upleaders" ? STEPS_UPL : kind === "cover" ? STEPS_COVER : kind === "gift" ? STEPS_GIFT : kind === "longsvc" ? STEPS_LONG : STEPS_MERIT);
 const COVERS = ["프로젝트 공로상", "장기근속상", "올해의 유플리더스", "휴식타임"];
@@ -358,6 +358,8 @@ export function mountController({ entries, dock = null }) {
         <label class="f">상 이름<input type="text" data-f="title" maxlength="40" value="${esc(draft.title || "장기근속상")}" placeholder="장기근속상"></label>
         <label class="f">근속 연수<input type="text" data-f="years" maxlength="12" value="${esc(draft.years || "")}" placeholder="예) 3년"></label>
         <label class="f">금액<input type="text" data-f="prize" maxlength="24" inputmode="numeric" value="${esc(draft.prize || "")}" placeholder="예) 1,000,000원"></label>
+        <label class="f">③ 설명 타이틀<textarea data-f="descTitle" maxlength="80" rows="2" placeholder='예) "세상을 보는 데는 두 가지 방법이 있습니다…"'>${esc(draft.descTitle || "")}</textarea></label>
+        <label class="f">③ 설명<textarea data-f="desc" maxlength="200" placeholder="예) 함께해 온 시간에 감사의 마음을 담아…">${esc(draft.desc || "")}</textarea></label>
         <label class="f">메뉴명<input type="text" data-f="name" maxlength="30" value="${esc(draft.name)}" placeholder="비우면 '상 이름 근속 연수'"></label>
         ${peopleBox(`<span>수상자 <span class="pcnt">${draft.people.length}</span>명</span>`)}`;
   }

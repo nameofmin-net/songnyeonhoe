@@ -454,7 +454,7 @@ export class Room extends DurableObject {
           extra.gifts.sort((a, b) => a.n - b.n);
           if (!extra.gifts.length) return json(req, { error: "no gifts" }, 400);
           extra.opened = (oldM?.opened || []).filter((n) => seen.has(n));
-        } else if (kind === "longsvc") { extra.years = txt(body.years, 12); extra.prizeOn = !!txt(body.prize, 24); }
+        } else if (kind === "longsvc") { extra.years = txt(body.years, 12); extra.prizeOn = !!txt(body.prize, 24); extra.descTitle = String(body.descTitle ?? "").replace(/[ \t]+/g, " ").replace(/\n{2,}/g, "\n").trim().slice(0, 80); extra.desc = String(body.desc ?? "").slice(0, 200).trim(); }
         else if (kind === "cover") { /* 표지: 제목·작은 문구만 */ } else { extra.descTitle = String(body.descTitle ?? "").replace(/[ \t]+/g, " ").replace(/\n{2,}/g, "\n").trim().slice(0, 80); extra.desc = String(body.desc ?? "").slice(0, 200).trim(); }
         const sid = Number(body.sid);
         if (sid > 0) this.ctx.storage.sql.exec("UPDATE menus SET name = ?, title = ?, sub = ?, people = ?, extra = ? WHERE sid = ?", name, title, sub, JSON.stringify(people), JSON.stringify(extra), sid);
@@ -494,7 +494,7 @@ export class Room extends DurableObject {
           const m = this.menus().find((x) => x.sid === Number(body.sid));
           if (!m) return json(req, { error: "no menu" }, 404);
           if (!this.show) await this.stopOthers("show");
-          const maxStep = m.kind === "upleaders" ? 2 : m.kind === "longsvc" ? 1 : m.kind === "cover" || m.kind === "gift" ? 0 : 2;
+          const maxStep = m.kind === "upleaders" ? 2 : m.kind === "longsvc" ? 2 : m.kind === "cover" || m.kind === "gift" ? 0 : 2;
           this.show = { ...m, step: Math.min(maxStep, Math.max(0, step)), at: Date.now() };
         }
         await this.ctx.storage.put("show", this.show);
