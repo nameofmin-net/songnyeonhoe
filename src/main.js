@@ -1673,7 +1673,6 @@ function middleSpot() { return { x: W / 2 + (Math.random() - 0.5) * 70, y: WALL 
 function placeQuiz(r) {
   if (r.d.npc) { r.seat = { x: r.d.id === -1 ? CX - 60 : CX + 60, y: WALL + 22, stand: true, face: 0 }; return; }
   const v = quizSt.votes[r.d.id];
-  if (quizSt.q?.phase === "ask" && !(quizSt.q?.out || []).includes(r.d.id)) { r.seat = null; if (r.state === "sit") r.state = "idle"; return; } // 고르는 동안엔 어디 골랐는지 안 보이게 자유롭게
   if (!v) { r.seat = null; if (r.state === "sit") r.state = "idle"; r.timer = Math.random() * 1.5; return; } // 안 고른 사람은 운동장을 자유롭게 돌아다님
   const s = v === "O" ? spotIn(O_ZONE) : spotIn(X_ZONE);
   if ((quizSt.q?.out || []).includes(r.d.id) && quizSt.q?.phase !== "reveal") { r.zapped = true; r.seat = null; return; }
@@ -1694,7 +1693,7 @@ function applyQuiz(q, votes) {
       setTimeout(() => { if (!quizOn()) return; for (const r of people) { r.dir = 0; r.state = "idle"; r.timer = 3; r.play(FX.confused, true, 2.2); if (Math.random() < 0.45) r.say(choose(["뭐야?!", "저게 뭐야…", "어디야 여기?", "헉 인형이…", "???"]), 2); } }, 1500);
       setTimeout(() => { if (!quizOn()) return; for (const r of people) placeQuiz(r); }, 3900); setTimeout(() => { if (quizOn()) $("#quizBar").hidden = false; }, 900); }
     else {
-      setTrack("carol"); $("#quizBar").hidden = true; quizSt.laser = null;
+      setTrack("carol"); $("#quizBar").hidden = true; quizSt.laser = null; stage.querySelectorAll(".syncpop.rank, .syncpop.ans").forEach((e) => e.remove());
       for (const r of people) r.zapped = false;
       for (const r of people) { r.seat = null; r.state = "idle"; r.timer = Math.random() * 2; let k = 0; while (blocked(r.x, r.y) && k++ < 80) { r.y += 2; if (r.y > H - 10) { r.y = FLOOR_TOP + 20; r.x = 40 + Math.random() * (W - 80); } } }
       if (ceremony?.on) seatEveryone();
@@ -1710,12 +1709,15 @@ function applyQuiz(q, votes) {
     for (const r of people) { if (r.zapped && !(Qn.out || []).includes(r.d.id)) { r.zapped = false; r.x = W / 2 + (Math.random() - 0.5) * 60; r.y = H - 20; } placeQuiz(r); r.fx = r.fx.filter((f) => !f.loop); }
     sfx.drumroll(0.6);
   }
+  if (Qn.phase !== "award") stage.querySelectorAll(".syncpop.ans").forEach((e) => e.remove());
+  if (Qn.phase === "award" && prevPhase !== "award") quizAward(Qn);
+  if (Qn.phase === "end" && prevPhase !== "end") showRanking("OX 퀴즈 결과", Qn.startScores || {}, { ...(Qn.endScores || scoreSt) });
   if (Qn.phase !== "reveal") quizSt.hl = false;
   if (Qn.phase === "reveal" && prevPhase !== "reveal") {
     // 공개: 드럼롤 → 고른 쪽으로 우르르(약 2.4초) → 정답 쪽만 밝게+빛기둥, 인형 돌아봄 → 기존 레이저 연출
     quizSt.hl = false; sfx.drumroll(1.2);
-    setTimeout(() => { if (quizOn()) for (const r of people) placeQuiz(r); }, 400);
-    setTimeout(() => { if (!quizOn() || quizSt.q.phase !== "reveal") return; quizSt.hl = true; quizSt.hlAt = performance.now(); quizSt.dollFront = true; sfx.boom(); renderQuizBar(); }, 3000);
+    setTimeout(() => { if (quizOn()) for (const r of people) placeQuiz(r); }, 200); // 이미 자리에 있으니 빠진 사람만 정리
+    setTimeout(() => { if (!quizOn() || quizSt.q.phase !== "reveal") return; quizSt.hl = true; quizSt.hlAt = performance.now(); quizSt.dollFront = true; sfx.boom(); renderQuizBar(); }, 1400);
     setTimeout(() => {
       const losers = [];
       for (const r of people) {
@@ -1746,7 +1748,7 @@ function applyQuiz(q, votes) {
         r.seat = { x: ex.x, y: ex.y, stand: true, fast: true, flee: true }; r.timer = 0; r.state = "walk"; r.fx = r.fx.filter((f) => !f.loop);
         r.speed = Math.max(r.speed, 26); r.say(choose(["도망쳐!!", "살려줘요", "으아아악", "엄마!!"]), 1.6);
       }), D + 500);
-    }, 3900);
+    }, 2300);
   }
   renderQuizBar();
 }
@@ -1807,7 +1809,7 @@ function renderQuizBar() {
   const c = { O: 0, X: 0 }; Object.values(quizSt.votes).forEach((v) => c[v]++);
   if (q.phase === "end") { el.innerHTML = `<b>🏁 OX 퀴즈 끝!</b><span>모두 수고했어요</span>`; return; }
   if (q.phase === "ready") { el.innerHTML = `<small>OX QUIZ</small><b>곧 시작합니다!</b><span>휴대폰을 준비해 주세요 📱</span>`; return; }
-  el.innerHTML = `<small>Q${q.idx + 1}${q.total ? ` / ${q.total}` : ""}</small><b>${esc(q.q)}</b>${q.phase === "reveal" && quizSt.hl ? `<i class="ans ${q.a === "O" ? "o" : "x"}">정답 ${q.a === "O" ? "⭕" : "❌"}</i>` : ""}<span>${q.phase === "reveal" && quizSt.hl ? `⭕ ${c.O} · ❌ ${c.X}` : `${c.O + c.X}명 답함`}</span>`;
+  el.innerHTML = `<small>Q${q.idx + 1}${q.total ? ` / ${q.total}` : ""}</small><b>${esc(q.q)}</b>${q.phase === "reveal" && quizSt.hl ? `<i class="ans ${q.a === "O" ? "o" : "x"}">정답 ${q.a === "O" ? "⭕" : "❌"}</i>` : ""}<span>⭕ ${c.O} · ❌ ${c.X}</span>`;
 }
 
 // ---------- 🔤 초성 퀴즈: 큰 초성 타일 + 맞힌 순서(테이블·이름) ----------
@@ -1981,9 +1983,18 @@ function zoneSpotlight(d, now, z, hexc, hlAt) {
     }
   }
 }
-function syncFinal(s) {
-  // 마무리: 현재 테이블 등수. 게임 전 등수에서 지금 등수로 줄이 움직이고 점수가 올라간다
-  const before = s.startScores || {}, after = { ...(s.endScores || scoreSt) };
+function syncFinal(s) { showRanking("싱크로율 테스트 결과", s.startScores || {}, { ...(s.endScores || scoreSt) }); }
+// OX 마무리 ①: 끝까지 살아남은 사람의 테이블 +100
+function quizAward(q) {
+  const gain = q.gain || {}, alive = q.alive || {}, keys = Object.keys(gain).sort((a, b) => a.localeCompare(b, "ko", { numeric: true }));
+  const rows = keys.map((t) => `<div class="sa-row win"><b>${esc(tableLabel(t))} <i>+100</i></b><span>${(alive[t] || []).filter((id) => ALL[id]).map((id) => esc(ALL[id].name)).sort((a, b) => a.localeCompare(b, "ko")).join(" · ")}</span></div>`).join("");
+  sfx.drumroll(1); setTimeout(() => { sfx.fanfare(); }, 1000);
+  for (const r of people) if (!r.d.npc && !(q.out || []).includes(r.d.id)) r.hop = 0.8;
+  stage.querySelectorAll(".syncpop.ans").forEach((e) => e.remove());
+  syncPop(`<div class="sa-box" style="--c:#ffd84a"><small>끝까지 살아남은 테이블 · ${keys.length}팀</small><div class="sa-ans">생존 +100</div><div class="sa-rows">${rows || `<div class="sa-row"><span>살아남은 테이블이 없어요</span></div>`}</div></div>`, 600000, "ans");
+}
+// 게임 마무리 공통: 현재 테이블 등수. 게임 전 등수에서 지금 등수로 줄이 움직이고 점수가 올라간다
+function showRanking(title, before, after) {
   const ts = [...new Set([...Object.values(allTables()), ...Object.keys(after), ...Object.keys(before)])].filter(Boolean);
   const order = (sc) => [...ts].sort((a, b) => (sc[b] || 0) - (sc[a] || 0) || a.localeCompare(b, "ko", { numeric: true }));
   const o0 = order(before), o1 = order(after), BIG = 11, SM = 3.4, GAP = 1.6; // 1~3등은 크게, 4등부터 작게(cqh)
@@ -1995,7 +2006,7 @@ function syncFinal(s) {
   sfx.drumroll(1.2);
   setTimeout(() => {
     stage.querySelectorAll(".syncpop.rank").forEach((e) => e.remove());
-    const box = syncPop(`<div class="rk-box"><small>싱크로율 테스트 결과</small><div class="rk-h">현재 테이블 등수</div><div class="rk-list" style="height:${Y(ts.length - 1) + SM}cqh">${rows}</div></div>`, 600000, "rank");
+    const box = syncPop(`<div class="rk-box"><small>${esc(title)}</small><div class="rk-h">현재 테이블 등수</div><div class="rk-list" style="height:${Y(ts.length - 1) + SM}cqh">${rows}</div></div>`, 600000, "rank");
     setTimeout(() => {
       let moved = false;
       box.querySelectorAll(".rk-row").forEach((el) => {
@@ -2255,4 +2266,6 @@ if (params.has("quizdemo")) setTimeout(() => {
   applyQuiz({ ...q, idx: -1, phase: "ready" }, {});
   setTimeout(() => applyQuiz(q, votes), 5000);
   setTimeout(() => { const out = ids.filter((id) => votes[id] !== "O"); applyQuiz({ ...q, phase: "reveal", a: "O", out }, votes); }, 9000);
+  setTimeout(() => { const out = ids.filter((id) => votes[id] !== "O"), alive = {}, gain = {}; for (const id of ids) { if (out.includes(id)) continue; const t = allTables()[ALL[id]?.name]; if (t) { gain[t] = 100; (alive[t] ||= []).push(id); } } applyQuiz({ ...q, phase: "award", a: "O", out, gain, alive }, votes); }, 15000);
+  setTimeout(() => { const st = { ...scoreSt }, en = { ...st }; [...new Set(Object.values(allTables()))].slice(-3).forEach((t) => (en[t] = (en[t] || 0) + 400)); applyQuiz({ ...q, phase: "end", startScores: st, endScores: en }, votes); }, 21000);
 }, 2500);

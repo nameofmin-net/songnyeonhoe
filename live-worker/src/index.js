@@ -84,6 +84,9 @@ export class Room extends DurableObject {
   // 🔤 초성 퀴즈: 정답은 공개 전까지 폰에 안 보낸다
   choPublic() { if (!this.cho) return null; const { answer, ...c } = this.cho; return c.phase === "reveal" || c.phase === "end" ? { ...c, answer } : c; }
   // 게임·시상은 하나만: 새로 켜는 것 말고는 모두 끈다(전환)
+  // id → 테이블(명단은 ROSTER, 직접 입력 손님은 입장 기록의 이름)
+  tableOfId(id, guests) { const nm = id < ROSTER_N ? ROSTER[id]?.name : guests?.get(id); return (nm && this.tables[nm]) || ""; }
+  guestNames() { return new Map(this.list().filter((x) => x.id >= ROSTER_N).map((x) => [x.id, x.style?.nm || ""])); }
   async stopOthers(keep) {
     if (keep !== "quiz" && this.quiz) { this.quiz = null; this.votes = new Map(); await this.ctx.storage.put("quiz", null); await this.ctx.storage.put("quizVotes", {}); this.broadcast({ type: "quiz", quiz: null, votes: {} }); }
     if (keep !== "sync" && this.sync) { this.sync = null; this.syncVotes = new Map(); await this.ctx.storage.put("sync", null); await this.ctx.storage.put("syncVotes", {}); this.broadcast({ type: "sync", sync: null, votes: {} }); }
@@ -345,12 +348,22 @@ export class Room extends DurableObject {
       }
       if (path === "/api/quiz/ctl") {
         const act = String(body.action || ""), n = this.quizQs.length;
-        const ask = (idx, out) => { this.votes = new Map(); this.quiz = { on: true, idx, total: n, phase: "ask", q: this.quizQs[idx].q, out, at: Date.now() }; };
-        if (act === "start") { if (!n) return json(req, { error: "no questions" }, 400); await this.stopOthers("quiz"); this.votes = new Map(); this.quiz = { on: true, idx: -1, total: n, phase: "ready", q: "", out: [], at: Date.now() }; }
+        const ask = (idx, out) => { this.votes = new Map(); this.quiz = { on: true, idx, total: n, phase: "ask", q: this.quizQs[idx].q, out, startScores: this.quiz?.startScores || { ...this.scores }, at: Date.now() }; };
+        if (act === "start") { if (!n) return json(req, { error: "no questions" }, 400); await this.stopOthers("quiz"); this.votes = new Map(); this.quiz = { on: true, idx: -1, total: n, phase: "ready", q: "", out: [], startScores: { ...this.scores }, at: Date.now() }; }
         else if (act === "reveal" && this.quiz) { const qq = this.quizQs[this.quiz.idx]; const c = { O: 0, X: 0 }; for (const v of this.votes.values()) c[v]++; const ans = qq ? qq.a : "O", out = new Set(this.quiz.out || []); for (const [k, v] of this.votes) if (v !== ans) out.add(k);
           for (const a of this.list()) if (!this.votes.has(a.id)) out.add(a.id); /* 입력 안 한 사람도 탈락 */ this.quiz = { ...this.quiz, phase: "reveal", a: ans, counts: c, out: [...out] }; }
         else if (act === "next" && this.quiz && this.quiz.phase === "ready") ask(0, []);
-        else if (act === "next" && this.quiz) { if (this.quiz.idx + 1 >= n) this.quiz = { ...this.quiz, phase: "end" }; else ask(this.quiz.idx + 1, this.quiz.out || []); }
+        else if (act === "next" && this.quiz) {
+          if (this.quiz.phase === "award") this.quiz = { ...this.quiz, phase: "end" }; // ② 등수
+          else if (this.quiz.idx + 1 >= n) {
+            // ① 마무리 점수: 끝까지 살아남은 사람이 있는 테이블마다 +100
+            const out = new Set(this.quiz.out || []), g = this.guestNames(), gain = {}, alive = {};
+            for (const a of this.list()) { if (out.has(a.id)) continue; const t = this.tableOfId(a.id, g); if (!t) continue; gain[t] = 100; (alive[t] ||= []).push(a.id); }
+            for (const t in gain) this.scores[t] = (this.scores[t] || 0) + 100;
+            if (Object.keys(gain).length) { await this.ctx.storage.put("scores", this.scores); this.broadcast({ type: "scores", scores: this.scores }); }
+            this.quiz = { ...this.quiz, phase: "award", gain, alive };
+          } else ask(this.quiz.idx + 1, this.quiz.out || []);
+        }
         else if (act === "goto" && this.quiz) { const i = Number(body.idx); if (i >= 0 && i < n) ask(i, this.quiz.out || []); }
         else if (act === "stop") { this.quiz = null; this.votes = new Map(); }
         await this.ctx.storage.put("quiz", this.quiz); await this.ctx.storage.put("quizVotes", Object.fromEntries(this.votes));

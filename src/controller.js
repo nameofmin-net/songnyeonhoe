@@ -184,12 +184,12 @@ export function mountController({ entries, dock = null }) {
     if (view === "cho") return renderChoEdit();
     const m = show && menus.find((x) => x.sid === show.sid);
     const tagOf = (k) => (k === "upleaders" ? ["u", "🏆"] : k === "cover" ? ["c", "📜"] : k === "gift" ? ["c", "🎁"] : k === "longsvc" ? ["c", "🎖"] : ["", "🏅"]);
-    const qst = quiz ? (quiz.phase === "end" ? "끝" : quiz.phase === "ready" ? "대기" : `Q${quiz.idx + 1}`) : `${quizQs.length}문제`;
+    const qst = quiz ? (quiz.phase === "end" ? "끝" : quiz.phase === "award" ? "점수" : quiz.phase === "ready" ? "대기" : `Q${quiz.idx + 1}`) : `${quizQs.length}문제`;
     const G = {
       quiz: () => `<div class="bi" data-tok="g:quiz">
         <div class="item base ${quiz ? "live" : ""}"><span class="drag" aria-label="순서 바꾸기">⋮⋮</span><span class="ic">⭕</span><span class="nm">OX 퀴즈 <small>${qst}</small></span>
           ${quiz ? "" : `<button class="ib" data-a="qedit" aria-label="문제 설정">✏️</button><button class="ib go" data-a="qstart" ${busy || !quizQs.length ? "disabled" : ""} aria-label="시작">▶</button>`}</div>
-        ${quiz ? `<div class="remote">${quizRemoteHTML()}${quiz.phase === "end" ? winGive(quizWinners(), "🏆 끝까지 살아남은 테이블") : ""}</div>` : ""}
+        ${quiz ? `<div class="remote">${quizRemoteHTML()}</div>` : ""}
         </div>`,
       sync: () => `<div class="bi" data-tok="g:sync">
         <div class="item base ${sync ? "live" : ""}"><span class="drag" aria-label="순서 바꾸기">⋮⋮</span><span class="ic">🔗</span><span class="nm">싱크로율 <small>${sync ? (sync.phase === "end" ? "끝" : sync.phase === "ready" ? "대기" : `Q${sync.idx + 1}`) : `${syncQs.length}문제`}</small></span>
@@ -267,8 +267,10 @@ export function mountController({ entries, dock = null }) {
     const q = quizQs[quiz.idx];
     const stop = `<button class="ib red" data-a="qstop" ${busy ? "disabled" : ""} aria-label="퀴즈 끝내기">■</button>`;
     if (quiz.phase === "ready") return `<div class="rrow"><button class="big next" data-a="qnext" ${busy ? "disabled" : ""}>Q1 ▶</button>${stop}</div>`;
+    if (quiz.phase === "award") return `<h3>🏆 생존 테이블 +100 반영</h3><div class="cnt">${Object.keys(quiz.gain || {}).map((t) => esc(tableLabel(t))).join(" · ") || "살아남은 테이블 없음"}</div><div class="rrow"><button class="big next" data-a="qnext" ${busy ? "disabled" : ""}>등수 보기 ▶</button>${stop}</div>`;
+    if (quiz.phase === "end") return `<h3>🏁 등수 화면</h3><div class="rrow">${stop}</div>`;
     return `<h3>Q${quiz.idx + 1}/${quizQs.length} · 정답 ${q ? q.a : "?"}</h3><div class="qq">${esc(quiz.q)}</div><div class="cnt">⭕ ${c.O} · ❌ ${c.X}</div>
-      <div class="rrow">${quiz.phase === "ask" ? `<button class="big next" data-a="qreveal" ${busy ? "disabled" : ""}>👁 정답</button>` : quiz.phase === "reveal" ? `<button class="big next" data-a="qnext" ${busy ? "disabled" : ""}>${quiz.idx + 1 < quizQs.length ? `Q${quiz.idx + 2} ▶` : "🏁"}</button>` : ""}${stop}</div>`;
+      <div class="rrow">${quiz.phase === "ask" ? `<button class="big next" data-a="qreveal" ${busy ? "disabled" : ""}>👁 정답</button>` : quiz.phase === "reveal" ? `<button class="big next" data-a="qnext" ${busy ? "disabled" : ""}>${quiz.idx + 1 < quizQs.length ? `Q${quiz.idx + 2} ▶` : "🏆 생존 점수"}</button>` : ""}${stop}</div>`;
   }
   function syncRemoteHTML() {
     const stop = `<button class="ib red" data-a="sstop" ${busy ? "disabled" : ""} aria-label="끝내기">■</button>`;

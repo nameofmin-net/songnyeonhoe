@@ -339,7 +339,7 @@
   #syncLabels .sl.best b { box-shadow: 0 0 0 .3cqw #fff, 0 0 3cqw var(--c); animation: callPop .5s cubic-bezier(.22,1,.36,1); }
   .syncpop { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2cqh; background: #0b0a1aaa; color: #fff; pointer-events: none; transition: opacity .4s; animation: zoomIn .5s cubic-bezier(.22,1.3,.36,1); }
   .syncpop.out { opacity: 0; }
-  #stage:has(.syncpop.ans) #syncBar, #stage:has(.syncpop.rank) #syncBar { visibility: hidden; }
+  #stage:has(.syncpop.ans) #quizBar, #stage:has(.syncpop.ans) #syncBar, #stage:has(.syncpop.rank) #syncBar, #stage:has(.syncpop.rank) #quizBar { visibility: hidden; }
   .syncpop.rank { background: #0b0a1aee; animation: none; justify-content: flex-start; padding-top: 4cqh; }
   .rk-box { width: 72cqw; display: flex; flex-direction: column; align-items: center; gap: 1cqh; }
   .rk-box > small { font-size: 1.6cqw; letter-spacing: .25em; color: #ff8ad8; } .rk-h { font-size: 3.4cqw; color: #fff; margin-bottom: 1cqh; }

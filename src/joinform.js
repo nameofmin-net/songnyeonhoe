@@ -446,6 +446,16 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
   if (!cssOn) { const s = document.createElement("style"); s.textContent = CSS; document.head.append(s); cssOn = true; }
   let view = null, me = null, timer = null, chatItems = [], renderChat = null;
   let mobScores = {}, quizState = null, myPick = {}, renderQuiz = null, awardState = null, renderAward = null, syncState = null, syncPick = {}, renderSync = null, raceState = null, renderRace = null, choState = null, renderCho = null;
+  // 게임 마무리 공통(폰): 현재 테이블 등수(1~3등 크게, 우리 테이블 강조, 게임 전보다 오르내린 칸)
+  const mobRank = (label, before) => {
+    const myT = me !== null ? tableOf(me) : "", after = mobScores;
+    const ts = [...new Set([...Object.values(tables), ...Object.keys(after)])].filter(Boolean);
+    const ord = (sc) => [...ts].sort((a, b) => (sc[b] || 0) - (sc[a] || 0) || a.localeCompare(b, "ko", { numeric: true }));
+    const o0 = ord(before), o1 = ord(after), myR = o1.indexOf(myT);
+    const row = (t, i) => { const d = o0.indexOf(t) - i, g = (after[t] || 0) - (before[t] || 0);
+      return `<li class="${i < 3 ? "top r" + (i + 1) : ""}${t === myT ? " me" : ""}"><b>${i + 1}</b><span>${esc(tableLabel(t))}${t === myT ? " <small>우리</small>" : ""}</span>${g ? `<i>+${g}</i>` : ""}<em class="${d > 0 ? "up" : d < 0 ? "dn" : ""}">${d > 0 ? "▲" + d : d < 0 ? "▼" + -d : ""}</em><strong>${after[t] || 0}</strong></li>`; };
+    return `<div class="sy-in"><div class="sy-n">${label}</div><div class="sy-q">${myR >= 0 ? `우리 테이블 <b class="sy-myr">${myR + 1}등</b>` : "현재 테이블 등수"}</div><ol class="sy-rank">${o1.map(row).join("")}</ol></div>`;
+  };
 
   function showForm(note = "") {
     view = "form"; me = null; clearInterval(timer); renderChat = null; renderQuiz = null; renderAward = null; renderSync = null; renderRace = null; renderCho = null;
@@ -667,7 +677,8 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
         qbox.hidden = !q;
         if (!q) return;
         if (q.phase === "ready") { qbox.innerHTML = `<div class="qz-end">⭕❌ OX 퀴즈 운동장에 도착!<br><small>곧 첫 문제가 나와요. 휴대폰을 들고 기다려 주세요</small></div>`; return; }
-        if (q.phase === "end") { qbox.innerHTML = `<div class="qz-end">🏁 모든 문제가 끝났어요!<br><small>광장 화면을 봐 주세요</small></div>`; return; }
+        if (q.phase === "end") { qbox.innerHTML = mobRank("OX QUIZ RESULT", q.startScores || {}); return; }
+        if (q.phase === "award") { const myT = me !== null ? tableOf(me) : "", ks = Object.keys(q.gain || {}); qbox.innerHTML = `<div class="sy-in"><div class="sy-n">SURVIVORS</div><div class="sy-q">끝까지 살아남은 테이블</div><div class="sy-win"><small>테이블마다 +100</small><div>${ks.map((t) => `<b class="${t === myT ? "me" : ""}">${esc(tableLabel(t))}</b>`).join("") || "<small>없어요</small>"}</div>${q.gain?.[myT] ? "<p>🎉 우리 테이블 +100점!</p>" : ""}</div></div>`; return; }
         const pick = myPick[q.idx], out = (q.out || []).includes(id) && q.phase !== "reveal", rev = q.phase === "reveal" || out;
         const res = out ? `<b class="ng">탈락했어요 💀 구경 모드</b>` : rev ? (pick ? (pick === q.a ? `<b class="ok">⭕ 정답! 살아남았어요 🎉</b>` : `<b class="ng">탈락… 💀</b>`) : `<b class="ng">안 골라서 탈락… 💀</b>`) : pick ? `${pick} 쪽으로 이동했어요` : "O 또는 X를 골라 주세요";
         qbox.innerHTML = `<div class="qz-n">Q${q.idx + 1}${q.total ? ` / ${q.total}` : ""}</div><div class="qz-q">${esc(q.q)}</div>
@@ -725,16 +736,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
         if (!q) return;
         if (q.phase === "ready") { sbox.innerHTML = `<div class="sy-in"><div class="sy-n">SYNC TEST</div><div class="sy-q">🔗 싱크로율 테스트</div><p>① 질문이 나오면 <b>가장 많은 사람이 고를 것 같은 답</b>을 골라요.<br>② 공개하면 다 같이 고른 답으로 모여요.<br>③ 정답 자리에 <b>우리 테이블이 가장 많이 모이면 +100점!</b><br>말하면 반칙! 눈빛으로만 🤫</p></div>`; return; }
         const myT = me !== null ? tableOf(me) : "";
-        if (q.phase === "end") {
-          // 마무리: 현재 테이블 등수(1~3등 크게, 우리 테이블 강조, 게임 전보다 오르내린 칸)
-          const before = q.startScores || {}, after = mobScores;
-          const ts = [...new Set([...Object.values(tables), ...Object.keys(after)])].filter(Boolean);
-          const ord = (sc) => [...ts].sort((a, b) => (sc[b] || 0) - (sc[a] || 0) || a.localeCompare(b, "ko", { numeric: true }));
-          const o0 = ord(before), o1 = ord(after), myR = o1.indexOf(myT);
-          const row = (t, i) => { const d = o0.indexOf(t) - i, g = (after[t] || 0) - (before[t] || 0);
-            return `<li class="${i < 3 ? "top r" + (i + 1) : ""}${t === myT ? " me" : ""}"><b>${i + 1}</b><span>${esc(tableLabel(t))}${t === myT ? " <small>우리</small>" : ""}</span>${g ? `<i>+${g}</i>` : ""}<em class="${d > 0 ? "up" : d < 0 ? "dn" : ""}">${d > 0 ? "▲" + d : d < 0 ? "▼" + -d : ""}</em><strong>${after[t] || 0}</strong></li>`; };
-          sbox.innerHTML = `<div class="sy-in"><div class="sy-n">RESULT</div><div class="sy-q">${myR >= 0 ? `우리 테이블 <b class="sy-myr">${myR + 1}등</b>` : "현재 테이블 등수"}</div><ol class="sy-rank">${o1.map(row).join("")}</ol></div>`; return;
-        }
+        if (q.phase === "end") { sbox.innerHTML = mobRank("RESULT", q.startScores || {}); return; }
         const pick = syncPick[q.idx], rev = q.phase === "reveal";
         sbox.innerHTML = `<div class="sy-in"><div class="sy-n">Q${q.idx + 1} / ${q.total}</div><div class="sy-q">${esc(q.q)}</div>
           <div class="sy-btns n${q.opts.length}">${q.opts.map((o, i) => `<button data-spick="${i}" class="${pick === i ? "on" : ""} ${rev && q.best === i ? "best" : ""}" style="--c:${SYNC_COLORS[i]}" ${rev ? "disabled" : ""}>${esc(o)}${rev ? `<small>${q.counts?.[i] ?? 0}명</small>` : ""}</button>`).join("")}</div>
@@ -965,7 +967,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
     emote: (m) => { chatItems.push(m); if (chatItems.length > 150) chatItems.shift(); renderChat?.(); },
     race: (r) => { raceState = r && r.on ? r : null; renderRace?.(); },
     cho: (c) => { choState = c && c.on ? c : null; renderCho?.(); },
-    scores: (sc) => { mobScores = sc || {}; if (syncState?.phase === "end") renderSync?.(); },
+    scores: (sc) => { mobScores = sc || {}; if (syncState?.phase === "end") renderSync?.(); if (quizState?.phase === "end") renderQuiz?.(); },
     syncGame: (q, votes) => { syncState = q && q.on ? q : null; if (q && me !== null && votes && votes[me] !== undefined) syncPick[q.idx] = votes[me]; renderSync?.(); },
     award: (sh) => { awardState = sh || null; renderAward?.(); },
     quiz: (q, votes) => { quizState = q && q.on ? q : null; if (q && me !== null && votes && votes[me]) myPick[q.idx] = votes[me]; renderQuiz?.(); },
