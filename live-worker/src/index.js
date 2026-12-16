@@ -67,9 +67,18 @@ export class Room extends DurableObject {
     this.reqs = new Map(); this.reqN = 0;
   }
   // 🏃 테이블 달리기: 사람별 누적 터치 → 테이블별 합계·평균
+  // 달리기 끝: 1인당 평균 탭 순위로 1·2·3등 테이블 +300·+200·+100 (한 판에 한 번)
+  finishRace() {
+    if (!this.race || this.race.phase !== "run") return;
+    const tot = {}, cnt = {}; for (const v of this.raceTaps.values()) { tot[v.t] = (tot[v.t] || 0) + v.n; cnt[v.t] = (cnt[v.t] || 0) + 1; }
+    const ord = Object.keys(tot).filter(Boolean).sort((a, b) => tot[b] / cnt[b] - tot[a] / cnt[a]), gain = {};
+    ord.slice(0, 3).forEach((t, i) => { gain[t] = [300, 200, 100][i]; this.scores[t] = (this.scores[t] || 0) + gain[t]; });
+    if (ord.length) { this.ctx.storage.put("scores", this.scores); this.broadcast({ type: "scores", scores: this.scores }); }
+    this.race = { ...this.race, phase: "end", gain }; this.ctx.storage.put("race", this.race);
+  }
   raceView() {
     if (!this.race) return null;
-    if (this.race.phase === "run" && Date.now() > this.race.endAt + 3000) this.race = { ...this.race, phase: "end" }; // 타이머가 사라졌어도 끝난 걸로
+    if (this.race.phase === "run" && Date.now() > this.race.endAt + 3000) this.finishRace(); // 타이머가 사라졌어도 끝난 걸로
     const tot = {}, cnt = {};
     for (const [id, v] of this.raceTaps) { tot[v.t] = (tot[v.t] || 0) + v.n; cnt[v.t] = (cnt[v.t] || 0) + 1; }
     const view = { ...this.race, totals: tot, players: cnt };
@@ -396,12 +405,13 @@ export class Room extends DurableObject {
       if (path === "/api/race/ctl") {
         const act = String(body.action || ""), now = Date.now(), DUR = 20000;
         clearTimeout(this.raceEnd);
-        if (act === "ready") { await this.stopOthers("race"); this.raceTaps = new Map(); this.race = { on: true, phase: "ready", dur: DUR }; }
+        if (act === "ready") { await this.stopOthers("race"); this.raceTaps = new Map(); this.race = { on: true, phase: "ready", dur: DUR, startScores: { ...this.scores } }; }
+        else if (act === "rank" && this.race?.phase === "end") this.race = { ...this.race, showRank: true };
         else if (act === "start" && this.race) {
           this.raceTaps = new Map();
-          this.race = { on: true, phase: "run", dur: DUR, startAt: now + 3500, endAt: now + 3500 + DUR };
+          this.race = { on: true, phase: "run", dur: DUR, startAt: now + 3500, endAt: now + 3500 + DUR, startScores: this.race.startScores || { ...this.scores } };
           // 끝나고 3초 동안 마지막 묶음을 받은 뒤 결과 발표
-          this.raceEnd = setTimeout(async () => { if (this.race?.phase !== "run") return; this.race = { ...this.race, phase: "end" }; await this.ctx.storage.put("race", this.race); this.raceCast(true); }, 3500 + DUR + 3000);
+          this.raceEnd = setTimeout(() => { if (this.race?.phase !== "run") return; this.finishRace(); this.raceCast(true); }, 3500 + DUR + 3000);
         }
         else if (act === "stop") { this.race = null; this.raceTaps = new Map(); }
         await this.ctx.storage.put("race", this.race); await this.ctx.storage.put("raceTaps", Object.fromEntries(this.raceTaps));

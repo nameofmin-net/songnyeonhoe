@@ -204,7 +204,7 @@ export function mountController({ entries, dock = null }) {
       race: () => `<div class="bi" data-tok="g:race">
         <div class="item base ${race ? "live" : ""}"><span class="drag" aria-label="순서 바꾸기">⋮⋮</span><span class="ic">🏃</span><span class="nm">테이블 달리기 <small>${race ? (race.phase === "ready" ? "대기" : race.phase === "run" ? "달리는 중" : "결과") : "20초"}</small></span>
           ${race ? "" : `<button class="ib go" data-a="rready" ${busy ? "disabled" : ""} aria-label="열기">▶</button>`}</div>
-        ${race ? `<div class="remote"><div class="rrow">${race.phase === "run" ? `<span class="big next" style="text-align:center">🏃 달리는 중…</span>` : `<button class="big next" data-a="rstart" ${busy ? "disabled" : ""}>${race.phase === "end" ? "↺ 다시 달리기" : "🔫 출발"}</button>`}<button class="ib red" data-a="rstop" ${busy ? "disabled" : ""} aria-label="끝내기">■</button></div>${race.phase === "end" ? winGive(raceWinner(), "🏆 1등") : ""}</div>` : ""}
+        ${race ? `<div class="remote"><div class="rrow">${race.phase === "run" ? `<span class="big next" style="text-align:center">🏃 달리는 중…</span>` : `<button class="big next" data-a="rstart" ${busy ? "disabled" : ""}>${race.phase === "end" ? "↺ 다시 달리기" : "🔫 출발"}</button>`}<button class="ib red" data-a="rstop" ${busy ? "disabled" : ""} aria-label="끝내기">■</button></div>${race.phase === "end" ? `<div class="cnt">자동 지급: ${Object.entries(race.gain || {}).map(([t, g]) => `${esc(tableLabel(t))} +${g}`).join(" · ") || "없음"}</div><div class="rrow"><button class="big next" data-a="rrank" ${busy || race.showRank ? "disabled" : ""}>${race.showRank ? "등수 표시 중" : "🏆 등수 보기"}</button></div>` : ""}</div>` : ""}
         </div>`,
     };
     // 게임과 시상 메뉴를 한 목록에 섞어서(저장된 순서 → 빠진 건 뒤에)
@@ -240,7 +240,7 @@ export function mountController({ entries, dock = null }) {
     const sv = cho.solved || [], first = sv.find((x) => x.t);
     return `<h3>Q${cho.idx + 1}/${cho.total} · ${esc(cho.cho)} = ${esc(cho.answer || choQs[cho.idx]?.a || "")}</h3><div class="cnt">맞힌 사람 ${sv.length}명${sv[0] ? ` · 1등 ${esc(ALL[sv[0].id]?.name || "")}` : ""}</div>
       <div class="rrow">${cho.phase === "ask" ? `<button class="big next" data-a="creveal" ${busy ? "disabled" : ""}>👁 정답</button>` : `<button class="big next" data-a="cnext" ${busy ? "disabled" : ""}>${cho.idx + 1 < cho.total ? `Q${cho.idx + 2} ▶` : "🏁"}</button>`}${stop}</div>
-      ${first ? winGive([first.t], "🏆 가장 먼저 맞힌 테이블") : ""}`;
+      `;
   }
   function renderChoEdit() {
     el.innerHTML = `
@@ -539,6 +539,7 @@ export function mountController({ entries, dock = null }) {
     if (a === "cstop") return cctl("stop");
     if (a === "rready") return rctl("ready");
     if (a === "rstart") return rctl("start");
+    if (a === "rrank") return rctl("rank");
     if (a === "rstop") return rctl("stop");
     if (a === "sstart") return sctl("start");
     if (a === "sreveal") return sctl("reveal");

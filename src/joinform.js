@@ -312,6 +312,11 @@ button:disabled { opacity: .45; filter: grayscale(.6); cursor: default; }
 .rc-tap span { font-size: 40px; } .rc-tap b { font-size: 30px; font-weight: normal; }
 .rc-tap.hit { animation: rcHit .12s ease-out; } @keyframes rcHit { 50% { transform: translateY(8px) scale(.96); box-shadow: 0 2px 0 #8a6a10; } }
 .rc-tap.wait, .rc-tap:disabled { opacity: .35; }
+.rc-feet { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; } .rc-feet.wait .rc-foot { opacity: .35; }
+.rc-foot { width: 100%; aspect-ratio: 3 / 4; border-radius: 28px; flex-direction: column; gap: 6px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.rc-foot .ft { width: 42%; fill: #1c1624; } .rc-foot.l .ft { transform: scaleX(-1); } /* 그림은 오른발(엄지가 왼쪽) → 왼발은 뒤집기 */ .rc-foot b { font-size: 20px; }
+.rc-foot.next { border-color: #fff; box-shadow: 0 10px 0 #8a6a10, 0 0 0 4px #5ae08a; }
+.rc-foot.miss { animation: rcMiss .25s; } @keyframes rcMiss { 25% { transform: translateX(-6px); background: #ff8a8a; } 75% { transform: translateX(6px); } }
 .rc-big { font-size: 64px; color: #ffd84a; display: flex; flex-direction: column; } .rc-big small { font-size: 15px; color: #c9e0d0; }
 .rc-rank { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 6px; }
 .rc-rank li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #13281c; font-size: 16px; } .rc-rank li.me { outline: 2px solid #ffd84a; }
@@ -752,7 +757,8 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
       // 🏃 테이블 달리기: 화면을 연타 → 5초마다 모아서 전송(끝나면 남은 것도)
       const rbox = root.querySelector(".mob-race");
       let taps = 0, sent = 0, myTotal = 0, flushT = 0, tick = 0, raceKey = "";
-      const flush = async () => { const n = taps - sent; if (n <= 0 || !raceState) return; sent = taps; try { await sendRaceTap(id, n, tableOf(id)); } catch { sent -= n; } };
+      const flush = async () => { const n = taps - sent; if (n <= 0 || !raceState || /[?&]syncdemo/.test(location.search)) return; // 미리보기는 서버로 안 보냄
+        sent = taps; try { await sendRaceTap(id, n, tableOf(id)); } catch { sent -= n; } };
       renderRace = () => {
         const r = raceState, myT = tableOf(id);
         mob.classList.toggle("racing", !!r); rbox.hidden = !r;
@@ -762,17 +768,25 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
         clearInterval(tick); clearInterval(flushT);
         if (!r) { raceKey = ""; return; }
         if (key !== raceKey) { if (raceKey.startsWith("run") && r.phase === "end") flush(); raceKey = key; if (r.phase !== "end") { taps = 0; sent = 0; } }
-        if (r.phase === "ready") { rbox.innerHTML = `<div class="rc-in"><div class="sy-n">TABLE RACE</div><div class="sy-q">🏃 테이블 달리기</div><div class="rc-tb">${myT ? `우리 팀 <b>${esc(tableLabel(myT))}</b>` : "테이블 배정이 없어서 응원만 해요 📣"}</div><p>출발 신호가 나오면 20초 동안<br>화면을 최대한 빨리 두드려요!</p></div>`; return; }
+        if (r.phase === "ready") { rbox.innerHTML = `<div class="rc-in"><div class="sy-n">TABLE RACE</div><div class="sy-q">🏃 테이블 달리기</div><div class="rc-tb">${myT ? `우리 팀 <b>${esc(tableLabel(myT))}</b>` : "테이블 배정이 없어서 응원만 해요 📣"}</div><p>출발 신호가 나오면 20초 동안<br><b>왼발 · 오른발을 번갈아</b> 최대한 빨리!<br>같은 발을 연속으로 누르면 안 쳐져요<br>1·2·3등 테이블 +300 · +200 · +100</p></div>`; return; }
+        if (r.phase === "end" && r.showRank) { rbox.innerHTML = mobRank("TABLE RACE RESULT", r.startScores || {}); return; }
         if (r.phase === "end") {
           const tbs = Object.keys(r.totals || {}).map((t) => ({ t, avg: (r.totals[t] || 0) / (r.players[t] || 1) })).sort((a, b) => b.avg - a.avg), rank = tbs.findIndex((x) => x.t === myT) + 1;
           rbox.innerHTML = `<div class="rc-in"><div class="sy-n">FINISH</div><div class="sy-q">${rank === 1 ? "🏆 우리 팀 1등!" : rank ? `우리 팀 ${rank}등` : "경기 끝!"}</div>
-            <ol class="rc-rank">${tbs.slice(0, 5).map((x, i) => `<li class="${x.t === myT ? "me" : ""}"><b>${i + 1}</b>${esc(tableLabel(x.t))}</li>`).join("")}</ol></div>`;
+            ${r.gain?.[myT] ? `<div class="sy-win"><p>우리 테이블 +${r.gain[myT]}점!</p></div>` : ""}<ol class="rc-rank">${tbs.slice(0, 5).map((x, i) => `<li class="${x.t === myT ? "me" : ""}"><b>${i + 1}</b>${esc(tableLabel(x.t))}${r.gain?.[x.t] ? `<i>+${r.gain[x.t]}</i>` : ""}</li>`).join("")}</ol></div>`;
           return;
         }
         // 달리는 중(카운트다운 포함)
-        rbox.innerHTML = `<div class="rc-in run"><div class="rc-time"></div><button class="rc-tap" ${myT ? "" : "disabled"}><span>TAP!</span></button><div class="rc-tb">${myT ? esc(tableLabel(myT)) : "응원 중 📣"}</div></div>`;
-        const tm = rbox.querySelector(".rc-time"), btn = rbox.querySelector(".rc-tap");
-        btn.addEventListener("pointerdown", (e) => { e.preventDefault(); const t = raceNow(); if (t < r.startAt || t > r.endAt) return; taps++; btn.classList.remove("hit"); void btn.offsetWidth; btn.classList.add("hit"); });
+        rbox.innerHTML = `<div class="rc-in run"><div class="rc-time"></div><div class="rc-feet"><button class="rc-tap rc-foot l" data-f="L" ${myT ? "" : "disabled"}><svg viewBox="0 0 40 56" class="ft" aria-hidden="true"><path d="M13 22c-5 6-6 16-4 24 2 7 8 9 13 8 6-1 9-7 8-14-1-6-3-9-2-14 1-4-1-6-4-7-4-1-8 0-11 3z"/><circle cx="9" cy="12" r="5"/><circle cx="17" cy="7" r="3.6"/><circle cx="24" cy="7" r="3.2"/><circle cx="30" cy="10" r="2.8"/><circle cx="34" cy="15" r="2.4"/></svg><b>왼발</b></button><button class="rc-tap rc-foot r" data-f="R" ${myT ? "" : "disabled"}><svg viewBox="0 0 40 56" class="ft" aria-hidden="true"><path d="M13 22c-5 6-6 16-4 24 2 7 8 9 13 8 6-1 9-7 8-14-1-6-3-9-2-14 1-4-1-6-4-7-4-1-8 0-11 3z"/><circle cx="9" cy="12" r="5"/><circle cx="17" cy="7" r="3.6"/><circle cx="24" cy="7" r="3.2"/><circle cx="30" cy="10" r="2.8"/><circle cx="34" cy="15" r="2.4"/></svg><b>오른발</b></button></div><div class="rc-tb">${myT ? esc(tableLabel(myT)) : "응원 중 📣"}</div></div>`;
+        const tm = rbox.querySelector(".rc-time"), btn = rbox.querySelector(".rc-feet"), feet = [...rbox.querySelectorAll(".rc-foot")];
+        // 왼발·오른발을 번갈아 눌러야 1번(어느 발로 시작해도 OK). 같은 발 연타는 무시
+        let lastFoot = "";
+        const nextHint = () => feet.forEach((f) => f.classList.toggle("next", !!lastFoot && f.dataset.f !== lastFoot));
+        for (const f of feet) f.addEventListener("pointerdown", (e) => {
+          e.preventDefault(); const t = raceNow(); if (t < r.startAt || t > r.endAt) return;
+          if (f.dataset.f === lastFoot) { f.classList.remove("miss"); void f.offsetWidth; f.classList.add("miss"); return; }
+          lastFoot = f.dataset.f; taps++; f.classList.remove("hit"); void f.offsetWidth; f.classList.add("hit"); nextHint();
+        });
         const upd = () => {
           const t = raceNow();
           if (t < r.startAt) { tm.textContent = Math.ceil((r.startAt - t) / 1000) || "GO"; tm.className = "rc-time cd"; btn.classList.add("wait"); }
@@ -967,7 +981,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
     emote: (m) => { chatItems.push(m); if (chatItems.length > 150) chatItems.shift(); renderChat?.(); },
     race: (r) => { raceState = r && r.on ? r : null; renderRace?.(); },
     cho: (c) => { choState = c && c.on ? c : null; renderCho?.(); },
-    scores: (sc) => { mobScores = sc || {}; if (syncState?.phase === "end") renderSync?.(); if (quizState?.phase === "end") renderQuiz?.(); if (choState?.phase === "end") renderCho?.(); },
+    scores: (sc) => { mobScores = sc || {}; if (syncState?.phase === "end") renderSync?.(); if (quizState?.phase === "end") renderQuiz?.(); if (choState?.phase === "end") renderCho?.(); if (raceState?.showRank) renderRace?.(); },
     syncGame: (q, votes) => { syncState = q && q.on ? q : null; if (q && me !== null && votes && votes[me] !== undefined) syncPick[q.idx] = votes[me]; renderSync?.(); },
     award: (sh) => { awardState = sh || null; renderAward?.(); },
     quiz: (q, votes) => { quizState = q && q.on ? q : null; if (q && me !== null && votes && votes[me]) myPick[q.idx] = votes[me]; renderQuiz?.(); },

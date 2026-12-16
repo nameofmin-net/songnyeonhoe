@@ -2047,7 +2047,7 @@ function applyRace(r) {
   el.style.setProperty("--dust", `url(${DUST_URL})`);
   raceSt.r = r && r.on ? r : null;
   clearInterval(raceSt.tick);
-  if (!raceSt.r) { if (was) onLeave(() => { if (raceSt.r) return; el.hidden = true; el.innerHTML = ""; setTrack("carol"); }); return; }
+  if (!raceSt.r) { stage.querySelectorAll(".syncpop.rank").forEach((e) => e.remove()); if (was) onLeave(() => { if (raceSt.r) return; el.hidden = true; el.innerHTML = ""; setTrack("carol"); }); return; }
   if (!was) { setTrack("quiz"); el.classList.add("pre"); transit("race", () => el.classList.remove("pre")); }
   const lanes = raceLanes();
   // 2.5D 경기장: 위는 관중석, 아래로 갈수록 넓어지는 원근 트랙(SVG 1000×560 좌표)
@@ -2089,10 +2089,11 @@ function applyRace(r) {
   if (r2.phase === "ready") { tm.textContent = "출발 대기"; cd.textContent = ""; return; }
   if (r2.phase === "end") {
     tm.textContent = "FINISH";
+    if (r2.showRank && !stage.querySelector(".syncpop.rank")) showRanking("테이블 달리기 결과", r2.startScores || {}, { ...(r2.endScores || scoreSt) });
     if (raceSt.ended !== String(r2.startAt)) {
       raceSt.ended = String(r2.startAt);
       const m = r2.mvp && ALL[r2.mvp.id];
-      end.innerHTML = `<small>🏅 최종 순위</small><div class="rv-pod">${order.slice(0, 3).map((t, i) => `<div class="p${i + 1}"><b>${["🥇", "🥈", "🥉"][i]}</b><span>${esc(tableLabel(t))}</span></div>`).join("")}</div>${m ? `<em>⚡ 손가락 MVP ${esc(m.name)}</em>` : ""}`;
+      end.innerHTML = `<small>🏅 최종 순위</small><div class="rv-pod">${order.slice(0, 3).map((t, i) => `<div class="p${i + 1}"><b>${["🥇", "🥈", "🥉"][i]}</b><span>${esc(tableLabel(t))}</span>${r2.gain?.[t] ? `<u class="cv-pts">+${r2.gain[t]}</u>` : ""}</div>`).join("")}</div>${m ? `<em>⚡ 손가락 MVP ${esc(m.name)}</em>` : ""}`;
       sfx.fanfare(); sfx.applause(3); confettiRain();
     }
     return;
