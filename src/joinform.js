@@ -732,7 +732,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
           const ord = (sc) => [...ts].sort((a, b) => (sc[b] || 0) - (sc[a] || 0) || a.localeCompare(b, "ko", { numeric: true }));
           const o0 = ord(before), o1 = ord(after), myR = o1.indexOf(myT);
           const row = (t, i) => { const d = o0.indexOf(t) - i, g = (after[t] || 0) - (before[t] || 0);
-            return `<li class="${i < 3 ? "top r" + (i + 1) : ""}${t === myT ? " me" : ""}"><b>${i === 0 ? "👑" : i + 1}</b><span>${esc(tableLabel(t))}${t === myT ? " <small>우리</small>" : ""}</span>${g ? `<i>+${g}</i>` : ""}<em class="${d > 0 ? "up" : d < 0 ? "dn" : ""}">${d > 0 ? "▲" + d : d < 0 ? "▼" + -d : ""}</em><strong>${after[t] || 0}</strong></li>`; };
+            return `<li class="${i < 3 ? "top r" + (i + 1) : ""}${t === myT ? " me" : ""}"><b>${i + 1}</b><span>${esc(tableLabel(t))}${t === myT ? " <small>우리</small>" : ""}</span>${g ? `<i>+${g}</i>` : ""}<em class="${d > 0 ? "up" : d < 0 ? "dn" : ""}">${d > 0 ? "▲" + d : d < 0 ? "▼" + -d : ""}</em><strong>${after[t] || 0}</strong></li>`; };
           sbox.innerHTML = `<div class="sy-in"><div class="sy-n">RESULT</div><div class="sy-q">${myR >= 0 ? `우리 테이블 <b class="sy-myr">${myR + 1}등</b>` : "현재 테이블 등수"}</div><ol class="sy-rank">${o1.map(row).join("")}</ol></div>`; return;
         }
         const pick = syncPick[q.idx], rev = q.phase === "reveal";
