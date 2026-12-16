@@ -25,6 +25,8 @@ function overlay(host) {
     .intro .it { position: absolute; left: 0; right: 0; top: 0; padding: 7cqh 0 12cqh; background: linear-gradient(#0b0814dd 55%, #0b081400); text-align: center; font-family: Galmuri14, "Apple SD Gothic Neo", sans-serif; color: #fff6dc; font-size: 7cqw; letter-spacing: .04em; text-shadow: 0 .08em 0 #3a2410, 0 0 .5em #ffb44a88; opacity: 0; transform: translateY(.3em); transition: opacity .6s, transform .6s; }
     .intro .it.on { opacity: 1; transform: none; }
     .intro .it .pj { display: block; font-size: .5em; color: #fff; margin-bottom: .45em; letter-spacing: .06em; }
+    .intro .nm { position: absolute; transform: translate(-50%, .3em); font-family: Galmuri11, Galmuri14, "Apple SD Gothic Neo", sans-serif; color: #fff; white-space: nowrap; text-shadow: 0 .12em 0 #1c1624, .1em 0 0 #1c1624, -.1em 0 0 #1c1624, 0 -.1em 0 #1c1624; opacity: 0; transition: opacity .4s, transform .4s; }
+    .intro .nm.on { opacity: 1; transform: translate(-50%, 0); }
     .intro .it small { display: block; font-size: .38em; color: #ffd84a; margin-top: .5em; letter-spacing: .2em; }
   </style><canvas width="${W}" height="${H}"></canvas><div class="it"></div>`;
   host.insertBefore(el, host.querySelector(".curtain"));
@@ -41,9 +43,9 @@ function together(host, sh, start) {
     const pool = Object.keys(ALL).map(Number);
     const pick = ids.length ? ids : [pool[3 % pool.length], pool[8 % pool.length]]; // 미리보기: 아무나 둘
     // 수상자: 정면 1장 + 옆모습 걷기 4장. 왼쪽 절반은 왼쪽에서, 나머지는 오른쪽에서 걸어 들어온다
-    const n = pick.length, gap = Math.min(16, 150 / n), x0 = 96 - (gap * (n - 1)) / 2;
+    const n = pick.length, gap = Math.min(19, 170 / n), x0 = 96 - (gap * (n - 1)) / 2;
     const wk = pick.map((id, i) => ({ front: spriteCanvas(ALL[id].style), walk: [0, 1, 2, 3].map((s) => spriteCanvas(ALL[id].style, 2, s)),
-      x: Math.round(x0 + i * gap), fromL: i < n / 2, delay: Math.abs(i - (n - 1) / 2) * 90 }));
+      x: Math.round(x0 + i * gap), fromL: i < n / 2, delay: Math.abs(i - (n - 1) / 2) * 90, name: ALL[id].name }));
     // 계절: 하늘 위·아래, 잎 3톤(그늘·기본·빛), 떨어지는 것, 땅 2톤
     const S = [
       { sky: [[255, 196, 214], [255, 236, 220]], leaf: ["#c9567f", "#ff94bd", "#ffd3e4"], fall: "#ffd0e2", ground: ["#7fbf6a", "#5f9f50"] }, // 봄
@@ -53,7 +55,10 @@ function together(host, sh, start) {
     ];
     // 0~TITLE: 첫 장면(봄)에 프로젝트명·상 이름 → 사계절 SEASON → 불빛 → WALK0부터 수상자 입장 → DUR에 마지막 장면 고정
     const GY = 84, TX = 134, TITLE = 2200, SEASON = 3000, WALK0 = TITLE + SEASON + 400, WALKD = 1500, DUR = WALK0 + WALKD + 300 + 90 * n;
-    const big = `${sh?.sub ? `<span class="pj">${sh.sub}</span>` : ""}${sh?.title || "오래, 곁에 있어 주어서"}<small>2026 UPPY AWARD</small>`;
+    // 이름표: 사람 발밑(캔버스 좌표 → %), 자리에 서면 나타난다
+    const nmSize = Math.min(2.4, (gap / W) * 100 * 0.3).toFixed(2);
+    for (const w of wk) { const d = document.createElement("div"); d.className = "nm"; d.textContent = w.name; d.style.cssText = `left:${(w.x / W) * 100}%;top:${((GY + 3) / H) * 100}%;font-size:${nmSize}cqw`; el.appendChild(d); w.el = d; }
+    const big = `${sh?.sub ? `<span class="pj">${sh.sub}</span>` : ""}${sh?.title || "오래, 곁에 있어 주어서"}`;
     // 수관: 둥근 덩어리 여러 개를 겹쳐 한 번만 계산 → 픽셀마다 톤·교체 순서
     let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     const clumps = [[0, 34, 15], [-13, 39, 11], [13, 39, 11], [-8, 25, 10], [8, 24, 11], [0, 17, 9], [-19, 45, 8], [19, 45, 8], [-3, 46, 10], [10, 49, 7], [-11, 50, 7]];
@@ -108,6 +113,7 @@ function together(host, sh, start) {
         } else {
           const hop = ms > WALK0 + WALKD + 500 && Math.floor(ms / 260 + w.x) % 6 === 0 ? 1 : 0;
           g.drawImage(w.front, x - SW / 2, GY - SH + 1 - hop);
+          if (!w.el.classList.contains("on")) w.el.classList.add("on");
         }
       }
       // 떨어지는 것
