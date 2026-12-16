@@ -1,4 +1,5 @@
 // 어드민 컨트롤러(최민우 폰): 시상 메뉴 만들기·수정·삭제, 광장 무대 재생(커튼 → 타이틀 → 수상자 → 축하)
+import { INTROS } from "./intros.js";
 import { ALL, adminKey, adminPost, avatarURL, sortedByName, API, allTables, tableOf, tableLabel } from "./joinform.js";
 const tableList = () => [...new Set(Object.values(allTables()))].sort((a, b) => (/^\d+$/.test(a) && /^\d+$/.test(b) ? a - b : a.localeCompare(b, "ko", { numeric: true })));
 export const giftImg = (sid, g) => (g && g.v ? `${API}/api/gift/img?sid=${sid}&n=${g.n}&v=${g.v}` : "");
@@ -398,6 +399,7 @@ export function mountController({ entries, dock = null }) {
   }
   function meritFormHTML() {
     return `
+        <label class="f">시작 애니메이션 <small style="color:#7a7090">커튼 열리기 전 3~5초</small><select data-f="intro" style="font:inherit;font-size:15px;padding:10px;background:#15101f;color:#f4eefc;border:2px solid #4a3f6a"><option value="">없음</option>${Object.entries(INTROS).map(([k, v]) => `<option value="${k}" ${draft.intro === k ? "selected" : ""}>${esc(v.label)}</option>`).join("")}</select></label>
         <label class="f">상 이름<input type="text" data-f="title" maxlength="40" value="${esc(draft.title)}" placeholder="예) 이어달리기상"></label>
         <label class="f">프로젝트 이름<input type="text" data-f="sub" maxlength="60" value="${esc(draft.sub)}" placeholder="예) KB국민은행 UX 운영팀"></label>
         <label class="f">상 설명 타이틀<textarea data-f="descTitle" maxlength="80" rows="2" placeholder="예) 4년을 쉬지 않고 이어 달린 팀">${esc(draft.descTitle)}</textarea></label>
@@ -466,7 +468,7 @@ export function mountController({ entries, dock = null }) {
     const b = e.target.closest("[data-a]"); if (!b || b.disabled) return;
     const a = b.dataset.a, sid = +b.dataset.sid;
     if (a === "close") return close();
-    if (a === "new") { draft = { sid: 0, kind: "merit", name: "", title: "", sub: "", people: [], prizeOn: false, prize: "", award: "", desc: "", descTitle: "", quote: "", years: "", winner: -1, rivals: [] }; query = ""; msg = ""; view = "edit"; return render(); }
+    if (a === "new") { draft = { sid: 0, kind: "merit", name: "", title: "", sub: "", people: [], prizeOn: false, prize: "", award: "", desc: "", descTitle: "", quote: "", intro: "", years: "", winner: -1, rivals: [] }; query = ""; msg = ""; view = "edit"; return render(); }
     if (a === "edit") { const m = menus.find((x) => x.sid === sid); draft = { ...{ sid: 0, kind: "merit", name: "", title: "", sub: "", people: [], prizeOn: false, prize: "", award: "", desc: "", descTitle: "", quote: "", winner: -1, rivals: [] }, ...m, people: [...m.people], rivals: [...(m.rivals || [])], giftRows: m.kind === "gift" ? (m.gifts || []).filter((g) => typeof g === "object").map((g) => ({ n: g.n, name: g.name, src: giftImg(m.sid, g), keep: !!g.v })) : undefined }; query = ""; msg = ""; view = "edit"; return render(); }
     if (a === "back") { view = "list"; msg = ""; sdraft = null; cdraft = null; return render(); }
     if (a === "qedit") { qdraft = quizQs.length ? quizQs.map((q) => ({ ...q })) : [{ q: "", a: "O" }]; msg = ""; view = "quiz"; return render(); }

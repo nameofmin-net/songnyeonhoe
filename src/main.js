@@ -18,6 +18,7 @@ import { buildOfficeBg, officeLayout } from "./office.js";
 import { buildQuizBg, drawDoll, WALL, O_ZONE, X_ZONE, setQuizW } from "./quiz.js";
 import { sfx, setSound, soundOn, savedPref, setTrack } from "./audio.js";
 import { mountController } from "./controller.js";
+import { playIntro } from "./intros.js";
 import { startPixmoji, fillPixText } from "./pixmoji.js";
 import { allTables, tableLabel, raceNow, adminKey, API, ALL, MAX, sortedByName, avatarURL, mountEntry, connectLive, sendJoin, sendCheers, resetAll, styleOf, chatItemHTML } from "./joinform.js";
 
@@ -1391,6 +1392,7 @@ async function doShow(sh) {
   }
   if (isNew) {
     showCur = { ...sh, step: 0 };
+    if (sh.intro) await playIntro(sh.intro, sh);
     await closeCurtain();
     stopRace(); showEl.classList.remove("up", "s3");
     fillShow(sh); stepClass(0); showEl.classList.add("on", "mt"); startPix();
@@ -2138,3 +2140,6 @@ if (params.has("debug")) window.__plaza = { get people() { return people; }, sty
   const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.fillStyle = "#000";
   QR.forEach((row, y) => { for (let x = 0; x < n; x++) if (row[x] === "1") g.fillRect((x + q) * k, (y + q) * k, k, k); });
 })();
+
+// 미리보기: ?intro=together
+{ const k = new URLSearchParams(location.search).get("intro"); if (k) setTimeout(() => playIntro(k, { title: "오래, 곁에 있어 주어서", people: [] }), 800); }
