@@ -1397,7 +1397,7 @@ async function doShow(sh) {
     stopRace(); showEl.classList.remove("up", "s3");
     fillShow(sh); stepClass(0); showEl.classList.add("on", "mt"); startPix();
     // 시작 애니메이션: 시상 프레임 안(커튼 뒤)에서 시작 → 커튼이 열리며 보임 → 마지막 장면이 ① 화면(상 이름 대신). 다음(②)으로 넘어갈 때 걷힌다.
-    if (sh.intro && !(sh.step > 0)) { let go; playIntro(sh.intro, sh, new Promise((r) => (go = r))); await wait(250); await openCurtain(); go(); return; }
+    if (sh.intro && !(sh.step > 0)) { let go; playIntro(sh.intro, sh, new Promise((r) => (go = r))); await wait(250); const op = openCurtain(); for (let i = 0; i < 80 && !curtain.openEnough; i++) await wait(30); go(); await op; return; }
     sfx.drumroll(0.5); await wait(450);
     openCurtain(); await wait(500); sfx.fanfare();
     if (sh.step > 0) await wait(900);

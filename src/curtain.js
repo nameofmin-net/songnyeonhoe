@@ -88,6 +88,8 @@ export function createCurtain(canvas) {
     close: () => go(0),
     open: () => go(OPEN),
     /** 거의 닫혔는지(내용 교체 타이밍) */
+    /** 거의 걷혔는지(뒤 내용 재생 시작 타이밍) */
+    get openEnough() { return target !== 0 && Math.min(top.x, hem.x) > 0.85; },
     get closedEnough() { return top.x < 0.06; },
     /** 화면을 완전히 덮고 있는지(이때는 뒤 광장을 안 그려도 됨) */
     get covers() { return target === 0 && Math.max(top.x, hem.x) < 0.02; },
