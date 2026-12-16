@@ -185,37 +185,39 @@ export function mountController({ entries, dock = null }) {
     const tagOf = (k) => (k === "upleaders" ? ["u", "🏆"] : k === "cover" ? ["c", "📜"] : k === "gift" ? ["c", "🎁"] : k === "longsvc" ? ["c", "🎖"] : ["", "🏅"]);
     const qst = quiz ? (quiz.phase === "end" ? "끝" : quiz.phase === "ready" ? "대기" : `Q${quiz.idx + 1}`) : `${quizQs.length}문제`;
     const G = {
-      quiz: () => `<div class="bi" data-bkey="quiz">
+      quiz: () => `<div class="bi" data-tok="g:quiz">
         <div class="item base ${quiz ? "live" : ""}"><span class="drag" aria-label="순서 바꾸기">⋮⋮</span><span class="ic">⭕</span><span class="nm">OX 퀴즈 <small>${qst}</small></span>
           ${quiz ? "" : `<button class="ib" data-a="qedit" aria-label="문제 설정">✏️</button><button class="ib go" data-a="qstart" ${busy || !quizQs.length ? "disabled" : ""} aria-label="시작">▶</button>`}</div>
         ${quiz ? `<div class="remote">${quizRemoteHTML()}${quiz.phase === "end" ? winGive(quizWinners(), "🏆 끝까지 살아남은 테이블") : ""}</div>` : ""}
         </div>`,
-      sync: () => `<div class="bi" data-bkey="sync">
+      sync: () => `<div class="bi" data-tok="g:sync">
         <div class="item base ${sync ? "live" : ""}"><span class="drag" aria-label="순서 바꾸기">⋮⋮</span><span class="ic">🔗</span><span class="nm">싱크로율 <small>${sync ? (sync.phase === "end" ? "끝" : sync.phase === "ready" ? "대기" : `Q${sync.idx + 1}`) : `${syncQs.length}문제`}</small></span>
           ${sync ? "" : `<button class="ib" data-a="sedit" aria-label="질문 설정">✏️</button><button class="ib go" data-a="sstart" ${busy || !syncQs.length ? "disabled" : ""} aria-label="시작">▶</button>`}</div>
         ${sync ? `<div class="remote">${syncRemoteHTML()}</div>` : ""}
         </div>`,
-      cho: () => `<div class="bi" data-bkey="cho">
+      cho: () => `<div class="bi" data-tok="g:cho">
         <div class="item base ${cho ? "live" : ""}"><span class="drag" aria-label="순서 바꾸기">⋮⋮</span><span class="ic">🔤</span><span class="nm">초성 퀴즈 <small>${cho ? (cho.phase === "end" ? "끝" : cho.phase === "ready" ? "대기" : `Q${cho.idx + 1}`) : `${choQs.length}문제`}</small></span>
           ${cho ? "" : `<button class="ib" data-a="cedit" aria-label="문제 설정">✏️</button><button class="ib go" data-a="cstart" ${busy || !choQs.length ? "disabled" : ""} aria-label="시작">▶</button>`}</div>
         ${cho ? `<div class="remote">${choRemoteHTML()}</div>` : ""}
         </div>`,
-      race: () => `<div class="bi" data-bkey="race">
+      race: () => `<div class="bi" data-tok="g:race">
         <div class="item base ${race ? "live" : ""}"><span class="drag" aria-label="순서 바꾸기">⋮⋮</span><span class="ic">🏃</span><span class="nm">테이블 달리기 <small>${race ? (race.phase === "ready" ? "대기" : race.phase === "run" ? "달리는 중" : "결과") : "20초"}</small></span>
           ${race ? "" : `<button class="ib go" data-a="rready" ${busy ? "disabled" : ""} aria-label="열기">▶</button>`}</div>
         ${race ? `<div class="remote"><div class="rrow">${race.phase === "run" ? `<span class="big next" style="text-align:center">🏃 달리는 중…</span>` : `<button class="big next" data-a="rstart" ${busy ? "disabled" : ""}>${race.phase === "end" ? "↺ 다시 달리기" : "🔫 출발"}</button>`}<button class="ib red" data-a="rstop" ${busy ? "disabled" : ""} aria-label="끝내기">■</button></div>${race.phase === "end" ? winGive(raceWinner(), "🏆 1등") : ""}</div>` : ""}
         </div>`,
     };
-    const order = [...gameOrder.filter((k) => G[k]), ...Object.keys(G).filter((k) => !gameOrder.includes(k))];
+    // 게임과 시상 메뉴를 한 목록에 섞어서(저장된 순서 → 빠진 건 뒤에)
+    const all = [...Object.keys(G).map((k) => "g:" + k), ...menus.map((m) => "m:" + m.sid)];
+    const mix = [...gameOrder.filter((t) => all.includes(t)), ...all.filter((t) => !gameOrder.includes(t))];
+    const menuRow = (x) => { const [tc, ti] = tagOf(x.kind); return `
+          <div class="item mi${x.kind === "cover" ? " cover" : ""}" data-tok="m:${x.sid}"><span class="drag" aria-label="순서 바꾸기">⋮⋮</span><span class="ic ${tc}">${ti}</span><span class="nm">${esc(x.name)}</span>
+            <button class="ib" data-a="edit" data-sid="${x.sid}" aria-label="수정">✏️</button><button class="ib" data-a="del" data-sid="${x.sid}" aria-label="삭제">🗑</button><button class="ib go" data-a="play" data-sid="${x.sid}" ${busy ? "disabled" : ""} aria-label="재생">▶</button></div>`; };
     el.innerHTML = `
       <div class="ctl-head"><b>🎮</b><button data-a="close" aria-label="닫기">✕</button></div>
       <div class="ctl-body">
         ${show && m ? remoteHTML(m) : ""}
         <div class="item base"><span class="ic">🏆</span><span class="nm">테이블 점수 <small>${Object.keys(scores).length ? `1위 ${esc(topTable())}` : "0점"}</small></span><button class="ib go" data-a="score" aria-label="점수 주기">＋</button></div>
-        ${order.map((k) => G[k]()).join("")}
-        ${menus.map((x) => { const [tc, ti] = tagOf(x.kind); return `
-          <div class="item mi${x.kind === "cover" ? " cover" : ""}" data-msid="${x.sid}"><span class="drag" aria-label="순서 바꾸기">⋮⋮</span><span class="ic ${tc}">${ti}</span><span class="nm">${esc(x.name)}</span>
-            <button class="ib" data-a="edit" data-sid="${x.sid}" aria-label="수정">✏️</button><button class="ib" data-a="del" data-sid="${x.sid}" aria-label="삭제">🗑</button><button class="ib go" data-a="play" data-sid="${x.sid}" ${busy ? "disabled" : ""} aria-label="재생">▶</button></div>`; }).join("")}
+        ${mix.map((t) => (t.startsWith("g:") ? G[t.slice(2)]() : menuRow(menus.find((m) => "m:" + m.sid === t)))).join("")}
         <button class="big" data-a="new">＋</button>
         <div class="msg">${esc(msg)}</div>
       </div>`;
@@ -408,8 +410,8 @@ export function mountController({ entries, dock = null }) {
   // ⋮⋮ 손잡이를 끌어 순서 바꾸기(메뉴 .mi / 게임 .bi): 집어 든 카드는 떠서 따라오고 나머지는 미끄러져 비켜 준다
   el.addEventListener("pointerdown", (e) => {
     const h = e.target.closest(".drag"); if (!h || view !== "list") return;
-    const item = h.closest(".bi") || h.closest(".mi"), cls = item.classList.contains("bi") ? ".bi" : ".mi";
-    const list = [...item.parentElement.querySelectorAll(":scope > " + cls)];
+    const item = h.closest("[data-tok]");
+    const list = [...item.parentElement.querySelectorAll(":scope > [data-tok]")];
     e.preventDefault();
     const from = list.indexOf(item), rects = list.map((x) => x.getBoundingClientRect());
     const gapPx = list.length > 1 ? Math.max(0, rects[1].top - rects[0].bottom) : 8, step = rects[from].height + gapPx;
@@ -430,15 +432,8 @@ export function mountController({ entries, dock = null }) {
       item.classList.remove("dragging");
       list.forEach((x) => { x.style.transition = "none"; x.style.transform = ""; });
       if (to === from || to < 0) return;
-      if (cls === ".bi") {
-        const ord = list.map((x) => x.dataset.bkey); ord.splice(to, 0, ord.splice(from, 1)[0]); gameOrder = ord; render();
-        try { await call("/api/menu/gameorder", { order: ord }); } catch { msg = "순서를 저장하지 못했어요."; render(); }
-        return;
-      }
-      const order = list.map((x) => +x.dataset.msid); order.splice(to, 0, order.splice(from, 1)[0]);
-      menus = order.map((sid) => menus.find((m) => m.sid === sid)).filter(Boolean);
-      render();
-      try { const r = await call("/api/menu/order", { sids: order }); menus = r.menus; } catch { msg = "순서를 저장하지 못했어요."; render(); }
+      const ord = list.map((x) => x.dataset.tok); ord.splice(to, 0, ord.splice(from, 1)[0]); gameOrder = ord; render();
+      try { await call("/api/menu/gameorder", { order: ord }); } catch { msg = "순서를 저장하지 못했어요."; render(); }
     };
     addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);
   });

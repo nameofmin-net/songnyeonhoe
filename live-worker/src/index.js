@@ -480,7 +480,7 @@ export class Room extends DurableObject {
       }
       // 메뉴 순서(드래그로 바꾼 sid 순서)
       if (path === "/api/menu/gameorder") {
-        const order = (Array.isArray(body.order) ? body.order : []).map(String).filter((k) => /^[a-z]{2,10}$/.test(k)).slice(0, 20);
+        const order = (Array.isArray(body.order) ? body.order : []).map(String).filter((k) => /^(g:[a-z]{2,10}|m:\d{1,6})$/.test(k)).slice(0, 300);
         await this.ctx.storage.put("gameOrder", order);
         return json(req, { ok: true, gameOrder: order });
       }
