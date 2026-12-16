@@ -1,3 +1,4 @@
+import { startPixmoji } from "./pixmoji.js";
 // 모바일 입장 페이지: 한 기기 = 한 사람. 입장 후엔 내 캐릭터(복장·한마디) 화면.
 import { mountEntry, connectLive, readMe, isAdmin } from "./joinform.js";
 import { mountController } from "./controller.js";
@@ -26,3 +27,4 @@ connectLive({
   vote: (m) => ctl.onVote(m),
   status: (on) => { live.textContent = on ? "● 광장과 연결됨" : "○ 광장에 연결 중…"; live.className = on ? "on" : ""; },
 });
+startPixmoji();

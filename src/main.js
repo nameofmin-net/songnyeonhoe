@@ -18,6 +18,7 @@ import { buildOfficeBg, officeLayout } from "./office.js";
 import { buildQuizBg, drawDoll, WALL, O_ZONE, X_ZONE, setQuizW } from "./quiz.js";
 import { sfx, setSound, soundOn, savedPref, setTrack } from "./audio.js";
 import { mountController } from "./controller.js";
+import { startPixmoji, fillPixText } from "./pixmoji.js";
 import { allTables, tableLabel, raceNow, adminKey, API, ALL, MAX, sortedByName, avatarURL, mountEntry, connectLive, sendJoin, sendCheers, resetAll, styleOf, chatItemHTML } from "./joinform.js";
 
 const H = 360;
@@ -614,7 +615,7 @@ function drawOverlay() {
     c.font = `bold ${big}px Galmuri14, "Apple SD Gothic Neo", sans-serif`;
     const t = "🎉 2026 U PLEAT 송년회 🎉", tw = c.measureText(t).width + 24;
     pixelBox(c, cx - tw / 2, cy - big * 0.9, tw, big * 1.8, u * 2, "#b8332f", "#1c1624");
-    c.fillStyle = "#ffe08a"; c.fillText(t, cx, cy + 1);
+    c.fillStyle = "#ffe08a"; fillPixText(c, t, cx, cy + 1, parseFloat(c.font) || 12);
   }
 
   const list = [...people].sort((a, b) => a.y - b.y);
@@ -628,7 +629,7 @@ function drawOverlay() {
     c.fillStyle = "rgba(20,14,30,0.72)";
     c.fillRect(Math.round(x - tw / 2), Math.round(y - nameF * 0.62), Math.round(tw), Math.round(nameF * 1.3));
     c.fillStyle = r.d.npc ? "#ffd84a" : r.style.gender === "M" ? "#a8d4ff" : "#ffc2dc";
-    c.fillText(label, x, y + 1);
+    fillPixText(c, label, x, y + 1, parseFloat(c.font) || 12);
   }
   // 말풍선
   c.font = `${talkF}px Galmuri14, "Apple SD Gothic Neo", sans-serif`;
@@ -644,7 +645,7 @@ function drawOverlay() {
     c.fillRect(Math.round(x - 3 * u), by + th - u, 6 * u, 3 * u); c.fillRect(Math.round(x - u), by + th + 2 * u, 2 * u, 2 * u);
     c.fillStyle = "#ffffff"; c.fillRect(Math.round(x - 2 * u), by + th - 2 * u, 4 * u, 3 * u);
     c.fillStyle = "#1c1624";
-    lines.forEach((l, i) => c.fillText(l, bx + tw / 2, by + th / 2 + 1 + (i - (lines.length - 1) / 2) * lh));
+    lines.forEach((l, i) => fillPixText(c, l, bx + tw / 2, by + th / 2 + 1 + (i - (lines.length - 1) / 2) * lh, talkF));
   }
 }
 
@@ -2090,6 +2091,7 @@ connectLive({
 renderLists();
 if (params.get("arrive")) setTimeout(() => randomArrivals(+params.get("arrive"), true), 400);
 // 테스트용(서버에 아무것도 보내지 않음): ?debug 로 열면 콘솔에서 광장 캐릭터를 직접 움직일 수 있다
+startPixmoji();
 // 관리자 PC 컨트롤러(왼쪽 칸)
 var ctlPC = null;
 if (ADMINPC) {

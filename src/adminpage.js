@@ -1,3 +1,4 @@
+import { startPixmoji } from "./pixmoji.js";
 // 관리자 지정 페이지: 비밀번호로 열고, 관리자 이름을 고르고, 권한 요청을 승인/거절한다
 import { ALL, ROSTER_NAMES, tableLabel, ADMIN_ID, adminKey, adminPost, avatarURL, esc, sortedByName, connectLive, setOverride, adminRandom, adminWipe, adminSignal, sendCheers, readMe } from "./joinform.js";
 const here = new Map(); // 입장한 사람(랜덤 입장용)
@@ -142,3 +143,4 @@ function renderTables() {
   $("#tsumN").textContent = gs.length ? `(${gs.length}개)` : "";
   $("#tsum").innerHTML = gs.map(([tb, ns]) => `<div class="tg"><b>${esc(tableLabel(tb))} <small>${ns.length}명</small></b><span>${esc(ns.join(", "))}</span></div>`).join("") || `<p class="hint">아직 배정이 없어요</p>`;
 }
+startPixmoji();
