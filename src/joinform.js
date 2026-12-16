@@ -200,6 +200,8 @@ const CSS = `
 .agate-box p { margin: 0; font-size: 13px; line-height: 1.6; color: #c9c0dc; }
 .agate-box input { font: inherit; font-size: 16px; color: #f4eefc; background: #15101f; border: 2px solid #4a3f6a; padding: 10px 12px; }
 .agate-box input:focus { outline: none; border-color: #ffd84a; }
+.agate-f { margin: 0; } .agate-f input { width: 100%; box-sizing: border-box; }
+.agate-box .btn.sub { background: #2a2140; color: #f4eefc; border-color: #4a3f6a; box-shadow: 0 3px 0 #0008; font-size: 14px; padding: 10px; }
 .kpick .hits { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 50vh; overflow-y: auto; }
 .kpick .hits button { font: inherit; font-size: 15px; width: 100%; display: flex; align-items: center; gap: 10px; padding: 6px 10px; color: #f4eefc; background: #221a36; border: 2px solid #4a3f6a; cursor: pointer; text-align: left; }
 .kpick .hits button:active { background: #ffd84a; color: #1c1624; }
@@ -516,12 +518,14 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
     });
     const adminOk = async () => { if (!adminKey.get()) return false; try { await adminPost("/api/admin/check", {}); return true; } catch { adminKey.set(""); return false; } };
     function adminGate(aid, done) {
-      const g = document.createElement("div"); g.className = "agate";
+      document.querySelectorAll(".agate.admin").forEach((x) => x.remove()); // 이미 떠 있으면 하나만
+      const g = document.createElement("div"); g.className = "agate admin";
       g.innerHTML = `<div class="agate-box"><b>🔒 관리자 이름이에요</b><p>${esc(ALL[aid].name)} 님은 관리자로 지정돼 있어요.<br>비밀번호를 넣거나, 관리자에게 권한을 요청해 주세요.</p>
-        <input type="password" placeholder="비밀번호" autocomplete="off"><div class="agate-msg"></div>
+        <form class="agate-f"><input type="password" placeholder="비밀번호" autocomplete="current-password" enterkeyhint="done"></form><div class="agate-msg"></div>
         <button type="button" class="btn" data-g="pw">확인</button><button type="button" class="btn sub" data-g="req">🙋 권한 요청하기</button><button type="button" class="btn sub" data-g="x">취소</button></div>`;
-      f.appendChild(g);
+      document.body.appendChild(g); // 입장 폼 밖에 띄워서 키보드 '완료'가 입장 폼을 제출하지 않게
       const pw = g.querySelector("input"), gm = g.querySelector(".agate-msg");
+      g.querySelector(".agate-f").addEventListener("submit", (e) => { e.preventDefault(); g.querySelector('[data-g="pw"]').click(); });
       let poll = 0;
       const close = () => { clearInterval(poll); g.remove(); };
       const pass = () => { close(); done(); };
