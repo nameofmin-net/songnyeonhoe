@@ -24,8 +24,6 @@ function overlay(host) {
     .intro canvas { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
     .intro .it { position: absolute; left: 0; right: 0; top: 0; padding: 7cqh 0 12cqh; background: linear-gradient(#0b0814dd 55%, #0b081400); text-align: center; font-family: Galmuri14, "Apple SD Gothic Neo", sans-serif; color: #fff6dc; font-size: 7cqw; letter-spacing: .04em; text-shadow: 0 .08em 0 #3a2410, 0 0 .5em #ffb44a88; opacity: 0; transform: translateY(.3em); transition: opacity .6s, transform .6s; }
     .intro .it.on { opacity: 1; transform: none; }
-    .intro .it.big { top: 50%; padding: 4cqh 0; background: linear-gradient(90deg, #0b081400, #0b0814c8 20%, #0b0814c8 80%, #0b081400); transform: translateY(-40%); }
-    .intro .it.big.on { transform: translateY(-50%); }
     .intro .it .pj { display: block; font-size: .5em; color: #fff; margin-bottom: .45em; letter-spacing: .06em; }
     .intro .it small { display: block; font-size: .38em; color: #ffd84a; margin-top: .5em; letter-spacing: .2em; }
   </style><canvas width="${W}" height="${H}"></canvas><div class="it"></div>`;
@@ -79,8 +77,7 @@ function together(host, sh, start) {
     const frame = (now) => {
       const ms = Math.min(Math.max(0, now - T0), DUR + 100000), f = Math.min(Math.max(0, ms - TITLE), SEASON) / SEASON * 3.999;
       // 첫 장면: 커튼이 열리면 바로 제목, TITLE 0.4초 전에 걷힌다
-      if (ms > 0 && now >= T0 && !tx.dataset.s) { tx.dataset.s = "1"; tx.className = "it big"; tx.innerHTML = big; requestAnimationFrame(() => tx.classList.add("on")); }
-      if (ms > TITLE - 400 && tx.dataset.s === "1") { tx.dataset.s = "2"; tx.classList.remove("on"); } // 0~4: 봄→여름→가을→겨울
+      if (ms > 0 && now >= T0 && !tx.dataset.s) { tx.dataset.s = "1"; tx.className = "it"; tx.innerHTML = big; requestAnimationFrame(() => tx.classList.add("on")); }
       const si = Math.floor(f), k = ease((f - si) * 2 - 1), a = S[si], b = S[Math.min(3, si + 1)];
       const cur = k > 0.5 ? b : a;
       // 하늘
