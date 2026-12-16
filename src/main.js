@@ -1955,7 +1955,20 @@ if (params.get("arrive")) setTimeout(() => randomArrivals(+params.get("arrive"),
 // 테스트용(서버에 아무것도 보내지 않음): ?debug 로 열면 콘솔에서 광장 캐릭터를 직접 움직일 수 있다
 // 관리자 PC 컨트롤러(왼쪽 칸)
 var ctlPC = null;
-if (ADMINPC) { const dock = document.createElement("div"); dock.id = "ctlDock"; document.querySelector(".col.left").appendChild(dock); ctlPC = mountController({ entries: () => present, dock }); }
+if (ADMINPC) {
+  // 왼쪽 칸: [🎮 컨트롤러] [⚙️ 설정(관리자 페이지)] 탭
+  const L = document.querySelector(".col.left"), tabs = document.createElement("div"), dock = document.createElement("div"), set = document.createElement("div");
+  tabs.id = "dockTabs"; tabs.innerHTML = `<button class="on" data-t="ctl">🎮 컨트롤러</button><button data-t="set">⚙️ 설정</button>`;
+  dock.id = "ctlDock"; set.id = "setDock"; set.hidden = true;
+  L.append(tabs, dock, set);
+  ctlPC = mountController({ entries: () => present, dock });
+  tabs.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    tabs.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+    const isSet = b.dataset.t === "set"; dock.hidden = isSet; set.hidden = !isSet;
+    if (isSet && !set.firstChild) set.innerHTML = `<iframe src="admin.html" title="설정"></iframe>`;
+  });
+}
 if (params.has("debug")) window.__plaza = { get people() { return people; }, styleOf, ride, explode: () => explodeTree(), leaveAll: () => { for (const id of [...present.keys()]) leave(id); }, show: (sh) => applyShow(sh), quiz: (q, v) => applyQuiz(q, v), vote: onVote, get qs() { return quizSt; }, ceremony: (on) => setCeremony(on), office: () => toggleOffice(), arrive: (id, m) => arrive(id, m || ""), emote: (m) => onEmote(m), out: (id) => kickOut(id), get present() { return present; } };
 (document.fonts?.ready ?? Promise.resolve()).then(() => requestAnimationFrame(tick));
 
