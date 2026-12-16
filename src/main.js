@@ -233,6 +233,14 @@ const LINES = [
   "오늘 드레스코드 레드!", "내년엔 더 잘될 거예요", "ㅋㅋㅋㅋㅋ", "소원 빌었어요 ✨", "선물 교환 하죠!",
 ];
 const SIT_LINES = ["두근두근 누가 받을까?", "대표님 멋있어요! 👏", "박수 준비~ 👏👏", "저 상 받고 싶다…", "곧 시작한다!", "조용조용 🤫", "올해 MVP 누구일까?", "사진 찍어야지 📸", "앞에 잘 보여요?", "와 무대 멋지다", "떨린다…", "상품 뭐예요? 🎁", "기대된다 ✨", "누구 상 받을 것 같아요?"];
+// 게임 중엔 게임에 맞는 대사만(평소 수다·인사는 쉬게)
+const GAME_LINES = {
+  quiz: ["O야 X야?", "확실해?", "나 믿고 따라와!", "이거 함정 아냐?", "에라 모르겠다", "50 대 50…", "정답 알 것 같아!", "옆 사람 따라가자", "이번엔 맞힌다!"],
+  sync: ["다들 뭐 골랐어?", "눈빛 교환 👀", "이거지!", "제발 같이 골라줘 🙏", "우리 팀 믿는다", "말하면 반칙 🤫", "싱크로 100% 가자!", "다수결이 정답!", "다들 이거 고르겠지?"],
+  race: ["달려!!", "우리 팀 화이팅!", "손가락 터지겠다", "1등 가자!", "숨차…", "더 빨리! 🔥", "따라잡아!"],
+  cho: ["초성 뭐였지?", "아 입에서 맴돌아", "알 것 같은데…", "힌트 주세요!", "먼저 맞힐 거야", "ㄱ…ㄴ…?", "아 그거!"],
+};
+const gameLines = () => (quizSt?.q ? GAME_LINES.quiz : syncSt?.s ? GAME_LINES.sync : raceSt?.r ? GAME_LINES.race : choSt?.c ? GAME_LINES.cho : null);
 const CEO_LINES = ["여러분 올 한 해 정말 고생 많으셨습니다!", "자, 시상식을 시작하겠습니다 🎤", "모두 박수 한번 주세요 👏", "내년에도 함께 갑시다!", "에헴… 마이크 테스트 🎤", "오늘 다들 멋지네요!"];
 const GREET = ["안녕하세요!", "오 반가워요!", "어, 왔어요?", "올해 수고 많았어요!", "여기서 보네요 ㅎㅎ"];
 const REPLY = ["네 반가워요 😊", "수고하셨어요~", "건배해요! 🥂", "내년에도 화이팅!", "ㅎㅎ 안녕하세요"];
@@ -297,8 +305,8 @@ class Resident {
   react() {
     const r = Math.random();
     if (this.state === "ride") { this.say(choose(this.d.rideLines || this.d.lines || LINES)); return; }
-    if (this.d.npc && r < 0.6) { this.say(choose(this.d.lines)); if (Math.random() < 0.4) this.play(confetti, false); this.hop = 0.7; return; }
-    if (r < 0.34) this.say(this.message && Math.random() < 0.35 ? this.message : choose(LINES));
+    if (this.d.npc && r < 0.6) { this.say(choose(gameLines() || this.d.lines)); if (Math.random() < 0.4) this.play(confetti, false); this.hop = 0.7; return; }
+    if (r < 0.34) { const g = gameLines(); this.say(g ? choose(g) : this.message && Math.random() < 0.35 ? this.message : choose(LINES)); }
     else if (r < 0.62) this.pop();
     else if (r < 0.74) { this.play(exclamation, false); }
     else {
@@ -379,7 +387,7 @@ class Resident {
       }
       if (!blocked(nx, ny)) { this.x = nx; this.y = ny; } else { this.state = "idle"; this.timer = rnd(0.3, 1); }
       if (Math.abs(vx) > Math.abs(vy) * 0.9) { this.dir = 2; this.flip = vx < 0; } else this.dir = vy > 0 ? 0 : 1;
-      if (Math.random() < dt * (this.d.npc ? 0.09 : 0.04)) this.say(choose(this.d.lines || LINES));
+      if (Math.random() < dt * (this.d.npc ? 0.09 : 0.04)) this.say(choose(gameLines() || this.d.lines || LINES));
     } else if (this.state === "chat") {
       if ((this.timer -= dt) <= 0) { this.state = "idle"; this.timer = rnd(0.5, 1.5); }
     } else {
@@ -436,7 +444,7 @@ class Resident {
     if (this.dance > 0) return;
     if (this.timer > 0) { this.timer -= dt; return; }
     this.state = s.stand ? "idle" : "sit"; this.dir = s.face ?? 1; this.flip = false;
-    const lines = this.d.name === CEO_NAME ? CEO_LINES : this.d.npc ? this.d.lines : SIT_LINES;
+    const lines = this.d.name === CEO_NAME ? CEO_LINES : this.d.npc ? this.d.lines : gameLines() || SIT_LINES;
     if (Math.random() < dt * (this.d.name === CEO_NAME ? 0.12 : this.d.npc ? 0.05 : 0.012)) this.say(choose(lines), 3.2);
   }
   /** 복장이 바뀌면 스프라이트·이펙트용 실루엣을 다시 만든다 */
@@ -785,6 +793,7 @@ function randomArrivals(n, local = false) {
 }
 
 function chats() {
+  if (gameLines()) return; // 게임 중엔 마주쳐도 인사 수다 안 함
   for (let i = 0; i < people.length; i++) {
     const a = people[i];
     if (a.state !== "walk" || a.chatCool > 0 || a.seat) continue;
