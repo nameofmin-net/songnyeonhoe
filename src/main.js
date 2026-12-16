@@ -1243,11 +1243,11 @@ function fillShow(sh) {
   const fit = (t, max, w) => Math.min(max, w / Math.max(1, [...String(t)].length)).toFixed(2) + "cqw";
   const pplHTML = `<div class="ppl">${sh.people.filter((id) => ALL[id]).map((id) => `<div class="pp" data-id="${id}"><div class="bub"></div><div class="emo"></div><canvas width="${SW}" height="${SH}"></canvas><b>${esc(ALL[id].name)}${ALL[id].rank ? `<small>${ALL[id].rank}</small>` : ""}</b></div>`).join("")}</div>`;
   if (sh.kind === "longsvc") {
-    // 🎖 장기근속상: ① 상 이름 + 근속 연수 ② 수상자 ③ 축하 + 금액
+    // 🎖 장기근속상: ① 장기근속상(작게) + "3년 장기근속상" ② 같은 제목 + 상금 + 수상자
+    const big = `${sh.years ? esc(sh.years) + " " : ""}${esc(sh.title)}`, small = `<div class="chips"><span class="chip">${esc(sh.title)}</span></div>`;
     showCard.innerHTML = `
-    <div class="mm mm-0"><div class="lk"><div class="lk-big" style="font-size:${fit(sh.title, 10, 56)}">${esc(sh.title)}</div>${sh.years ? `<div class="lk-sm">근속<br>${esc(sh.years)}</div>` : ""}</div></div>
-    <div class="mm mm-1"><div class="chips"><span class="chip">${esc(sh.title)}</span>${sh.years ? `<span class="chip line">근속 ${esc(sh.years)}</span>` : ""}</div>${pplHTML}</div>
-    <div class="mm mm-2"><div class="chips"><span class="chip">${esc(sh.title)}</span>${sh.years ? `<span class="chip line">근속 ${esc(sh.years)}</span>` : ""}</div><div class="mm-dt" style="font-size:5cqw">${sh.years ? `${esc(sh.years)} 동안 함께해 주셔서<br>감사합니다` : "함께해 주셔서 감사합니다"}</div>${sh.prize ? `<div class="sh-prize">${esc(sh.prize)}</div>` : ""}<div class="sh-congrats">CONGRATULATIONS!</div></div>`;
+    <div class="mm mm-0">${small}<div class="mm-dt ls-big" style="font-size:${fit(big.replace(/&[a-z]+;/g, "x"), 8, 60)}">${big}</div></div>
+    <div class="mm mm-1">${small}<div class="mm-dt" style="font-size:${fit(big, 4.6, 50)}">${big}</div>${sh.prize ? `<div class="sh-prize ls-prize">상금 : ${esc(sh.prize)}</div>` : ""}${pplHTML}</div>`;
     walkers = []; cancelAnimationFrame(walkRaf); walkRaf = 0; return;
   }
   // ① 프로젝트 공로상(작게) + 상 이름 ② 상 이름(작게) + 프로젝트 + 수상자 ③ 상 이름·프로젝트(작게) + 설명 타이틀 + 설명
@@ -1401,10 +1401,10 @@ async function doShow(sh) {
   showCur = sh;
   if (sh.step === prev && !isNew) return;
   stepClass(sh.step);
-  if (sh.step >= 1 && prev < 1) { sfx.drumroll(0.7); await wait(80); startWalkers(); }
+  if (sh.step >= 1 && prev < 1) { sfx.drumroll(0.7); await wait(80); startWalkers(); if (sh.kind === "longsvc") { setTimeout(() => coinBurst(showCard.querySelector(".ls-prize")), 600); setTimeout(() => { sfx.fanfare(); sfx.applause(3); confettiRain(); for (const id of sh.people) people.find((p) => p.d.id === id)?.emote("party"); }, 1400); } }
   if (sh.step === 0 && prev > 0) setTimeout(() => coinBurst(showCard.querySelector(".up-i .sh-prize")), 400);
   if (sh.step === 0) { cancelAnimationFrame(walkRaf); walkRaf = 0; walkers = []; showCard.querySelectorAll(".pp").forEach((e) => { e.classList.remove("here"); e.style.transform = ""; }); }
-  if (sh.step === 2) { sfx.fanfare(); sfx.applause(3); confettiRain(); for (const id of sh.people) people.find((p) => p.d.id === id)?.emote("party"); if (sh.kind === "longsvc") setTimeout(() => coinBurst(showCard.querySelector(".mm-2 .sh-prize")), 500); }
+  if (sh.step === 2) { sfx.fanfare(); sfx.applause(3); confettiRain(); for (const id of sh.people) people.find((p) => p.d.id === id)?.emote("party"); }
 }
 // ---------- 올해의 유플리더스: 오프닝 → 상 소개 → 레이스(막판 역전) → 축하 ----------
 function uplHTML(sh) {
