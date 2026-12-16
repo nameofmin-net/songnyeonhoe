@@ -1,5 +1,6 @@
 // 어드민 컨트롤러(최민우 폰): 시상 메뉴 만들기·수정·삭제, 광장 무대 재생(커튼 → 타이틀 → 수상자 → 축하)
-import { ALL, adminKey, adminPost, avatarURL, sortedByName, API } from "./joinform.js";
+import { ALL, adminKey, adminPost, avatarURL, sortedByName, API, allTables, tableOf, tableLabel } from "./joinform.js";
+const tableList = () => [...new Set(Object.values(allTables()))].sort((a, b) => (/^\d+$/.test(a) && /^\d+$/.test(b) ? a - b : a.localeCompare(b, "ko", { numeric: true })));
 export const giftImg = (sid, g) => (g && g.v ? `${API}/api/gift/img?sid=${sid}&n=${g.n}&v=${g.v}` : "");
 // 사진을 가로·세로 최대 360px JPEG로 줄인다(서버 저장·전송 부담 줄이기)
 const shrinkImage = (file) => new Promise((ok, no) => {
@@ -125,6 +126,12 @@ const CSS = `
 .ctl .cta-c { position: sticky; bottom: -14px; z-index: 5; margin: 0 -14px -14px; padding: 12px 14px calc(14px + env(safe-area-inset-bottom)); background: #110d18; box-shadow: 0 -10px 16px #110d18; display: flex; } .ctl .cta-c .big { flex: 1; }
 .ctl .sopts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .ctl .sopts input { font: inherit; font-size: 15px; color: #f4eefc; background: #15101f; border: 2px solid #4a3f6a; padding: 9px 10px; border-radius: 0; width: 100%; box-sizing: border-box; }
+.ctl .sgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ctl .scard { background: #1c1630; border: 2px solid #3a2f52; padding: 10px; display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.ctl .scard b { font-weight: normal; font-size: 15px; } .ctl .scard i { font-style: normal; font-size: 26px; color: #ffd84a; }
+.ctl .scard .srow { display: flex; gap: 6px; width: 100%; } .ctl .scard .srow button { flex: 1; padding: 10px 4px; font-size: 15px; } .ctl .scard .srow .ghost { flex: .7; font-size: 13px; }
+.ctl .wgive { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .ctl .wgive small { width: 100%; font-size: 12px; color: #ffd84a; }
+.ctl .wgive button { font: inherit; font-size: 14px; padding: 9px 12px; background: #5ae08a; color: #1c1624; border: 2px solid #b8f4cc; cursor: pointer; } .ctl .wgive button.done { background: #2a2140; color: #9a90b0; border-color: #4a3f6a; }
 .ctl .tag.c { background: #0029d2; color: #fff; }
 `;
 
@@ -133,7 +140,7 @@ export function mountController({ entries, dock = null }) {
   const el = document.createElement("div");
   el.className = dock ? "ctl dock" : "ctl"; el.hidden = true;
   (dock || document.body).appendChild(el);
-  let quizQs = [], quiz = null, votes = {}, qdraft = null, syncQs = [], sync = null, svotes = {}, sdraft = null, race = null;
+  let quizQs = [], quiz = null, votes = {}, qdraft = null, syncQs = [], sync = null, svotes = {}, sdraft = null, race = null, scores = {};
   let menus = [], show = null, mode = null, view = "list", draft = null, query = "", sortMode = "here", busy = false, msg = "";
 
   const call = async (path, body) => {
@@ -157,7 +164,7 @@ export function mountController({ entries, dock = null }) {
     if (!(await ensureKey())) return;
     remember(true);
     el.hidden = false; view = "list"; msg = "불러오는 중…"; render();
-    try { const r = await call("/api/menus"); menus = r.menus; show = r.show; mode = r.mode; quizQs = r.quizQs || []; quiz = r.quiz; votes = r.votes || {}; syncQs = r.syncQs || []; sync = r.sync; race = r.race; svotes = r.svotes || {}; msg = ""; render(); } catch { /* 위에서 처리 */ }
+    try { const r = await call("/api/menus"); menus = r.menus; show = r.show; mode = r.mode; quizQs = r.quizQs || []; quiz = r.quiz; votes = r.votes || {}; syncQs = r.syncQs || []; sync = r.sync; race = r.race; scores = r.scores || {}; svotes = r.svotes || {}; msg = ""; render(); } catch { /* 위에서 처리 */ }
   }
   const close = () => { if (dock) return; el.hidden = true; remember(false); };
   if (dock) setTimeout(() => open(), 0);
@@ -167,6 +174,7 @@ export function mountController({ entries, dock = null }) {
     if (view === "edit") return renderEdit();
     if (view === "quiz") return renderQuiz();
     if (view === "sync") return renderSyncEdit();
+    if (view === "score") return renderScore();
     const m = show && menus.find((x) => x.sid === show.sid);
     const tagOf = (k) => (k === "upleaders" ? ["u", "🏆"] : k === "cover" ? ["c", "📜"] : k === "gift" ? ["c", "🎁"] : ["", "🏅"]);
     const qst = quiz ? (quiz.phase === "end" ? "끝" : quiz.phase === "ready" ? "대기" : `Q${quiz.idx + 1}`) : `${quizQs.length}문제`;
@@ -174,19 +182,40 @@ export function mountController({ entries, dock = null }) {
       <div class="ctl-head"><b>🎮</b><button data-a="close" aria-label="닫기">✕</button></div>
       <div class="ctl-body">
         ${show && m ? remoteHTML(m) : ""}
+        <div class="item base"><span class="ic">🏆</span><span class="nm">테이블 점수 <small>${Object.keys(scores).length ? `1위 ${esc(topTable())}` : "0점"}</small></span><button class="ib go" data-a="score" aria-label="점수 주기">＋</button></div>
         <div class="item base ${quiz ? "live" : ""}"><span class="ic">⭕</span><span class="nm">OX 퀴즈 <small>${qst}</small></span>
           ${quiz ? "" : `<button class="ib" data-a="qedit" aria-label="문제 설정">✏️</button><button class="ib go" data-a="qstart" ${busy || !quizQs.length ? "disabled" : ""} aria-label="시작">▶</button>`}</div>
-        ${quiz ? `<div class="remote">${quizRemoteHTML()}</div>` : ""}
+        ${quiz ? `<div class="remote">${quizRemoteHTML()}${quiz.phase === "end" ? winGive(quizWinners(), "🏆 끝까지 살아남은 테이블") : ""}</div>` : ""}
         <div class="item base ${sync ? "live" : ""}"><span class="ic">🔗</span><span class="nm">싱크로율 <small>${sync ? (sync.phase === "end" ? "끝" : sync.phase === "ready" ? "대기" : `Q${sync.idx + 1}`) : `${syncQs.length}문제`}</small></span>
           ${sync ? "" : `<button class="ib" data-a="sedit" aria-label="질문 설정">✏️</button><button class="ib go" data-a="sstart" ${busy || !syncQs.length ? "disabled" : ""} aria-label="시작">▶</button>`}</div>
         ${sync ? `<div class="remote">${syncRemoteHTML()}</div>` : ""}
         <div class="item base ${race ? "live" : ""}"><span class="ic">🏃</span><span class="nm">테이블 달리기 <small>${race ? (race.phase === "ready" ? "대기" : race.phase === "run" ? "달리는 중" : "결과") : "20초"}</small></span>
           ${race ? "" : `<button class="ib go" data-a="rready" ${busy ? "disabled" : ""} aria-label="열기">▶</button>`}</div>
-        ${race ? `<div class="remote"><div class="rrow">${race.phase === "run" ? `<span class="big next" style="text-align:center">🏃 달리는 중…</span>` : `<button class="big next" data-a="rstart" ${busy ? "disabled" : ""}>${race.phase === "end" ? "↺ 다시 달리기" : "🔫 출발"}</button>`}<button class="ib red" data-a="rstop" ${busy ? "disabled" : ""} aria-label="끝내기">■</button></div></div>` : ""}
+        ${race ? `<div class="remote"><div class="rrow">${race.phase === "run" ? `<span class="big next" style="text-align:center">🏃 달리는 중…</span>` : `<button class="big next" data-a="rstart" ${busy ? "disabled" : ""}>${race.phase === "end" ? "↺ 다시 달리기" : "🔫 출발"}</button>`}<button class="ib red" data-a="rstop" ${busy ? "disabled" : ""} aria-label="끝내기">■</button></div>${race.phase === "end" ? winGive(raceWinner(), "🏆 1등") : ""}</div>` : ""}
         ${menus.map((x) => { const [tc, ti] = tagOf(x.kind); return `
           <div class="item mi" data-msid="${x.sid}"><span class="drag" aria-label="순서 바꾸기">⋮⋮</span><span class="ic ${tc}">${ti}</span><span class="nm">${esc(x.name)}</span>
             <button class="ib" data-a="edit" data-sid="${x.sid}" aria-label="수정">✏️</button><button class="ib" data-a="del" data-sid="${x.sid}" aria-label="삭제">🗑</button><button class="ib go" data-a="play" data-sid="${x.sid}" ${busy ? "disabled" : ""} aria-label="재생">▶</button></div>`; }).join("")}
         <button class="big" data-a="new">＋</button>
+        <div class="msg">${esc(msg)}</div>
+      </div>`;
+  }
+  function topTable() { const e = Object.entries(scores).sort((a, b) => b[1] - a[1])[0]; return e ? `${tableLabel(e[0])} ${e[1]}점` : ""; }
+  function raceWinner() { if (!race || race.phase !== "end") return []; const tot = race.totals || {}, pl = race.players || {}; const best = Object.keys(tot).sort((a, b) => tot[b] / (pl[b] || 1) - tot[a] / (pl[a] || 1))[0]; return best ? [best] : []; }
+  function quizWinners() { if (!quiz) return []; const out = new Set(quiz.out || []), here = entries(); const ts = new Set(); for (const id of here.keys()) if (!out.has(id) && tableOf(id)) ts.add(tableOf(id)); return [...ts]; }
+  // 우승 테이블에 +100 바로 주기(이미 준 판은 표시)
+  const given = new Set();
+  function winGive(ts, label) {
+    if (!ts.length) return "";
+    return `<div class="wgive"><small>${label}</small>${ts.map((t) => `<button class="${given.has(gkey(t)) ? "done" : ""}" data-a="wgive" data-t="${esc(t)}">${esc(tableLabel(t))} ${given.has(gkey(t)) ? "✓" : "+100"}</button>`).join("")}</div>`;
+  }
+  const gkey = (t) => `${race?.startAt || ""}|${quiz?.at || ""}|${t}`;
+  function renderScore() {
+    const ts = tableList();
+    el.innerHTML = `
+      <div class="ctl-head"><b>🏆 테이블 점수</b><button data-a="back">닫기</button></div>
+      <div class="ctl-body">
+        ${ts.length ? `<div class="sgrid">${ts.map((t) => `<div class="scard"><b>${esc(tableLabel(t))}</b><i>${scores[t] || 0}</i><div class="srow"><button class="ghost" data-a="sminus" data-t="${esc(t)}">−100</button><button class="big" data-a="splus" data-t="${esc(t)}">+100</button></div></div>`).join("")}</div>` : `<div class="empty">테이블 배정이 없어요.<br>⚙️ 설정에서 테이블을 먼저 정해 주세요.</div>`}
+        <button class="ghost" data-a="sreset">점수 전부 0으로</button>
         <div class="msg">${esc(msg)}</div>
       </div>`;
   }
@@ -425,6 +454,11 @@ export function mountController({ entries, dock = null }) {
       try { const r = await call("/api/race/ctl", { action }); race = r.race; msg = ""; } catch (err) { msg = err.message === "forbidden" ? "" : "광장에 보내지 못했어요."; }
       setTimeout(() => { busy = false; render(); }, 900); render();
     };
+    const addScore = async (tables, delta) => { try { const r = await call("/api/admin/score", { tables, delta }); scores = r.scores; } catch { msg = "점수를 저장하지 못했어요."; } };
+    if (a === "score") { msg = ""; view = "score"; return render(); }
+    if (a === "splus" || a === "sminus") { await addScore([b.dataset.t], a === "splus" ? 100 : -100); return renderScore(); }
+    if (a === "sreset") { if (!confirm("모든 테이블 점수를 0으로 할까요?")) return; try { const r = await call("/api/admin/score", { reset: true }); scores = r.scores; } catch {} return renderScore(); }
+    if (a === "wgive") { const t = b.dataset.t, k = gkey(t); if (given.has(k)) { if (!confirm(`${tableLabel(t)}에 이미 줬어요. 한 번 더 줄까요?`)) return; } await addScore([t], 100); given.add(k); return render(); }
     if (a === "rready") return rctl("ready");
     if (a === "rstart") return rctl("start");
     if (a === "rstop") return rctl("stop");
@@ -523,6 +557,7 @@ export function mountController({ entries, dock = null }) {
     onShow(sh) { show = sh; if (sh?.kind === "gift") { const i = menus.findIndex((x) => x.sid === sh.sid); if (i >= 0) menus[i] = { ...menus[i], opened: sh.opened, gifts: sh.gifts }; } if (!el.hidden && view === "list") render(); },
     onMode(m) { mode = m; if (!el.hidden && view === "list") render(); },
     onQuiz(q, v) { quiz = q; votes = v || {}; if (!el.hidden && view === "list") render(); },
+    onScores(sc) { scores = sc || {}; if (!el.hidden && (view === "score" || view === "list") && !busy) render(); },
     onRace(r) { const ph = race?.phase; race = r; if (!el.hidden && view === "list" && (!r || r.phase !== ph)) render(); },
     onSync(q, v) { sync = q; svotes = v || {}; if (!el.hidden && view === "list") render(); },
     onSvote(m) { svotes[m.id] = m.pick; if (!el.hidden && view === "list" && !busy) render(); },

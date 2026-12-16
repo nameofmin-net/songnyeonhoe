@@ -123,6 +123,7 @@ export function connectLive(h) {
       else if (m.type === "quiz") h.quiz?.(m.quiz, m.votes || {});
       else if (m.type === "vote") h.vote?.(m);
       else if (m.type === "sync") h.sync?.(m.sync, m.votes || {});
+      else if (m.type === "scores") h.scores?.(m.scores || {});
       else if (m.type === "race") { raceClock = (m.now || Date.now()) - Date.now(); h.race?.(m.race); }
       else if (m.type === "svote") h.svote?.(m);
     };

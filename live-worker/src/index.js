@@ -59,6 +59,7 @@ export class Room extends DurableObject {
     ctx.blockConcurrencyWhile(async () => { this.show = (await ctx.storage.get("show")) || null; this.mode = (await ctx.storage.get("mode")) || null; this.quizQs = (await ctx.storage.get("quizQs")) || []; this.quiz = (await ctx.storage.get("quiz")) || null; this.office = !!(await ctx.storage.get("office")); this.admins = (await ctx.storage.get("admins")) || null; this.tables = (await ctx.storage.get("tables")) || {}; this.closed = !!(await ctx.storage.get("closed")); this.syncQs = (await ctx.storage.get("syncQs")) || []; this.sync = (await ctx.storage.get("sync")) || null;
       // 투표는 저장소에도 남겨 둔다(서버가 재시작돼도 집계가 사라지지 않게)
       const toMap = (o) => new Map(Object.entries(o || {}).map(([k, v]) => [Number(k), v]));
+      this.scores = (await ctx.storage.get("scores")) || {};
       this.race = (await ctx.storage.get("race")) || null; this.raceTaps = toMap(await ctx.storage.get("raceTaps"));
       this.syncVotes = toMap(await ctx.storage.get("syncVotes")); this.votes = toMap(await ctx.storage.get("quizVotes")); });
     this.reqs = new Map(); this.reqN = 0;
@@ -116,6 +117,7 @@ export class Room extends DurableObject {
       server.send(JSON.stringify({ type: "tables", map: this.tables }));
       server.send(JSON.stringify({ type: "closed", on: this.closed }));
       server.send(JSON.stringify({ type: "race", race: this.raceView(), now: Date.now() }));
+      server.send(JSON.stringify({ type: "scores", scores: this.scores }));
       server.send(JSON.stringify({ type: "sync", sync: this.sync, votes: Object.fromEntries(this.syncVotes) }));
       server.send(JSON.stringify({ type: "quiz", quiz: this.quiz, votes: Object.fromEntries(this.votes) }));
       return new Response(null, { status: 101, webSocket: client });
@@ -270,6 +272,14 @@ export class Room extends DurableObject {
     if (path.startsWith("/api/admin/")) {
       if (!this.admin(req)) return json(req, { error: "forbidden" }, 403);
       if (path === "/api/admin/check") return json(req, { ok: true });
+      // 🏆 테이블 점수: { 테이블: 점수 } 더하기·빼기·초기화
+      if (path === "/api/admin/score") {
+        if (body.reset) this.scores = {};
+        else for (const t of (Array.isArray(body.tables) ? body.tables : [body.table]).slice(0, 60)) { const k = String(t ?? "").slice(0, 10), d = Math.max(-1000, Math.min(1000, Math.round(Number(body.delta) || 0))); if (k) this.scores[k] = Math.max(0, (this.scores[k] || 0) + d); }
+        await this.ctx.storage.put("scores", this.scores);
+        this.broadcast({ type: "scores", scores: this.scores });
+        return json(req, { ok: true, scores: this.scores });
+      }
       if (path === "/api/admin/list") return json(req, { ok: true, admins: this.admins, tables: this.tables, closed: this.closed, reqs: [...this.reqs.values()].filter((r) => r.status === "wait") });
       if (path === "/api/admin/set") {
         this.admins = (Array.isArray(body.ids) ? body.ids : []).map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n < MAX).slice(0, 30);
@@ -307,7 +317,7 @@ export class Room extends DurableObject {
     if (path.startsWith("/api/menu") || path === "/api/show" || path === "/api/mode" || path === "/api/office" || path === "/api/reload" || path === "/api/music" || path.startsWith("/api/quiz") || path.startsWith("/api/gift/") || path.startsWith("/api/sync/") || path === "/api/race/ctl") {
       if (!this.admin(req)) return json(req, { error: "forbidden" }, 403);
       const txt = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
-      if (path === "/api/menus") return json(req, { ok: true, menus: this.menus(), show: this.show, mode: this.mode, quizQs: this.quizQs, quiz: this.quiz, votes: Object.fromEntries(this.votes), race: this.raceView(), syncQs: this.syncQs, sync: this.sync, svotes: Object.fromEntries(this.syncVotes) });
+      if (path === "/api/menus") return json(req, { ok: true, menus: this.menus(), show: this.show, mode: this.mode, quizQs: this.quizQs, quiz: this.quiz, votes: Object.fromEntries(this.votes), race: this.raceView(), scores: this.scores, syncQs: this.syncQs, sync: this.sync, svotes: Object.fromEntries(this.syncVotes) });
       if (path === "/api/quiz/save") {
         this.quizQs = (Array.isArray(body.questions) ? body.questions : []).slice(0, 50).map((q) => ({ q: txt(q.q, 80), a: q.a === "X" ? "X" : "O" })).filter((q) => q.q);
         await this.ctx.storage.put("quizQs", this.quizQs);

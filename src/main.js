@@ -1765,6 +1765,23 @@ function renderQuizBar() {
   el.innerHTML = `<small>Q${q.idx + 1}${q.total ? ` / ${q.total}` : ""}</small><b>${esc(q.q)}</b>${q.phase === "reveal" ? `<i class="ans ${q.a === "O" ? "o" : "x"}">정답 ${q.a === "O" ? "⭕" : "❌"}</i>` : ""}<span>⭕ ${c.O} · ❌ ${c.X}</span>`;
 }
 
+// ---------- 🏆 테이블 점수판: 게임 중엔 오른쪽 채팅 대신 보여 준다 ----------
+var scoreSt = {}, scorePrev = {};
+function scoreVis() {
+  const on = !!(quizSt?.q || syncSt?.s || raceSt?.r);
+  document.body.classList.toggle("scoring", on);
+  if (on) renderScoreboard();
+}
+function renderScoreboard() {
+  const box = $("#scoreList"); if (!box) return;
+  const ts = [...new Set([...Object.values(allTables()), ...Object.keys(scoreSt)])];
+  const rows = ts.map((t) => [t, scoreSt[t] || 0]).sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0]), "ko", { numeric: true }));
+  const max = Math.max(100, ...rows.map((r) => r[1]));
+  box.innerHTML = rows.length ? rows.map(([t, v], i) => `<li class="${v > (scorePrev[t] || 0) ? "up" : ""}${i === 0 && v > 0 ? " top" : ""}"><b>${i + 1}</b><span>${esc(tableLabel(t))}</span><div class="sb"><i style="width:${(v / max) * 100}%"></i></div><em>${v}</em></li>`).join("") : `<li class="none">테이블 배정이 없어요</li>`;
+  if (rows.some(([t, v]) => v > (scorePrev[t] || 0)) && Object.keys(scorePrev).length) sfx.coins?.();
+  scorePrev = { ...scoreSt };
+}
+
 // ---------- 게임 전환 효과: 화면을 덮었다가(가운데서 장면 교체) 걷힌다 ----------
 function transit(kind, swap) {
   const el = document.createElement("div"); el.className = "trans " + kind;
@@ -2030,9 +2047,10 @@ connectLive({
   mode: (m) => { setCeremony(m === "ceremony"); ctlPC?.onMode(m); },
   office: (on) => { if (!!on !== officeOn) toggleOffice(); },
   reload: () => location.reload(), music: (play) => { if (!tvAudio) return; if (play) tvPlay(); else tvAudio.pause(); },
-  quiz: (q, v) => { applyQuiz(q, v); ctlPC?.onQuiz(q, v); },
-  sync: (q, v) => { applySync(q, v); ctlPC?.onSync(q, v); },
-  race: (r) => { applyRace(r); ctlPC?.onRace(r); },
+  quiz: (q, v) => { applyQuiz(q, v); ctlPC?.onQuiz(q, v); scoreVis(); },
+  sync: (q, v) => { applySync(q, v); ctlPC?.onSync(q, v); scoreVis(); },
+  race: (r) => { applyRace(r); ctlPC?.onRace(r); scoreVis(); },
+  scores: (sc) => { scoreSt = sc || {}; renderScoreboard(); ctlPC?.onScores(sc); },
   svote: (m) => { onSvote(m); ctlPC?.onSvote(m); },
   vote: (m) => { onVote(m); ctlPC?.onVote(m); },
   status: (on) => { online = on; const el = $("#live"); el.textContent = on ? "● 실시간 연결됨" : "○ 연결 중…"; el.className = on ? "on" : ""; },

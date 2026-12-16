@@ -238,6 +238,17 @@
   #show .pp b { font-weight: 700; background: #0029d2; }
   #show .pp canvas { filter: drop-shadow(0 0 1.2cqw #2f5bff88); }
   #show.mt .sh-congrats { position: static; display: block; font-size: 2.4cqw; font-weight: 900; letter-spacing: .3em; color: #39ff7a; text-shadow: none; margin-top: 1cqh; }
+  /* 🏆 테이블 점수판(게임 중엔 채팅 대신) */
+  .panel.score { display: none; }
+  body.scoring .panel.score { display: flex; flex-direction: column; } body.scoring .panel.chat { display: none; }
+  #scoreList { list-style: none; margin: 0; padding: 8px 10px; display: flex; flex-direction: column; gap: 5px; overflow-y: auto; flex: 1; }
+  #scoreList li { display: grid; grid-template-columns: 22px 1fr 54px; grid-template-rows: auto 6px; column-gap: 8px; align-items: center; padding: 6px 8px; background: #221a36; border: 2px solid #3a2f52; }
+  #scoreList li b { grid-row: span 2; color: #ffd84a; font-weight: normal; font-size: 16px; text-align: center; } #scoreList li span { font-size: 15px; }
+  #scoreList li em { grid-row: span 2; font-style: normal; font-size: 18px; color: #fff; text-align: right; }
+  #scoreList .sb { grid-column: 2; height: 6px; background: #15101f; } #scoreList .sb i { display: block; height: 100%; background: linear-gradient(90deg, #ffd84a, #ff8a3a); transition: width .6s; }
+  #scoreList li.top { border-color: #ffd84a; } #scoreList li.up { animation: scUp .9s ease-out; }
+  @keyframes scUp { 0% { background: #ffd84a; } 100% { background: #221a36; } }
+  #scoreList li.none { display: block; text-align: center; color: #7a7090; }
   /* 게임 전환 효과 */
   .trans { position: absolute; inset: 0; z-index: 9; pointer-events: none; overflow: hidden; display: flex; align-items: center; justify-content: center; }
   .trans b { position: relative; z-index: 2; font-weight: normal; font-size: 9cqw; color: #fff; opacity: 0; animation: trTxt 1.4s steps(1) forwards; }
@@ -385,6 +396,7 @@
       <div id="show"><div class="sh-back"></div><canvas class="sh-pix"></canvas><div class="sh-card"></div><div class="sh-conf"></div><canvas class="curtain"></canvas><div class="valance"></div></div>
     </div>
     <div class="col right">
+      <section class="panel score"><h2>🏆 테이블 점수</h2><ul id="scoreList"></ul></section>
       <section class="panel chat">
         <h2>실시간 채팅 <span class="cnt" id="chatN"></span></h2>
         <ul id="chatList"></ul>
