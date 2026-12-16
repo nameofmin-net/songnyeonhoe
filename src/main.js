@@ -1857,21 +1857,38 @@ function applyRace(r) {
   if (!raceSt.r) { el.hidden = true; el.innerHTML = ""; if (was) setTrack("carol"); return; }
   if (!was) { setTrack("quiz"); sfx.boom(); }
   const lanes = raceLanes();
+  // 2.5D 경기장: 위는 관중석, 아래로 갈수록 넓어지는 원근 트랙(SVG 1000×560 좌표)
+  const n = Math.max(1, lanes.length), TY0 = 205, TY1 = 548, Y = (t) => TY0 + (TY1 - TY0) * t, XL = (t) => 230 - 210 * t, XR = (t) => 770 + 210 * t;
   if (!el.dataset.built || el.dataset.built !== lanes.map((l) => l.t).join("|") || !was) {
     el.dataset.built = lanes.map((l) => l.t).join("|");
-    el.innerHTML = `<div class="rv-head"><small>TABLE RACE</small><b>🏃 테이블 달리기</b><span class="rv-time"></span></div>
-      <div class="rv-track">${lanes.map((l, i) => `<div class="rv-lane" data-t="${esc(l.t)}"><span class="rv-lb">${esc(tableLabel(l.t).replace(" 테이블", ""))}</span><div class="rv-run"><img alt="" src="${avatarURL(l.rep, 3)}" style="animation-delay:${-(i % 4) * 0.07}s"></div><i class="rv-sc">0</i></div>`).join("")}<div class="rv-goal"></div></div>
+    const crowd = []; for (let i = 0; i < 520; i++) { const row = i % 9, x = (i * 37.7) % 1000, y = 60 + row * 15 + (x % 7); crowd.push(`<rect x="${x.toFixed(0)}" y="${y}" width="7" height="9" fill="${["#ff5a7a", "#ffd84a", "#3ad0ff", "#5ae08a", "#ffffff", "#ff9a3a", "#b48aff"][(i * 13) % 7]}" opacity="${0.55 + ((i * 7) % 5) / 10}"/>`); }
+    const flags = Array.from({ length: 9 }, (_, i) => `<g transform="translate(${70 + i * 107},22)"><rect x="0" y="0" width="2" height="34" fill="#ddd"/><rect x="2" y="0" width="22" height="14" fill="${["#ff3a4a", "#2f6ad8", "#ffd84a", "#1fae5a", "#111"][i % 5]}"/></g>`).join("");
+    let track = `<polygon points="${XL(0)},${Y(0)} ${XR(0)},${Y(0)} ${XR(1)},${Y(1)} ${XL(1)},${Y(1)}" fill="url(#rvTrack)"/>`;
+    for (let i = 0; i <= n; i++) { const t = i / n; track += `<line x1="${XL(t)}" y1="${Y(t)}" x2="${XR(t)}" y2="${Y(t)}" stroke="#fff" stroke-opacity=".85" stroke-width="${1 + t * 2.5}"/>`; }
+    const sx = (t) => XL(t) + (XR(t) - XL(t)) * 0.07, fx = (t) => XL(t) + (XR(t) - XL(t)) * 0.93;
+    track += `<line x1="${sx(0)}" y1="${Y(0)}" x2="${sx(1)}" y2="${Y(1)}" stroke="#fff" stroke-width="5"/>`;
+    for (let k = 0; k < 24; k++) { const t0 = k / 24, t1 = (k + 1) / 24; track += `<polygon points="${fx(t0)},${Y(t0)} ${fx(t0) + 9 + 9 * t0},${Y(t0)} ${fx(t1) + 9 + 9 * t1},${Y(t1)} ${fx(t1)},${Y(t1)}" fill="${k % 2 ? "#111" : "#fff"}"/>`; }
+    lanes.forEach((l, i) => { const t = (i + 0.5) / n; track += `<text x="${sx(t) - 16 - 14 * t}" y="${Y(t) + 5 + 3 * t}" font-size="${12 + 12 * t}" fill="#fff" text-anchor="end" font-family="Galmuri14">${esc(String(l.t))}</text>`; });
+    el.innerHTML = `<svg class="rv-bg" viewBox="0 0 1000 560" preserveAspectRatio="none">
+        <defs><linearGradient id="rvSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1840"/><stop offset="1" stop-color="#1e3a7a"/></linearGradient>
+        <linearGradient id="rvTrack" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8482a"/><stop offset="1" stop-color="#d4643a"/></linearGradient>
+        <radialGradient id="rvLight" cx=".5" cy="0" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+        <rect width="1000" height="560" fill="url(#rvSky)"/><rect y="50" width="1000" height="150" fill="#1a2238"/>${crowd.join("")}
+        <rect y="186" width="1000" height="20" fill="#0f6a3a"/><rect y="198" width="1000" height="8" fill="#1d8a4a"/>${flags}
+        <rect x="380" y="6" width="240" height="44" fill="#000" stroke="#ffd84a" stroke-width="2"/>
+        ${track}<rect width="1000" height="560" fill="url(#rvLight)"/></svg>
+      <div class="rv-board"><small>TABLE RACE</small><span class="rv-time"></span></div>
+      <div class="rv-runners">${lanes.map((l, i) => `<div class="rv-run" data-t="${esc(l.t)}" style="--s:${(0.5 + 0.55 * ((i + 0.5) / n)).toFixed(3)};top:${((Y((i + 1) / n) - 3) / 560 * 100).toFixed(2)}%;z-index:${i + 1}"><img alt="" src="${avatarURL(l.rep, 3)}" style="animation-delay:${-(i % 4) * 0.07}s"></div>`).join("")}</div>
       <div class="rv-cd"></div><div class="rv-end" hidden></div>`;
   }
   el.hidden = false;
   const r2 = raceSt.r, tot = r2.totals || {}, pl = r2.players || {};
   const avg = (t) => (tot[t] || 0) / Math.max(1, pl[t] || 0), top = Math.max(0, ...lanes.map((l) => avg(l.t))), goal = Math.max(120, top);
   const order = lanes.map((l) => l.t).sort((a, b) => avg(b) - avg(a));
-  el.querySelectorAll(".rv-lane").forEach((ln) => {
-    const t = ln.dataset.t, a = avg(t);
-    ln.style.setProperty("--x", Math.min(1, a / goal));
-    ln.querySelector(".rv-sc").textContent = Math.round(a);
-    ln.classList.toggle("lead", a > 0 && order[0] === t);
+  el.querySelectorAll(".rv-run").forEach((rn, i) => {
+    const t = rn.dataset.t, p = Math.min(1, avg(t) / goal), tt = (i + 0.5) / n, x = XL(tt) + (XR(tt) - XL(tt)) * (0.07 + 0.86 * p);
+    rn.style.left = (x / 10).toFixed(2) + "%";
+    rn.classList.toggle("lead", avg(t) > 0 && order[0] === t);
   });
   const cd = el.querySelector(".rv-cd"), tm = el.querySelector(".rv-time"), end = el.querySelector(".rv-end");
   end.hidden = r2.phase !== "end";
@@ -1881,7 +1898,7 @@ function applyRace(r) {
     if (raceSt.ended !== String(r2.startAt)) {
       raceSt.ended = String(r2.startAt);
       const m = r2.mvp && ALL[r2.mvp.id];
-      end.innerHTML = `<small>최종 순위 · 테이블 평균 터치</small><div class="rv-pod">${order.slice(0, 3).map((t, i) => `<div class="p${i + 1}"><b>${["🥇", "🥈", "🥉"][i]}</b><span>${esc(tableLabel(t))}</span><i>${Math.round(avg(t))}회</i></div>`).join("")}</div>${m ? `<em>⚡ 손가락 MVP ${esc(m.name)} · ${r2.mvp.n}회</em>` : ""}`;
+      end.innerHTML = `<small>🏅 최종 순위</small><div class="rv-pod">${order.slice(0, 3).map((t, i) => `<div class="p${i + 1}"><b>${["🥇", "🥈", "🥉"][i]}</b><span>${esc(tableLabel(t))}</span></div>`).join("")}</div>${m ? `<em>⚡ 손가락 MVP ${esc(m.name)}</em>` : ""}`;
       sfx.fanfare(); sfx.applause(3); confettiRain();
     }
     return;

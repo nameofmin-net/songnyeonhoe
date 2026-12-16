@@ -238,19 +238,19 @@
   #show .pp b { font-weight: 700; background: #0029d2; }
   #show .pp canvas { filter: drop-shadow(0 0 1.2cqw #2f5bff88); }
   #show.mt .sh-congrats { position: static; display: block; font-size: 2.4cqw; font-weight: 900; letter-spacing: .3em; color: #39ff7a; text-shadow: none; margin-top: 1cqh; }
-  /* 🏃 테이블 달리기 */
-  #raceView { position: absolute; inset: 0; z-index: 4; background: linear-gradient(#123a24, #0b2416); color: #fff; display: flex; flex-direction: column; padding: 2cqh 3cqw; gap: 1.2cqh; }
+  /* 🏃 테이블 달리기: 2.5D 경기장 */
+  #raceView { position: absolute; inset: 0; z-index: 4; background: #0a1840; color: #fff; overflow: hidden; }
   #raceView[hidden] { display: none; }
-  .rv-head { display: flex; align-items: baseline; gap: 1.6cqw; } .rv-head small { font-size: 1.5cqw; letter-spacing: .3em; color: #9ad8b0; } .rv-head b { font-size: 3cqw; font-weight: normal; } .rv-time { margin-left: auto; font-size: 3.4cqw; color: #ffd84a; }
-  .rv-track { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; background: repeating-linear-gradient(90deg, #c8643a 0 7%, #b85a34 7% 14%); border: .4cqw solid #fff; padding: 0 6cqw 0 6cqw; }
-  .rv-goal { position: absolute; right: 5cqw; top: 0; bottom: 0; width: 1.2cqw; background: repeating-linear-gradient(#fff 0 1.2cqw, #000 1.2cqw 2.4cqw); opacity: .9; }
-  .rv-lane { position: relative; flex: 1; border-bottom: .2cqw dashed #ffffff66; display: flex; align-items: center; }
-  .rv-lb { position: absolute; left: -5.5cqw; width: 5cqw; text-align: center; font-size: 1.6cqw; background: #0b2416; padding: .2cqh 0; }
-  .rv-run { position: absolute; left: calc(var(--x, 0) * 100% - var(--x, 0) * 4cqw); bottom: 0; height: 100%; display: flex; align-items: flex-end; transition: left .8s linear; }
-  .rv-run img { height: 120%; image-rendering: pixelated; animation: rvBob .28s steps(2) infinite; filter: drop-shadow(0 .3cqh 0 #0006); }
-  @keyframes rvBob { 50% { transform: translateY(-12%); } }
-  .rv-lane.lead .rv-run img { filter: drop-shadow(0 0 1cqw #ffd84a); }
-  .rv-sc { position: absolute; right: -5.5cqw; width: 5cqw; text-align: center; font-style: normal; font-size: 1.6cqw; color: #ffd84a; }
+  .rv-bg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .rv-board { position: absolute; left: 38%; width: 24%; top: 1.1%; height: 7.9%; display: flex; align-items: center; justify-content: center; gap: 1.2cqw; }
+  .rv-board small { font-size: 1.3cqw; letter-spacing: .25em; color: #9ad8ff; } .rv-time { font-size: 2.6cqw; color: #ffd84a; }
+  .rv-runners { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+  #raceView .rv-cd { z-index: 5; } #raceView .rv-end { z-index: 6; }
+  .rv-run { position: absolute; transform: translate(-50%, -100%); transition: left .8s linear; height: calc(13cqh * var(--s)); }
+  .rv-run img { height: 100%; image-rendering: pixelated; animation: rvBob .26s steps(2) infinite; filter: drop-shadow(0 .4cqh 0 #0007); }
+  @keyframes rvBob { 50% { transform: translateY(-10%); } }
+  .rv-run.lead img { filter: drop-shadow(0 0 1cqw #ffd84a) drop-shadow(0 .4cqh 0 #0007); }
+  .rv-run.lead::after { content: "👑"; position: absolute; left: 50%; top: -1.6cqh; transform: translateX(-50%); font-size: calc(2.6cqh * var(--s) + 1cqh); }
   .rv-cd { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; font-size: 22cqh; color: #fff; text-shadow: 1cqw 1cqw 0 #000; pointer-events: none; }
   .rv-cd.on { display: flex; animation: callPop .4s cubic-bezier(.22,1,.36,1); } .rv-cd.go { color: #ffd84a; }
   .rv-end { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3cqh; background: #000b; animation: zoomIn .5s cubic-bezier(.22,1.3,.36,1); }

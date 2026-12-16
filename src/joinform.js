@@ -715,14 +715,14 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
         if (r.phase === "ready") { rbox.innerHTML = `<div class="rc-in"><div class="sy-n">TABLE RACE</div><div class="sy-q">🏃 테이블 달리기</div><div class="rc-tb">${myT ? `우리 팀 <b>${esc(tableLabel(myT))}</b>` : "테이블 배정이 없어서 응원만 해요 📣"}</div><p>출발 신호가 나오면 20초 동안<br>화면을 최대한 빨리 두드려요!</p></div>`; return; }
         if (r.phase === "end") {
           const tbs = Object.keys(r.totals || {}).map((t) => ({ t, avg: (r.totals[t] || 0) / (r.players[t] || 1) })).sort((a, b) => b.avg - a.avg), rank = tbs.findIndex((x) => x.t === myT) + 1;
-          rbox.innerHTML = `<div class="rc-in"><div class="sy-n">FINISH</div><div class="sy-q">${rank === 1 ? "🏆 우리 팀 1등!" : rank ? `우리 팀 ${rank}등` : "경기 끝!"}</div><div class="rc-big">${taps}<small>번 두드렸어요</small></div>
-            <ol class="rc-rank">${tbs.slice(0, 5).map((x, i) => `<li class="${x.t === myT ? "me" : ""}"><b>${i + 1}</b>${esc(tableLabel(x.t))}<i>${Math.round(x.avg)}</i></li>`).join("")}</ol></div>`;
+          rbox.innerHTML = `<div class="rc-in"><div class="sy-n">FINISH</div><div class="sy-q">${rank === 1 ? "🏆 우리 팀 1등!" : rank ? `우리 팀 ${rank}등` : "경기 끝!"}</div>
+            <ol class="rc-rank">${tbs.slice(0, 5).map((x, i) => `<li class="${x.t === myT ? "me" : ""}"><b>${i + 1}</b>${esc(tableLabel(x.t))}</li>`).join("")}</ol></div>`;
           return;
         }
         // 달리는 중(카운트다운 포함)
-        rbox.innerHTML = `<div class="rc-in run"><div class="rc-time"></div><button class="rc-tap" ${myT ? "" : "disabled"}><span>TAP!</span><b>${taps}</b></button><div class="rc-tb">${myT ? esc(tableLabel(myT)) : "응원 중 📣"}</div></div>`;
-        const tm = rbox.querySelector(".rc-time"), btn = rbox.querySelector(".rc-tap"), cnt = btn.querySelector("b");
-        btn.addEventListener("pointerdown", (e) => { e.preventDefault(); const t = raceNow(); if (t < r.startAt || t > r.endAt) return; taps++; cnt.textContent = taps; btn.classList.remove("hit"); void btn.offsetWidth; btn.classList.add("hit"); });
+        rbox.innerHTML = `<div class="rc-in run"><div class="rc-time"></div><button class="rc-tap" ${myT ? "" : "disabled"}><span>TAP!</span></button><div class="rc-tb">${myT ? esc(tableLabel(myT)) : "응원 중 📣"}</div></div>`;
+        const tm = rbox.querySelector(".rc-time"), btn = rbox.querySelector(".rc-tap");
+        btn.addEventListener("pointerdown", (e) => { e.preventDefault(); const t = raceNow(); if (t < r.startAt || t > r.endAt) return; taps++; btn.classList.remove("hit"); void btn.offsetWidth; btn.classList.add("hit"); });
         const upd = () => {
           const t = raceNow();
           if (t < r.startAt) { tm.textContent = Math.ceil((r.startAt - t) / 1000) || "GO"; tm.className = "rc-time cd"; btn.classList.add("wait"); }
