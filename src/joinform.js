@@ -675,7 +675,8 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
           const gs = (sh.gifts || []).filter((g) => typeof g === "object"), op = new Set(sh.opened || []);
           const src = (g) => (g.v ? `${API}/api/gift/img?sid=${sh.sid}&n=${g.n}&v=${g.v}` : "");
           const lg = sh.last && Date.now() - (sh.lastAt || 0) < 15000 ? gs.find((g) => g.n === sh.last) : null;
-          h = `${chip("2026 UPPY AWARD")}<div class="aw-big">${esc(sh.title)}</div>${lg ? `<div class="aw-mid">🎁 ${lg.n}번 · ${esc(lg.name)}</div>${lg.v ? `<img class="aw-gimg" alt="" src="${src(lg)}">` : ""}` : ""}
+          const lg2 = lg && sh.last2 ? gs.find((g) => g.n === sh.last2) : null;
+          h = `${chip("2026 UPPY AWARD")}<div class="aw-big">${esc(sh.title)}</div>${[lg, lg2].filter(Boolean).map((x) => `<div class="aw-mid">🎁 ${x.n}번 · ${esc(x.name)}</div>${x.v ? `<img class="aw-gimg" alt="" src="${src(x)}">` : ""}`).join("")}
             <div class="aw-tiles">${gs.map((g) => [g, Math.sin(sh.sid * 97.13 + g.n * 12.9898) * 43758.5453 % 1]).sort((a, b) => a[1] - b[1]).map(([g]) => `<div class="${op.has(g.n) ? "off" : ""}">${g.v ? `<img alt="" src="${src(g)}">` : `<span>🎁</span>`}<b>${esc(g.name)}</b></div>`).join("")}</div>`;
         } else if (sh.kind === "cover") h = `${chip("2026 UPPY AWARD")}<div class="aw-big">${esc(sh.title)}</div>`;
         else if (sh.kind === "upleaders") {

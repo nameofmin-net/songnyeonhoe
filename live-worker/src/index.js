@@ -467,12 +467,19 @@ export class Room extends DurableObject {
         const m = this.menus().find((x) => x.sid === Number(body.sid) && x.kind === "gift");
         if (!m) return json(req, { error: "no menu" }, 404);
         const { sid, name, title, sub, people, at, ...ex } = m;
-        let last = null;
+        let last = null, last2 = null;
         if (path === "/api/gift/reset") ex.opened = [];
-        else { const n = Number(body.n); if (!(m.gifts || []).some((g) => g.n === n)) return json(req, { error: "bad n" }, 400); if (!ex.opened.includes(n)) ex.opened = [...ex.opened, n]; last = n; }
+        else {
+          const n = Number(body.n); if (!(m.gifts || []).some((g) => g.n === n)) return json(req, { error: "bad n" }, 400);
+          // 2개만 남았으면 무엇을 눌러도 둘 다 같이 연다
+          const left = (m.gifts || []).map((g) => g.n).filter((k) => !ex.opened.includes(k));
+          if (left.length === 2 && left.includes(n)) { last2 = left.find((k) => k !== n); ex.opened = [...ex.opened, n, last2]; }
+          else if (!ex.opened.includes(n)) ex.opened = [...ex.opened, n];
+          last = n;
+        }
         this.ctx.storage.sql.exec("UPDATE menus SET extra = ? WHERE sid = ?", JSON.stringify(ex), sid);
         if (this.show && this.show.sid === sid) {
-          this.show = { ...this.menus().find((x) => x.sid === sid), step: 0, at: this.show.at, last, lastAt: Date.now() };
+          this.show = { ...this.menus().find((x) => x.sid === sid), step: 0, at: this.show.at, last, last2, lastAt: Date.now() };
           await this.ctx.storage.put("show", this.show);
           this.broadcast({ type: "show", show: this.show });
         }

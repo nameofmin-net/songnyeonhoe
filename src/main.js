@@ -1573,13 +1573,15 @@ async function doGift(sh, isNew) {
     // 번호 상자가 흔들리다 펑! → 선물 이름 크게 → 목록·상자 갱신
     const pop = showCard.querySelector(".g-pop"), g = (sh.gifts || []).find((x) => x.n === sh.last) || { name: "" };
     pop.hidden = false; pop.className = "g-pop shake";
-    pop.innerHTML = `<div class="g-big"><img alt="" src="${giftBoxURL}"><b>${sh.last}</b></div>`;
+    pop.innerHTML = sh.last2 ? `<div class="g-pair"><div class="g-big"><img alt="" src="${giftBoxURL}"><b>${sh.last}</b></div><div class="g-big"><img alt="" src="${giftBoxURL}"><b>${sh.last2}</b></div></div>` : `<div class="g-big"><img alt="" src="${giftBoxURL}"><b>${sh.last}</b></div>`;
     // 흔들 → 멈춤 → 흔들 → 멈춤 → 작아지며 부들부들 → 펑!
     sfx.pop(); setTimeout(() => sfx.pop(), 470); setTimeout(() => sfx.drumroll(0.5), 930);
     await wait(1500);
     pop.className = "g-pop burst"; sfx.boom(); shakeStage(true);
     await wait(170);
-    pop.className = "g-pop open"; pop.innerHTML = `<div class="g-num">${sh.last}번</div>${g.v ? `<img class="g-photo" alt="" src="${giftSrc(sh.sid, g)}">` : ""}<div class="g-name">${esc(g.name)}</div>`;
+    const one = (x, n) => `<div class="g-one"><div class="g-num">${n}번</div>${x.v ? `<img class="g-photo" alt="" src="${giftSrc(sh.sid, x)}">` : ""}<div class="g-name">${esc(x.name)}</div></div>`;
+    const g2 = sh.last2 ? (sh.gifts || []).find((x) => x.n === sh.last2) : null;
+    pop.className = "g-pop open" + (g2 ? " two" : ""); pop.innerHTML = g2 ? `<div class="g-pair">${one(g, sh.last)}${one(g2, sh.last2)}</div><div class="g-num">🎁 마지막 두 개 동시 공개!</div>` : one(g, sh.last);
     sfx.fanfare(); sfx.applause(2); confettiRain();
     await wait(3400);
     if (showCur?.sid !== sh.sid) return;
