@@ -1581,7 +1581,7 @@ async function doGift(sh, isNew) {
     await wait(170);
     const one = (x, n) => `<div class="g-one"><div class="g-num">${n}번</div>${x.v ? `<img class="g-photo" alt="" src="${giftSrc(sh.sid, x)}">` : ""}<div class="g-name">${esc(x.name)}</div></div>`;
     const g2 = sh.last2 ? (sh.gifts || []).find((x) => x.n === sh.last2) : null;
-    pop.className = "g-pop open" + (g2 ? " two" : ""); pop.innerHTML = g2 ? `<div class="g-pair">${one(g, sh.last)}${one(g2, sh.last2)}</div><div class="g-num">🎁 마지막 두 개 동시 공개!</div>` : one(g, sh.last);
+    pop.className = "g-pop open" + (g2 ? " two" : ""); pop.innerHTML = g2 ? `<div class="g-pair">${one(g, sh.last)}${one(g2, sh.last2)}</div>` : one(g, sh.last);
     sfx.fanfare(); sfx.applause(2); confettiRain();
     await wait(3400);
     if (showCur?.sid !== sh.sid) return;
