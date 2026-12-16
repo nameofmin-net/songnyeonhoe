@@ -408,7 +408,7 @@ class Resident {
     if (d > 1.5) {
       if (this.timer > 0 && this.state !== "walk") { this.timer -= dt; return; } // 감정표현 중엔 잠깐 멈춤
       const tx = s.jump ? s.jx : s.x, ty = s.jump ? s.jy : s.y, ex = tx - this.x, ey = ty - this.y, e = Math.max(0.001, Math.hypot(ex, ey));
-      const sp = this.speed * (s.flee ? 7 : s.fast ? 4.2 : 1.5);
+      const sp = s.v ? Math.max(s.v, this.speed) : this.speed * (s.flee ? 7 : s.fast ? 4.2 : 1.5);
       if (e < 1.5 && s.jump) { this.x = s.x; this.y = s.y; this.hop = 0.7; this.say(choose(CEO_LINES), 4); return; }
       this.state = "walk";
       this.x += (ex / e) * Math.min(sp * dt, e); this.y += (ey / e) * Math.min(sp * dt, e);
@@ -878,6 +878,7 @@ function tick(nowMs) {
   if (!Q && !officeOn) drawSnow(dt, now);
   drawStorm(dt);
   composite(frame, img.data, Q ? quizScene.bg : SY ? syncSt.scene.bg : officeOn ? officeScene.bg : bg);
+  if (SY && syncSt.hl && syncSt.s?.phase === "reveal") syncSpotlight(img.data, now);
   ctx.putImageData(img, 0, 0);
   drawOverlay();
   requestAnimationFrame(tick);
@@ -1874,7 +1875,8 @@ function placeSync(r) {
   if (r.d.npc) { r.seat = null; return; }
   const v = syncSt.votes[r.d.id];
   if (v === undefined || !syncSt.s || syncSt.s.phase === "ready" || syncSt.s.phase === "ask") { r.seat = null; if (r.state === "sit") r.state = "idle"; return; }
-  const sp = syncSpot(v); r.seat = { x: sp.x, y: sp.y, stand: true, face: 0, fast: true }; r.timer = 0;
+  // 공개 때는 거리와 상관없이 약 2.4초 안에 도착하도록 속도를 맞춘다
+  const sp = syncSpot(v); r.seat = { x: sp.x, y: sp.y, stand: true, face: 0, fast: true, v: Math.hypot(sp.x - r.x, sp.y - r.y) / 2.4 }; r.timer = 0; r.state = "walk";
 }
 function applySync(s, votes) {
   const was = syncOn(), prevIdx = syncSt.s?.idx, prevPhase = syncSt.s?.phase;
@@ -1918,12 +1920,30 @@ function syncReveal(s) {
   setTimeout(() => { if (!syncOn()) return; for (const r of people) placeSync(r); sfx.pop?.(); }, 500);
   setTimeout(() => {
     if (!syncOn()) return;
-    syncSt.hl = true; renderSyncBar();
+    syncSt.hl = true; syncSt.hlAt = performance.now(); renderSyncBar(); sfx.boom();
     const rate = s.rate || 0, tier = rate >= 90 ? "완벽한 한 몸! 🫶" : rate >= 70 ? "찰떡 호흡!" : rate >= 50 ? "반반… 아슬아슬" : "다들 각자의 길 🙃";
     syncPop(`<small>싱크로율</small><div class="sp-rate"><span style="--r:${rate}%"></span><b>${rate}%</b></div><em>${tier}</em>`);
     if (rate >= 70) { sfx.fanfare(); confettiRain(); } else sfx.boom();
     for (const r of people) { const v = syncSt.votes[r.d.id]; if (v === undefined) continue; if (v === s.best) r.emote("party"); else { r.play(FX.confused, true, 2); r.say(choose(["헉 나만?", "아니 왜…", "배신이야 😭", "다음엔 맞춘다"]), 2); } }
-  }, 2600);
+  }, 3000);
+}
+// 최다 답 구역만 밝게, 나머지는 어둡게 + 하늘에서 내리꽂는 빛기둥
+function syncSpotlight(d, now) {
+  const s = syncSt.s, z = syncSt.scene.zones[s.best]; if (!z) return;
+  const t = Math.min(1, (performance.now() - syncSt.hlAt) / 350), dim = 1 - 0.68 * t, c = C(SYNC_COLORS[s.best]);
+  const cr = c & 255, cg = (c >>> 8) & 255, cb = (c >>> 16) & 255, bw = z.rx * 0.9, rx2 = (z.rx + 6) ** 2, ry2 = (z.ry + 6) ** 2;
+  const flick = 0.85 + 0.15 * Math.sin(now * 14);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 4, dx = x - z.x, dy = y - z.y;
+    const inZone = (dx * dx) / rx2 + (dy * dy) / ry2 <= 1;
+    const inBeam = y <= z.y && Math.abs(dx) < bw;
+    if (!inZone && !inBeam) { d[i] *= dim; d[i + 1] *= dim; d[i + 2] *= dim; continue; }
+    if (inBeam) {
+      const e = 1 - Math.abs(dx) / bw, core = e > 0.75 ? 1 : 0, a = t * flick * (0.22 + 0.5 * e * e) + core * 0.25 * t;
+      const wr = core ? 255 : 255 * 0.6 + cr * 0.4, wg = core ? 255 : 255 * 0.6 + cg * 0.4, wb = core ? 255 : 255 * 0.6 + cb * 0.4;
+      d[i] = Math.min(255, d[i] + wr * a); d[i + 1] = Math.min(255, d[i + 1] + wg * a); d[i + 2] = Math.min(255, d[i + 2] + wb * a);
+    }
+  }
 }
 function syncFinal(s) {
   const sc = s.scores || [], avg = sc.length ? Math.round(sc.reduce((a, b) => a + b, 0) / sc.length) : 0;

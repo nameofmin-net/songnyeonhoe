@@ -499,7 +499,11 @@ export function mountController({ entries, dock = null }) {
     const sctl = async (action) => {
       if (action === "stop" && !confirm("싱크로율 테스트를 끝낼까요?")) return;
       busy = true; render();
-      try { const r = await call("/api/sync/ctl", { action }); sync = r.sync; if (action !== "reveal") svotes = {}; msg = ""; } catch (err) { msg = err.message === "forbidden" ? "" : "광장에 보내지 못했어요."; }
+      try {
+        const r = await call("/api/sync/ctl", { action }); sync = r.sync; msg = "";
+        if (action === "reveal" && sync?.phase === "reveal") { const n = Object.keys(sync.gain || {}).length; msg = n ? `✓ ${n}개 테이블 점수 반영 (1명당 +10)` : "최다 답에 선 테이블이 없어요"; }
+        if (action !== "reveal") svotes = {};
+      } catch (err) { msg = err.message === "forbidden" ? "" : "광장에 보내지 못했어요."; }
       setTimeout(() => { busy = false; render(); }, 900); render();
     };
     const rctl = async (action) => {

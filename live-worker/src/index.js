@@ -1,6 +1,7 @@
 // 송년회 광장 중계 서버: 명단 보관 + 입장/건배 신호를 모든 화면(WebSocket)에 전달.
 // 캐릭터 위치는 주고받지 않는다(각 화면이 랜덤으로 움직임).
 import { DurableObject } from "cloudflare:workers";
+import { ROSTER } from "../../src/roster.js";
 
 const ROSTER_N = 104, GUESTS = 30, MAX = ROSTER_N + GUESTS, MSG = 40;
 const ORIGINS = ["https://nameofmin-net.github.io", "http://localhost:8931"];
@@ -403,7 +404,14 @@ export class Room extends DurableObject {
         else if (act === "reveal" && this.sync?.phase === "ask") {
           const c = this.sync.opts.map(() => 0); for (const v of this.syncVotes.values()) c[v]++;
           const tot = c.reduce((a, b) => a + b, 0), top = Math.max(0, ...c), rate = tot ? Math.round((top / tot) * 100) : 0;
-          this.sync = { ...this.sync, phase: "reveal", counts: c, rate, best: c.indexOf(top), scores: [...(this.sync.scores || []), rate] };
+          const best = c.indexOf(top);
+          // 테이블 점수: 최다 답에 선 사람 1명당 그 테이블 +10 (서버가 id → 이름 → 테이블로 직접 계산)
+          const guestNm = new Map(this.list().filter((x) => x.id >= ROSTER_N).map((x) => [x.id, x.style?.nm || ""]));
+          const nameOf = (id) => (id < ROSTER_N ? ROSTER[id]?.name : guestNm.get(id)) || "";
+          const gain = {}; if (tot) for (const [id, v] of this.syncVotes) if (v === best) { const t = this.tables[nameOf(Number(id))]; if (t) gain[t] = (gain[t] || 0) + 10; }
+          for (const [t, d] of Object.entries(gain)) this.scores[t] = (this.scores[t] || 0) + d;
+          if (Object.keys(gain).length) { await this.ctx.storage.put("scores", this.scores); this.broadcast({ type: "scores", scores: this.scores }); }
+          this.sync = { ...this.sync, phase: "reveal", counts: c, rate, best, gain, scores: [...(this.sync.scores || []), rate] };
         }
         else if (act === "next" && this.sync) { if (this.sync.idx + 1 >= n) this.sync = { ...this.sync, phase: "end" }; else ask(this.sync.idx + 1); }
         else if (act === "stop") { this.sync = null; this.syncVotes = new Map(); }
