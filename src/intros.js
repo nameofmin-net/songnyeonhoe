@@ -25,7 +25,7 @@ function overlay(host) {
     .intro .it { position: absolute; left: 0; right: 0; top: 0; padding: 7cqh 0 12cqh; background: linear-gradient(#0b0814dd 55%, #0b081400); text-align: center; font-family: Galmuri14, "Apple SD Gothic Neo", sans-serif; color: #fff6dc; font-size: 7cqw; letter-spacing: .04em; text-shadow: 0 .08em 0 #3a2410, 0 0 .5em #ffb44a88; opacity: 0; transform: translateY(.3em); transition: opacity .6s, transform .6s; }
     .intro .it.on { opacity: 1; transform: none; }
     .intro .it .pj { display: block; font-size: .5em; color: #fff; margin-bottom: .45em; letter-spacing: .06em; }
-    .intro .nm { position: absolute; transform: translate(-50%, .3em); font-family: Galmuri11, Galmuri14, "Apple SD Gothic Neo", sans-serif; color: #fff; white-space: nowrap; text-shadow: 0 .12em 0 #1c1624, .1em 0 0 #1c1624, -.1em 0 0 #1c1624, 0 -.1em 0 #1c1624; opacity: 0; transition: opacity .4s, transform .4s; }
+    .intro .nm { position: absolute; transform: translate(-50%, .3em); font-family: Galmuri11, Galmuri14, "Apple SD Gothic Neo", sans-serif; color: #111; background: #fff; padding: .15em .4em; white-space: nowrap; box-shadow: .15em .15em 0 #000; opacity: 0; transition: opacity .4s, transform .4s; }
     .intro .nm.on { opacity: 1; transform: translate(-50%, 0); }
     .intro .it small { display: block; font-size: .38em; color: #ffd84a; margin-top: .5em; letter-spacing: .2em; }
   </style><canvas width="${W}" height="${H}"></canvas><div class="it"></div>`;
