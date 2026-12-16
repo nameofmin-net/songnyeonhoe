@@ -1904,7 +1904,10 @@ function renderSyncBar() {
   const s = syncSt.s, bar = $("#syncBar"), lab = $("#syncLabels"); if (!s) return;
   bar.hidden = !syncSt.vis; if (!syncSt.vis) { lab.innerHTML = ""; return; }
   const c = (s.opts || []).map(() => 0); Object.values(syncSt.votes).forEach((v) => { if (c[v] !== undefined) c[v]++; });
-  if (s.phase === "ready") { bar.innerHTML = `<small>SYNC TEST</small><b>🔗 싱크로율 테스트</b><span>다른 사람들이 고를 것 같은 답을 골라요 · 말하면 반칙! 🤫</span>`; lab.innerHTML = ""; return; }
+  if (s.phase === "ready") { bar.innerHTML = `<small>SYNC TEST</small><b>🔗 싱크로율 테스트</b>
+    <ol class="sy-rules"><li><em>1</em><div>질문이 나오면 <u>폰으로 답을 골라요</u><small>정답은 없어요. <u>가장 많은 사람이 고른 답</u>이 정답!</small></div></li>
+    <li><em>2</em><div>공개! <u>고른 답 자리로 우르르</u> 모여요</div></li>
+    <li><em>3</em><div>정답 자리에 <u>우리 테이블이 제일 많으면</u> <strong>+100점</strong><small>동점이면 같이 +100 · 말하면 반칙! 눈빛만 OK 🤫</small></div></li></ol>`; lab.innerHTML = ""; return; }
   if (s.phase === "end") { bar.innerHTML = `<small>FINAL</small><b>우리 팀 싱크로율</b>`; lab.innerHTML = ""; return; }
   const answered = Object.keys(syncSt.votes).length;
   bar.innerHTML = `<small>Q${s.idx + 1} / ${s.total}${s.phase === "ask" ? ` · ${answered}명 답함` : ""}</small><b>${esc(s.q)}</b>`;
@@ -2188,8 +2191,9 @@ if (params.has("syncdemo")) setTimeout(() => {
   const ids = people.filter((r) => !r.d.npc).map((r) => r.d.id), votes = {};
   ids.forEach((id, i) => (votes[id] = i % 5 < 3 ? 1 : i % 2 ? 0 : 2));
   const q = { on: true, idx: 0, total: 3, phase: "ask", q: "회식 메뉴는?", opts: ["삼겹살", "회", "치킨"] };
-  applySync(q, votes);
+  applySync({ ...q, idx: -1, phase: "ready", q: "", opts: [] }, {}); // 룰 설명 먼저
+  setTimeout(() => applySync(q, votes), 5000);
   setTimeout(() => { const c = [0, 0, 0]; Object.values(votes).forEach((v) => c[v]++); const bt = {}; for (const [id, v] of Object.entries(votes)) { const t = v === 1 && ALL[id] && allTables()[ALL[id].name]; if (t) bt[t] = (bt[t] || 0) + 1; }
     const top = Math.max(0, ...Object.values(bt)), gain = {}; for (const t in bt) if (bt[t] === top) gain[t] = 100; // 서버와 같은 규칙(점수는 안 넣음)
-    applySync({ ...q, phase: "reveal", counts: c, best: 1, gain, rate: Math.round((c[1] / ids.length) * 100) }, votes); }, 3000);
+    applySync({ ...q, phase: "reveal", counts: c, best: 1, gain, rate: Math.round((c[1] / ids.length) * 100) }, votes); }, 8000);
 }, 2500);

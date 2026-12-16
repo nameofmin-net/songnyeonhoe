@@ -325,6 +325,12 @@
   /* 🔗 싱크로율 */
   #syncBar { position: absolute; left: 50%; top: 2.5cqh; transform: translateX(-50%); z-index: 4; display: flex; flex-direction: column; align-items: center; gap: .6cqh; padding: 1.4cqh 3cqw; background: #0b0a1acc; border: .35cqw solid #ff8ad8; box-shadow: 0 0 3cqw #ff8ad866; max-width: 70cqw; text-align: center; pointer-events: none; color: #fff; }
   #syncBar[hidden] { display: none; }
+  #syncBar .sy-rules { list-style: none; margin: 1.2cqh 0 0; padding: 0; display: flex; flex-direction: column; gap: 1.4cqh; text-align: left; }
+  #syncBar:has(.sy-rules) { z-index: 8; background: #15101f; }
+  #syncBar .sy-rules li { white-space: nowrap; display: flex; align-items: flex-start; gap: 1.2cqw; font-size: 2.2cqw; line-height: 1.4; color: #f4eefc; }
+  #syncBar .sy-rules em { font-style: normal; flex: none; width: 3.2cqw; height: 3.2cqw; border-radius: 50%; background: #ff8ad8; color: #1c1624; display: grid; place-items: center; font-size: 1.8cqw; }
+  #syncBar .sy-rules u { text-decoration: none; color: #ffd84a; } #syncBar .sy-rules strong { font-weight: normal; color: #1c1624; background: #5ae08a; padding: 0 .5cqw; }
+  #syncBar .sy-rules small { display: block; font-size: 1.5cqw; letter-spacing: 0; color: #9a90b0; margin-top: .3cqh; }
   #syncBar small { font-size: 1.5cqw; letter-spacing: .3em; color: #ff8ad8; } #syncBar b { font-size: 3cqw; font-weight: normal; line-height: 1.3; word-break: keep-all; } #syncBar span { font-size: 1.6cqw; color: #c9c0dc; }
   #syncLabels { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
   #syncLabels .sl { position: absolute; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: .3cqh; }

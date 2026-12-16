@@ -708,7 +708,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
         mob.classList.toggle("syncing", !!q);
         sbox.hidden = !q;
         if (!q) return;
-        if (q.phase === "ready") { sbox.innerHTML = `<div class="sy-in"><div class="sy-n">SYNC TEST</div><div class="sy-q">🔗 싱크로율 테스트</div><p>질문이 나오면 <b>다른 사람들이 고를 것 같은 답</b>을 골라요.<br>말하면 반칙! 눈빛으로만 🤫</p></div>`; return; }
+        if (q.phase === "ready") { sbox.innerHTML = `<div class="sy-in"><div class="sy-n">SYNC TEST</div><div class="sy-q">🔗 싱크로율 테스트</div><p>① 질문이 나오면 <b>가장 많은 사람이 고를 것 같은 답</b>을 골라요.<br>② 공개하면 다 같이 고른 답으로 모여요.<br>③ 정답 자리에 <b>우리 테이블이 가장 많이 모이면 +100점!</b><br>말하면 반칙! 눈빛으로만 🤫</p></div>`; return; }
         if (q.phase === "end") { const sc = q.scores || [], avg = sc.length ? Math.round(sc.reduce((a, b) => a + b, 0) / sc.length) : 0; sbox.innerHTML = `<div class="sy-in"><div class="sy-n">FINAL</div><div class="sy-q">우리 팀 싱크로율</div><div class="sy-rate">${avg}%</div></div>`; return; }
         const pick = syncPick[q.idx], rev = q.phase === "reveal";
         sbox.innerHTML = `<div class="sy-in"><div class="sy-n">Q${q.idx + 1} / ${q.total}</div><div class="sy-q">${esc(q.q)}</div>
