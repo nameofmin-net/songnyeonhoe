@@ -405,10 +405,10 @@ export class Room extends DurableObject {
           const c = this.sync.opts.map(() => 0); for (const v of this.syncVotes.values()) c[v]++;
           const tot = c.reduce((a, b) => a + b, 0), top = Math.max(0, ...c), rate = tot ? Math.round((top / tot) * 100) : 0;
           const best = c.indexOf(top);
-          // 테이블 점수: 최다 답에 선 사람 1명당 그 테이블 +10 (서버가 id → 이름 → 테이블로 직접 계산)
+          // 테이블 점수: 최다 답에 선 사람이 있는 테이블마다 +100(인원 무관) (서버가 id → 이름 → 테이블로 직접 계산)
           const guestNm = new Map(this.list().filter((x) => x.id >= ROSTER_N).map((x) => [x.id, x.style?.nm || ""]));
           const nameOf = (id) => (id < ROSTER_N ? ROSTER[id]?.name : guestNm.get(id)) || "";
-          const gain = {}; if (tot) for (const [id, v] of this.syncVotes) if (v === best) { const t = this.tables[nameOf(Number(id))]; if (t) gain[t] = (gain[t] || 0) + 10; }
+          const gain = {}; if (tot) for (const [id, v] of this.syncVotes) if (v === best) { const t = this.tables[nameOf(Number(id))]; if (t) gain[t] = 100; }
           for (const [t, d] of Object.entries(gain)) this.scores[t] = (this.scores[t] || 0) + d;
           if (Object.keys(gain).length) { await this.ctx.storage.put("scores", this.scores); this.broadcast({ type: "scores", scores: this.scores }); }
           this.sync = { ...this.sync, phase: "reveal", counts: c, rate, best, gain, scores: [...(this.sync.scores || []), rate] };
