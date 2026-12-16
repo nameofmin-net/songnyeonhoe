@@ -29,6 +29,8 @@ function overlay(host) {
     .intro .it.t2 .aw { opacity: 1; transform: none; }
     .intro .nm { position: absolute; transform: translate(-50%, .3em); font-family: Galmuri11, Galmuri14, "Apple SD Gothic Neo", sans-serif; color: #111; background: #fff; padding: .15em .4em; white-space: nowrap; box-shadow: .15em .15em 0 #000; opacity: 0; transition: opacity .4s, transform .4s; }
     .intro .nm.on { opacity: 1; transform: translate(-50%, 0); }
+    .intro .nm.bk { transform: translate(-50%, calc(-100% - .3em)); }
+    .intro .nm.bk.on { transform: translate(-50%, -100%); }
     .intro .it small { display: block; font-size: .38em; color: #ffd84a; margin-top: .5em; letter-spacing: .2em; }
   </style><canvas width="${W}" height="${H}"></canvas><div class="it"></div>`;
   host.insertBefore(el, host.querySelector(".curtain"));
@@ -45,9 +47,19 @@ function together(host, sh, start) {
     const pool = Object.keys(ALL).map(Number);
     const pick = ids.length ? ids : [pool[3 % pool.length], pool[8 % pool.length]]; // 미리보기: 아무나 둘
     // 수상자: 정면 1장 + 옆모습 걷기 4장. 왼쪽 절반은 왼쪽에서, 나머지는 오른쪽에서 걸어 들어온다
-    const n = pick.length, gap = Math.min(26, 168 / Math.max(1, n - 1)), x0 = 96 - (gap * (n - 1)) / 2;
-    const wk = pick.map((id, i) => ({ front: spriteCanvas(ALL[id].style), walk: [0, 1, 2, 3].map((s) => spriteCanvas(ALL[id].style, 2, s)),
-      x: Math.round(x0 + i * gap), fromL: i < n / 2, delay: Math.abs(i - (n - 1) / 2) * 90, name: ALL[id].name }));
+    // 캔버스는 object-fit: cover라 시상 영역이 16:9보다 좁으면 좌우가 잘린다 → 실제 보이는 폭(visW) 안에 배치
+    const hr = host.getBoundingClientRect(), hw = hr.width || W, hh = hr.height || H, sc = Math.max(hw / W, hh / H);
+    const visW = hw / sc, visH = hh / sc, offX = (W - visW) / 2, offY = (H - visH) / 2, use = visW - 20;
+    const n = pick.length;
+    // 한 줄에 서면 너무 붙을 때(간격 < 12)는 두 줄: 뒷줄(땅 위쪽)과 앞줄(아래쪽)을 엇갈려 세운다
+    const rows = n > 1 && use / (n - 1) < 12 ? 2 : 1, nFront = Math.ceil(n / rows), nBack = n - nFront;
+    const gap = Math.min(26, use / Math.max(1, nFront - 1 + (rows === 2 ? 0.5 : 0)));
+    const wk = pick.map((id, i) => {
+      const back = rows === 2 && i % 2 === 1, k = rows === 2 ? i >> 1 : i, cnt = back ? nBack : nFront;
+      const x = 96 - (gap * (cnt - 1)) / 2 + k * gap;
+      return { front: spriteCanvas(ALL[id].style), walk: [0, 1, 2, 3].map((s) => spriteCanvas(ALL[id].style, 2, s)),
+        x: Math.round(x), y: back ? 0 : rows === 2 ? 12 : 0, back, fromL: x < 96, delay: Math.abs(x - 96) * 6, name: ALL[id].name };
+    }).sort((a, b) => a.y - b.y); // 뒷줄 먼저 그린다
     // 계절: 하늘 위·아래, 잎 3톤(그늘·기본·빛), 떨어지는 것, 땅 2톤
     const S = [
       { sky: [[255, 196, 214], [255, 236, 220]], leaf: ["#c9567f", "#ff94bd", "#ffd3e4"], fall: "#ffd0e2", ground: ["#7fbf6a", "#5f9f50"] }, // 봄
@@ -59,8 +71,15 @@ function together(host, sh, start) {
     const GY = 84, TX = 134, TITLE = 2200, SEASON = 3000, WALK0 = TITLE + SEASON + 700 - 2000, WALKD = 1500, DUR = WALK0 + WALKD + 300 + 90 * n;
     // 이름표: 사람 발밑(캔버스 좌표 → %), 자리에 서면 나타난다
     // 사람이 많아 간격이 좁으면 이름표를 위·아래 두 줄로 엇갈려 겹치지 않게 한다
-    const stag = gap < 17, nmSize = Math.min(2.2, ((stag ? gap * 2 : gap) / W) * 100 * 0.2).toFixed(2);
-    for (const w of wk) { const d = document.createElement("div"); d.className = "nm"; d.textContent = w.name; d.style.cssText = `left:${(w.x / W) * 100}%;top:calc(${((GY + 3) / H) * 100}% + ${stag && wk.indexOf(w) % 2 ? 1.7 : 0}em);font-size:${nmSize}cqw`; el.appendChild(d); w.el = d; }
+    // 두 줄이면 뒷줄 이름은 머리 위, 앞줄 이름은 발밑
+    const stag = rows === 1 && gap < 17, nmSize = Math.min(2.2, (((stag || rows === 2) ? gap * 2 : gap) * sc / hw) * 100 * 0.2).toFixed(2);
+    wk.forEach((w, i) => {
+      const d = document.createElement("div"); d.className = "nm"; d.textContent = w.name;
+      const fy = w.back ? GY + w.y - SH - 1 : GY + w.y + 3, up = w.back ? "translate(-50%, -100%)" : "";
+      d.style.cssText = `left:${((w.x - offX) / visW) * 100}%;top:calc(${((fy - offY) / visH) * 100}% + ${stag && i % 2 ? 1.7 : 0}em);font-size:${nmSize}cqw${up ? `;--up:1` : ""}`;
+      if (w.back) d.classList.add("bk");
+      el.appendChild(d); w.el = d;
+    });
     const big = `${sh?.sub ? `<span class="pj">${sh.sub}</span>` : ""}<span class="aw">${sh?.title || "오래, 곁에 있어 주어서"}</span>`;
     // 수관: 둥근 덩어리 여러 개를 겹쳐 한 번만 계산 → 픽셀마다 톤·교체 순서
     let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -109,15 +128,15 @@ function together(host, sh, start) {
       // 수상자: 불이 켜진 뒤 양옆에서 걸어 나와 나란히 선다(선 뒤엔 가끔 폴짝)
       for (const w of wk) {
         const r = Math.min(1, Math.max(0, (ms - WALK0 - w.delay) / WALKD)); if (r <= 0) continue;
-        const sx = w.fromL ? -SW - 4 : W + 4, x = Math.round(lerp(sx, w.x, 1 - (1 - r) ** 2));
-        g.fillStyle = "#0003"; g.fillRect(x - 7, GY, 14, 2);
+        const sx = w.fromL ? offX - SW - 4 : W - offX + 4, x = Math.round(lerp(sx, w.x, 1 - (1 - r) ** 2));
+        g.fillStyle = "#0003"; g.fillRect(x - 7, GY + w.y, 14, 2);
         if (r < 1) {
           const st = Math.floor(ms / 110) % 4, im = w.walk[st];
-          if (w.fromL) g.drawImage(im, x - SW / 2, GY - SH + 1 - (st % 2));
-          else { g.save(); g.scale(-1, 1); g.drawImage(im, -x - SW / 2, GY - SH + 1 - (st % 2)); g.restore(); }
+          if (w.fromL) g.drawImage(im, x - SW / 2, GY + w.y - SH + 1 - (st % 2));
+          else { g.save(); g.scale(-1, 1); g.drawImage(im, -x - SW / 2, GY + w.y - SH + 1 - (st % 2)); g.restore(); }
         } else {
           const hop = ms > WALK0 + WALKD + 500 && Math.floor(ms / 260 + w.x) % 6 === 0 ? 1 : 0;
-          g.drawImage(w.front, x - SW / 2, GY - SH + 1 - hop);
+          g.drawImage(w.front, x - SW / 2, GY + w.y - SH + 1 - hop);
           if (!w.el.classList.contains("on")) w.el.classList.add("on");
         }
       }
