@@ -1392,8 +1392,8 @@ async function doShow(sh) {
   }
   if (isNew) {
     showCur = { ...sh, step: 0 };
-    if (sh.intro) await playIntro(sh.intro, sh);
     await closeCurtain();
+    if (sh.intro) await playIntro(sh.intro, sh);
     stopRace(); showEl.classList.remove("up", "s3");
     fillShow(sh); stepClass(0); showEl.classList.add("on", "mt"); startPix();
     sfx.drumroll(0.5); await wait(450);
