@@ -2093,7 +2093,7 @@ function applyRace(r) {
     if (raceSt.ended !== String(r2.startAt)) {
       raceSt.ended = String(r2.startAt);
       const m = r2.mvp && ALL[r2.mvp.id];
-      end.innerHTML = `<small>🏅 최종 순위</small><div class="rv-pod">${order.slice(0, 3).map((t, i) => `<div class="p${i + 1}"><b>${["🥇", "🥈", "🥉"][i]}</b><span>${esc(tableLabel(t))}</span>${r2.gain?.[t] ? `<u class="cv-pts">+${r2.gain[t]}</u>` : ""}</div>`).join("")}</div>${m ? `<em>⚡ 손가락 MVP ${esc(m.name)}</em>` : ""}`;
+      end.innerHTML = `<small>🏅 최종 순위</small><div class="rv-pod">${order.slice(0, 3).map((t, i) => `<div class="p${i + 1}"><b>${["🥇", "🥈", "🥉"][i]}</b><span>${esc(tableLabel(t))}</span><small class="rv-avg"><b>${avg(t).toFixed(1)}</b>걸음<br>1인 평균 · ${pl[t] || 0}명 참여</small>${r2.gain?.[t] ? `<u class="cv-pts">+${r2.gain[t]}</u>` : ""}</div>`).join("")}</div>${m ? `<em>⚡ 손가락 MVP ${esc(m.name)}</em>` : ""}`;
       sfx.fanfare(); sfx.applause(3); confettiRain();
     }
     return;
@@ -2285,3 +2285,5 @@ if (params.has("transdemo")) setTimeout(() => {
   setTimeout(() => { applyQuiz(null, {}); applySync({ on: true, idx: -1, total: 1, phase: "ready", q: "", opts: [] }, {}); scoreVis(); }, 7000);
   setTimeout(() => { applySync(null, {}); scoreVis(); }, 13000);
 }, 2000);
+// 미리보기: ?racedemo — 달리기 결과 화면(평균 걸음 수)만
+if (params.has("racedemo")) setTimeout(() => { const ts = [...new Set(Object.values(allTables()))].slice(0, 6); const n = Date.now(); const totals = {}, players = {}; ts.forEach((t, i) => { players[t] = 4 + (i % 4); totals[t] = Math.round(players[t] * (150 - i * 12)); }); applyRace({ on: true, phase: "end", dur: 20000, startAt: n - 25000, endAt: n - 4000, totals, players, gain: { [ts[0]]: 300, [ts[1]]: 200, [ts[2]]: 100 } }); scoreVis(); }, 2500);

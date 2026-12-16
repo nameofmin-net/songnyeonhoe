@@ -320,6 +320,7 @@ button:disabled { opacity: .45; filter: grayscale(.6); cursor: default; }
 .rc-big { font-size: 64px; color: #ffd84a; display: flex; flex-direction: column; } .rc-big small { font-size: 15px; color: #c9e0d0; }
 .rc-rank { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 6px; }
 .rc-rank li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #13281c; font-size: 16px; } .rc-rank li.me { outline: 2px solid #ffd84a; }
+.rc-avg { font-size: 12px; color: #9ad8b0; margin-left: 6px; }
 .rc-rank li b { font-weight: normal; color: #ffd84a; width: 20px; } .rc-rank li i { margin-left: auto; font-style: normal; color: #9ad8b0; font-size: 13px; }
 .mob.syncing .mob-chat, .mob.syncing .mob-in, .mob.syncing .mob-quiz { display: none; }
 .mob-sync { flex: 1; overflow-y: auto; background: #0b0a1a; color: #fff; display: flex; } .mob-sync[hidden] { display: none; }
@@ -773,7 +774,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
         if (r.phase === "end") {
           const tbs = Object.keys(r.totals || {}).map((t) => ({ t, avg: (r.totals[t] || 0) / (r.players[t] || 1) })).sort((a, b) => b.avg - a.avg), rank = tbs.findIndex((x) => x.t === myT) + 1;
           rbox.innerHTML = `<div class="rc-in"><div class="sy-n">FINISH</div><div class="sy-q">${rank === 1 ? "🏆 우리 팀 1등!" : rank ? `우리 팀 ${rank}등` : "경기 끝!"}</div>
-            ${r.gain?.[myT] ? `<div class="sy-win"><p>우리 테이블 +${r.gain[myT]}점!</p></div>` : ""}<ol class="rc-rank">${tbs.slice(0, 5).map((x, i) => `<li class="${x.t === myT ? "me" : ""}"><b>${i + 1}</b>${esc(tableLabel(x.t))}${r.gain?.[x.t] ? `<i>+${r.gain[x.t]}</i>` : ""}</li>`).join("")}</ol></div>`;
+            ${r.gain?.[myT] ? `<div class="sy-win"><p>우리 테이블 +${r.gain[myT]}점!</p></div>` : ""}<ol class="rc-rank">${tbs.slice(0, 5).map((x, i) => `<li class="${x.t === myT ? "me" : ""}"><b>${i + 1}</b>${esc(tableLabel(x.t))}<small class="rc-avg">평균 ${x.avg.toFixed(1)}걸음 · ${r.players?.[x.t] || 0}명</small>${r.gain?.[x.t] ? `<i>+${r.gain[x.t]}</i>` : ""}</li>`).join("")}</ol></div>`;
           return;
         }
         // 달리는 중(카운트다운 포함)
