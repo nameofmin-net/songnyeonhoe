@@ -1247,13 +1247,13 @@ function fillShow(sh) {
     // 공로상과 같은 틀: ① [N년 장기근속상 | 2026 | U PLEAT 장기근속상] 블록 ② 칩(N년 장기근속상) + 상금(크게) + 수상자
     const bigT = `${sh.years ? sh.years + " " : ""}${sh.title}`;
     showCard.innerHTML = `
-    <div class="mm mm-0"><div class="lk"><div class="lk-big" style="font-size:${fit(bigT, 10, 56)}">${esc(bigT)}</div><div class="lk-yr">2026</div><div class="lk-sm">U PLEAT<br>${esc(sh.title)}</div></div></div>
+    <div class="mm mm-0"><div class="chips"><span class="chip">${esc(sh.title)}</span></div><div class="lk"><div class="lk-big" style="font-size:${fit(bigT, 9, 56)}">${esc(bigT)}</div></div></div>
     <div class="mm mm-1"><div class="chips"><span class="chip big" style="font-size:${fit(bigT, 6.4, 60)}">${esc(bigT)}</span></div>${sh.prize ? `<div class="mm-proj ls-prize" style="font-size:${fit("상금 : " + sh.prize, 3.4, 70)}">상금 : ${esc(sh.prize)}</div>` : ""}${pplHTML}</div>`;
     walkers = []; cancelAnimationFrame(walkRaf); walkRaf = 0; return;
   }
   // ① 프로젝트 공로상(작게) + 상 이름 ② 상 이름(작게) + 프로젝트 + 수상자 ③ 상 이름·프로젝트(작게) + 설명 타이틀 + 설명
   showCard.innerHTML = `
-    <div class="mm mm-0"><div class="lk"><div class="lk-big" style="font-size:${fit(sh.title, 10, 56)}">${esc(sh.title)}</div><div class="lk-yr">2026</div><div class="lk-sm">U PLEAT<br>프로젝트<br>공로상</div></div></div>
+    <div class="mm mm-0"><div class="chips"><span class="chip">프로젝트 공로상</span></div><div class="lk"><div class="lk-big" style="font-size:${fit(sh.title, 9, 56)}">${esc(sh.title)}</div></div></div>
     <div class="mm mm-1"><div class="chips"><span class="chip big" style="font-size:${fit(sh.title, 6.4, 60)}">${esc(sh.title)}</span></div>${sh.sub ? `<div class="mm-proj" style="font-size:${fit(sh.sub, 3.4, 70)}">${esc(sh.sub)}</div>` : ""}
       <div class="ppl">${sh.people.filter((id) => ALL[id]).map((id) => `<div class="pp" data-id="${id}"><div class="bub"></div><div class="emo"></div><canvas width="${SW}" height="${SH}"></canvas><b>${esc(ALL[id].name)}${ALL[id].rank ? `<small>${ALL[id].rank}</small>` : ""}</b></div>`).join("")}</div></div>
     <div class="mm mm-2"><div class="chips"><span class="chip">프로젝트 공로상</span>${sh.sub ? `<span class="chip line">${esc(sh.sub)}</span>` : ""}</div>
@@ -1382,7 +1382,7 @@ async function doShow(sh) {
     stopRace(); cancelAnimationFrame(walkRaf); walkRaf = 0; walkers = [];
     showEl.classList.remove("up", "s1", "s2", "s3");
     const fit = (t, max, w) => Math.min(max, w / Math.max(1, [...String(t)].length)).toFixed(2) + "cqw";
-    showCard.innerHTML = `<div class="mm mm-0"><div class="lk"><div class="lk-big" style="font-size:${fit(sh.title, 10, 60)}">${esc(sh.title)}</div><div class="lk-sm">2026<br>UPPY<br>AWARD</div></div></div>`;
+    showCard.innerHTML = `<div class="mm mm-0"><div class="chips"><span class="chip">2026 UPPY AWARD</span></div><div class="lk"><div class="lk-big" style="font-size:${fit(sh.title, 9, 56)}">${esc(sh.title)}</div></div></div>`;
     stepClass(0); showEl.classList.add("on", "mt"); startPix();
     sfx.drumroll(0.5); await wait(450);
     openCurtain(); await wait(500); sfx.fanfare();
