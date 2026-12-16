@@ -2189,5 +2189,7 @@ if (params.has("syncdemo")) setTimeout(() => {
   ids.forEach((id, i) => (votes[id] = i % 5 < 3 ? 1 : i % 2 ? 0 : 2));
   const q = { on: true, idx: 0, total: 3, phase: "ask", q: "회식 메뉴는?", opts: ["삼겹살", "회", "치킨"] };
   applySync(q, votes);
-  setTimeout(() => { const c = [0, 0, 0]; Object.values(votes).forEach((v) => c[v]++); applySync({ ...q, phase: "reveal", counts: c, best: 1, rate: Math.round((c[1] / ids.length) * 100) }, votes); }, 3000);
+  setTimeout(() => { const c = [0, 0, 0]; Object.values(votes).forEach((v) => c[v]++); const bt = {}; for (const [id, v] of Object.entries(votes)) { const t = v === 1 && ALL[id] && allTables()[ALL[id].name]; if (t) bt[t] = (bt[t] || 0) + 1; }
+    const top = Math.max(0, ...Object.values(bt)), gain = {}; for (const t in bt) if (bt[t] === top) gain[t] = 100; // 서버와 같은 규칙(점수는 안 넣음)
+    applySync({ ...q, phase: "reveal", counts: c, best: 1, gain, rate: Math.round((c[1] / ids.length) * 100) }, votes); }, 3000);
 }, 2500);
