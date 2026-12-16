@@ -327,6 +327,21 @@ button:disabled { opacity: .45; filter: grayscale(.6); cursor: default; }
 .sy-btns button:disabled { opacity: .35; } .sy-btns button.best { opacity: 1; outline: 5px solid #fff; box-shadow: 0 0 24px var(--c); }
 .sy-btns button small { font-size: 14px; }
 .sy-st { font-size: 15px; color: #c9c0dc; min-height: 1.4em; } .sy-st b { font-size: 22px; color: #ffd84a; font-weight: normal; }
+.sy-win { width: 100%; padding: 12px; background: #1c1630; border: 2px solid #3a2f52; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.sy-win small { font-size: 13px; color: #c9c0dc; } .sy-win div { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.sy-win b { font-weight: normal; font-size: 20px; padding: 4px 10px; background: #2a2140; color: #fff; border: 2px solid #ffd84a; } .sy-win b.me { background: #ffd84a; color: #1c1624; }
+.sy-win p { margin: 0; font-size: 18px; color: #5ae08a; }
+.sy-myr { font-weight: normal; color: #ffd84a; font-size: 1.3em; }
+.sy-rank { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 4px; text-align: left; }
+.sy-rank li { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: #15101f; font-size: 14px; color: #9a90b0; animation: syIn .4s both; }
+.sy-rank li b { width: 26px; font-weight: normal; color: #ffd84a; text-align: center; } .sy-rank li span { flex: 1; color: #d6defc; } .sy-rank li span small { font-size: 11px; color: #1c1624; background: #5ae08a; padding: 0 4px; }
+.sy-rank li i { font-style: normal; font-size: 12px; color: #1c1624; background: #5ae08a; padding: 0 4px; } .sy-rank li em { font-style: normal; font-size: 12px; width: 30px; text-align: right; } .sy-rank li em.up { color: #5ae08a; } .sy-rank li em.dn { color: #ff6a7a; }
+.sy-rank li strong { font-weight: normal; width: 48px; text-align: right; color: #fff; }
+.sy-rank li.top { font-size: 20px; padding: 12px 10px; background: #241c3c; } .sy-rank li.top b { font-size: 24px; }
+.sy-rank li.r1 { background: #4a3510; box-shadow: inset 0 0 0 3px #ffd84a; } .sy-rank li.r2 { box-shadow: inset 0 0 0 3px #d6defc; } .sy-rank li.r3 { box-shadow: inset 0 0 0 3px #d08a4a; }
+.sy-rank li.me { outline: 3px solid #5ae08a; outline-offset: -3px; }
+.sy-rank li:nth-child(2) { animation-delay: .08s; } .sy-rank li:nth-child(3) { animation-delay: .16s; } .sy-rank li:nth-child(n+4) { animation-delay: .3s; }
+@keyframes syIn { from { opacity: 0; transform: translateY(8px); } }
 .sy-rate { font-size: 64px; color: #ffd84a; text-shadow: 4px 4px 0 #0029d2; }
 .mob.awarding .mob-chat, .mob.awarding .mob-in, .mob.awarding .mob-quiz { display: none; }
 .mob-award { flex: 1; overflow-y: auto; background: #000; color: #fff; display: flex; }
@@ -430,7 +445,7 @@ const PW = 40, PH = 46;
 export function mountEntry(root, { lock = true, entries, onEntered, onController }) {
   if (!cssOn) { const s = document.createElement("style"); s.textContent = CSS; document.head.append(s); cssOn = true; }
   let view = null, me = null, timer = null, chatItems = [], renderChat = null;
-  let quizState = null, myPick = {}, renderQuiz = null, awardState = null, renderAward = null, syncState = null, syncPick = {}, renderSync = null, raceState = null, renderRace = null, choState = null, renderCho = null;
+  let mobScores = {}, quizState = null, myPick = {}, renderQuiz = null, awardState = null, renderAward = null, syncState = null, syncPick = {}, renderSync = null, raceState = null, renderRace = null, choState = null, renderCho = null;
 
   function showForm(note = "") {
     view = "form"; me = null; clearInterval(timer); renderChat = null; renderQuiz = null; renderAward = null; renderSync = null; renderRace = null; renderCho = null;
@@ -709,11 +724,22 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
         sbox.hidden = !q;
         if (!q) return;
         if (q.phase === "ready") { sbox.innerHTML = `<div class="sy-in"><div class="sy-n">SYNC TEST</div><div class="sy-q">🔗 싱크로율 테스트</div><p>① 질문이 나오면 <b>가장 많은 사람이 고를 것 같은 답</b>을 골라요.<br>② 공개하면 다 같이 고른 답으로 모여요.<br>③ 정답 자리에 <b>우리 테이블이 가장 많이 모이면 +100점!</b><br>말하면 반칙! 눈빛으로만 🤫</p></div>`; return; }
-        if (q.phase === "end") { const sc = q.scores || [], avg = sc.length ? Math.round(sc.reduce((a, b) => a + b, 0) / sc.length) : 0; sbox.innerHTML = `<div class="sy-in"><div class="sy-n">FINAL</div><div class="sy-q">우리 팀 싱크로율</div><div class="sy-rate">${avg}%</div></div>`; return; }
+        const myT = me !== null ? tableOf(me) : "";
+        if (q.phase === "end") {
+          // 마무리: 현재 테이블 등수(1~3등 크게, 우리 테이블 강조, 게임 전보다 오르내린 칸)
+          const before = q.startScores || {}, after = mobScores;
+          const ts = [...new Set([...Object.values(tables), ...Object.keys(after)])].filter(Boolean);
+          const ord = (sc) => [...ts].sort((a, b) => (sc[b] || 0) - (sc[a] || 0) || a.localeCompare(b, "ko", { numeric: true }));
+          const o0 = ord(before), o1 = ord(after), myR = o1.indexOf(myT);
+          const row = (t, i) => { const d = o0.indexOf(t) - i, g = (after[t] || 0) - (before[t] || 0);
+            return `<li class="${i < 3 ? "top r" + (i + 1) : ""}${t === myT ? " me" : ""}"><b>${i === 0 ? "👑" : i + 1}</b><span>${esc(tableLabel(t))}${t === myT ? " <small>우리</small>" : ""}</span>${g ? `<i>+${g}</i>` : ""}<em class="${d > 0 ? "up" : d < 0 ? "dn" : ""}">${d > 0 ? "▲" + d : d < 0 ? "▼" + -d : ""}</em><strong>${after[t] || 0}</strong></li>`; };
+          sbox.innerHTML = `<div class="sy-in"><div class="sy-n">RESULT</div><div class="sy-q">${myR >= 0 ? `우리 테이블 <b class="sy-myr">${myR + 1}등</b>` : "현재 테이블 등수"}</div><ol class="sy-rank">${o1.map(row).join("")}</ol></div>`; return;
+        }
         const pick = syncPick[q.idx], rev = q.phase === "reveal";
         sbox.innerHTML = `<div class="sy-in"><div class="sy-n">Q${q.idx + 1} / ${q.total}</div><div class="sy-q">${esc(q.q)}</div>
           <div class="sy-btns n${q.opts.length}">${q.opts.map((o, i) => `<button data-spick="${i}" class="${pick === i ? "on" : ""} ${rev && q.best === i ? "best" : ""}" style="--c:${SYNC_COLORS[i]}" ${rev ? "disabled" : ""}>${esc(o)}${rev ? `<small>${q.counts?.[i] ?? 0}명</small>` : ""}</button>`).join("")}</div>
-          <div class="sy-st">${rev ? `싱크로율 <b>${q.rate}%</b> ${pick === q.best ? "· 찌찌뽕! 🙌" : pick === undefined ? "· 안 골랐어요" : "· 아깝다 😅"}` : pick !== undefined ? "골랐어요! 바꿔도 돼요" : "모두가 고를 것 같은 답은?"}</div></div>`;
+          ${rev ? `<div class="sy-win">${Object.keys(q.gain || {}).length ? `<small>정답에 가장 많이 모인 팀 · +100</small><div>${Object.keys(q.gain).map((t) => `<b class="${t === myT ? "me" : ""}">${esc(tableLabel(t))}</b>`).join("")}</div>${q.gain[myT] ? `<p>🎉 우리 테이블 +100점!</p>` : ""}` : `<small>점수 받은 팀이 없어요</small>`}</div>` : ""}
+          <div class="sy-st">${rev ? (pick === q.best ? "찌찌뽕! 🙌 나도 정답" : pick === undefined ? "안 골랐어요" : "아깝다 😅") : pick !== undefined ? "골랐어요! 바꿔도 돼요" : "모두가 고를 것 같은 답은?"}</div></div>`;
       };
       sbox.addEventListener("click", async (e) => {
         const b = e.target.closest("[data-spick]"); if (!b || !syncState || syncState.phase !== "ask") return;
@@ -939,6 +965,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
     emote: (m) => { chatItems.push(m); if (chatItems.length > 150) chatItems.shift(); renderChat?.(); },
     race: (r) => { raceState = r && r.on ? r : null; renderRace?.(); },
     cho: (c) => { choState = c && c.on ? c : null; renderCho?.(); },
+    scores: (sc) => { mobScores = sc || {}; if (syncState?.phase === "end") renderSync?.(); },
     syncGame: (q, votes) => { syncState = q && q.on ? q : null; if (q && me !== null && votes && votes[me] !== undefined) syncPick[q.idx] = votes[me]; renderSync?.(); },
     award: (sh) => { awardState = sh || null; renderAward?.(); },
     quiz: (q, votes) => { quizState = q && q.on ? q : null; if (q && me !== null && votes && votes[me]) myPick[q.idx] = votes[me]; renderQuiz?.(); },
