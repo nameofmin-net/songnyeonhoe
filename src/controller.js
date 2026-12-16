@@ -140,7 +140,7 @@ export function mountController({ entries, dock = null }) {
   const el = document.createElement("div");
   el.className = dock ? "ctl dock" : "ctl"; el.hidden = true;
   (dock || document.body).appendChild(el);
-  let quizQs = [], quiz = null, votes = {}, qdraft = null, syncQs = [], sync = null, svotes = {}, sdraft = null, race = null, scores = {};
+  let quizQs = [], quiz = null, votes = {}, qdraft = null, syncQs = [], sync = null, svotes = {}, sdraft = null, race = null, scores = {}, choQs = [], cho = null, cdraft = null;
   let menus = [], show = null, mode = null, view = "list", draft = null, query = "", sortMode = "here", busy = false, msg = "";
 
   const call = async (path, body) => {
@@ -164,7 +164,7 @@ export function mountController({ entries, dock = null }) {
     if (!(await ensureKey())) return;
     remember(true);
     el.hidden = false; view = "list"; msg = "불러오는 중…"; render();
-    try { const r = await call("/api/menus"); menus = r.menus; show = r.show; mode = r.mode; quizQs = r.quizQs || []; quiz = r.quiz; votes = r.votes || {}; syncQs = r.syncQs || []; sync = r.sync; race = r.race; scores = r.scores || {}; svotes = r.svotes || {}; msg = ""; render(); } catch { /* 위에서 처리 */ }
+    try { const r = await call("/api/menus"); menus = r.menus; show = r.show; mode = r.mode; quizQs = r.quizQs || []; quiz = r.quiz; votes = r.votes || {}; syncQs = r.syncQs || []; sync = r.sync; race = r.race; scores = r.scores || {}; choQs = r.choQs || []; cho = r.cho; svotes = r.svotes || {}; msg = ""; render(); } catch { /* 위에서 처리 */ }
   }
   const close = () => { if (dock) return; el.hidden = true; remember(false); };
   if (dock) setTimeout(() => open(), 0);
@@ -175,6 +175,7 @@ export function mountController({ entries, dock = null }) {
     if (view === "quiz") return renderQuiz();
     if (view === "sync") return renderSyncEdit();
     if (view === "score") return renderScore();
+    if (view === "cho") return renderChoEdit();
     const m = show && menus.find((x) => x.sid === show.sid);
     const tagOf = (k) => (k === "upleaders" ? ["u", "🏆"] : k === "cover" ? ["c", "📜"] : k === "gift" ? ["c", "🎁"] : ["", "🏅"]);
     const qst = quiz ? (quiz.phase === "end" ? "끝" : quiz.phase === "ready" ? "대기" : `Q${quiz.idx + 1}`) : `${quizQs.length}문제`;
@@ -189,6 +190,9 @@ export function mountController({ entries, dock = null }) {
         <div class="item base ${sync ? "live" : ""}"><span class="ic">🔗</span><span class="nm">싱크로율 <small>${sync ? (sync.phase === "end" ? "끝" : sync.phase === "ready" ? "대기" : `Q${sync.idx + 1}`) : `${syncQs.length}문제`}</small></span>
           ${sync ? "" : `<button class="ib" data-a="sedit" aria-label="질문 설정">✏️</button><button class="ib go" data-a="sstart" ${busy || !syncQs.length ? "disabled" : ""} aria-label="시작">▶</button>`}</div>
         ${sync ? `<div class="remote">${syncRemoteHTML()}</div>` : ""}
+        <div class="item base ${cho ? "live" : ""}"><span class="ic">🔤</span><span class="nm">초성 퀴즈 <small>${cho ? (cho.phase === "end" ? "끝" : cho.phase === "ready" ? "대기" : `Q${cho.idx + 1}`) : `${choQs.length}문제`}</small></span>
+          ${cho ? "" : `<button class="ib" data-a="cedit" aria-label="문제 설정">✏️</button><button class="ib go" data-a="cstart" ${busy || !choQs.length ? "disabled" : ""} aria-label="시작">▶</button>`}</div>
+        ${cho ? `<div class="remote">${choRemoteHTML()}</div>` : ""}
         <div class="item base ${race ? "live" : ""}"><span class="ic">🏃</span><span class="nm">테이블 달리기 <small>${race ? (race.phase === "ready" ? "대기" : race.phase === "run" ? "달리는 중" : "결과") : "20초"}</small></span>
           ${race ? "" : `<button class="ib go" data-a="rready" ${busy ? "disabled" : ""} aria-label="열기">▶</button>`}</div>
         ${race ? `<div class="remote"><div class="rrow">${race.phase === "run" ? `<span class="big next" style="text-align:center">🏃 달리는 중…</span>` : `<button class="big next" data-a="rstart" ${busy ? "disabled" : ""}>${race.phase === "end" ? "↺ 다시 달리기" : "🔫 출발"}</button>`}<button class="ib red" data-a="rstop" ${busy ? "disabled" : ""} aria-label="끝내기">■</button></div>${race.phase === "end" ? winGive(raceWinner(), "🏆 1등") : ""}</div>` : ""}
@@ -208,7 +212,26 @@ export function mountController({ entries, dock = null }) {
     if (!ts.length) return "";
     return `<div class="wgive"><small>${label}</small>${ts.map((t) => `<button class="${given.has(gkey(t)) ? "done" : ""}" data-a="wgive" data-t="${esc(t)}">${esc(tableLabel(t))} ${given.has(gkey(t)) ? "✓" : "+100"}</button>`).join("")}</div>`;
   }
-  const gkey = (t) => `${race?.startAt || ""}|${quiz?.at || ""}|${t}`;
+  const gkey = (t) => `${race?.startAt || ""}|${quiz?.at || ""}|${cho?.idx ?? ""}${cho?.at || ""}|${t}`;
+  function choRemoteHTML() {
+    const stop = `<button class="ib red" data-a="cstop" ${busy ? "disabled" : ""} aria-label="끝내기">■</button>`;
+    if (cho.phase === "ready") return `<div class="rrow"><button class="big next" data-a="cnext" ${busy ? "disabled" : ""}>Q1 ▶</button>${stop}</div>`;
+    if (cho.phase === "end") return `<h3>초성 퀴즈 끝</h3><div class="rrow"><span style="flex:1"></span>${stop}</div>`;
+    const sv = cho.solved || [], first = sv.find((x) => x.t);
+    return `<h3>Q${cho.idx + 1}/${cho.total} · ${esc(cho.cho)} = ${esc(cho.answer || choQs[cho.idx]?.a || "")}</h3><div class="cnt">맞힌 사람 ${sv.length}명${sv[0] ? ` · 1등 ${esc(ALL[sv[0].id]?.name || "")}` : ""}</div>
+      <div class="rrow">${cho.phase === "ask" ? `<button class="big next" data-a="creveal" ${busy ? "disabled" : ""}>👁 정답</button>` : `<button class="big next" data-a="cnext" ${busy ? "disabled" : ""}>${cho.idx + 1 < cho.total ? `Q${cho.idx + 2} ▶` : "🏁"}</button>`}${stop}</div>
+      ${first ? winGive([first.t], "🏆 가장 먼저 맞힌 테이블") : ""}`;
+  }
+  function renderChoEdit() {
+    el.innerHTML = `
+      <div class="ctl-head"><b>🔤 초성 퀴즈 문제</b><button data-a="back">취소</button></div>
+      <div class="ctl-body">
+        ${cdraft.map((q, i) => `<div class="grow"><input type="text" class="gname" data-ca="${i}" maxlength="20" value="${esc(q.a)}" placeholder="정답 예) 송년회"><input type="text" class="gname" data-ch="${i}" maxlength="40" value="${esc(q.hint)}" placeholder="힌트(선택)"><button class="ib" data-a="cdel" data-i="${i}" aria-label="삭제">✕</button></div>`).join("")}
+        <button class="ghost" data-a="cadd">＋ 문제 추가</button>
+        <div class="msg">${esc(msg)}</div>
+        <div class="cta-c"><button class="big" data-a="csave" ${busy ? "disabled" : ""}>저장</button></div>
+      </div>`;
+  }
   function renderScore() {
     const ts = tableList();
     el.innerHTML = `
@@ -388,6 +411,8 @@ export function mountController({ entries, dock = null }) {
     addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);
   });
   el.addEventListener("input", (e) => {
+    if (cdraft && e.target.dataset.ca !== undefined) { cdraft[+e.target.dataset.ca].a = e.target.value; return; }
+    if (cdraft && e.target.dataset.ch !== undefined) { cdraft[+e.target.dataset.ch].hint = e.target.value; return; }
     if (sdraft && e.target.dataset.sq !== undefined) { sdraft[+e.target.dataset.sq].q = e.target.value; return; }
     if (sdraft && e.target.dataset.so !== undefined) { sdraft[+e.target.dataset.so].opts[+e.target.dataset.k] = e.target.value; return; }
     if (e.target.dataset.gi !== undefined && draft?.giftRows) { const r = draft.giftRows[+e.target.dataset.gi], k = e.target.dataset.gk; if (k === "n") r.n = parseInt(e.target.value, 10) || ""; if (k === "name") r.name = e.target.value; return; }
@@ -416,7 +441,7 @@ export function mountController({ entries, dock = null }) {
     if (a === "close") return close();
     if (a === "new") { draft = { sid: 0, kind: "merit", name: "", title: "", sub: "", people: [], prizeOn: false, prize: "", award: "", desc: "", descTitle: "", quote: "", winner: -1, rivals: [] }; query = ""; msg = ""; view = "edit"; return render(); }
     if (a === "edit") { const m = menus.find((x) => x.sid === sid); draft = { ...{ sid: 0, kind: "merit", name: "", title: "", sub: "", people: [], prizeOn: false, prize: "", award: "", desc: "", descTitle: "", quote: "", winner: -1, rivals: [] }, ...m, people: [...m.people], rivals: [...(m.rivals || [])], giftRows: m.kind === "gift" ? (m.gifts || []).filter((g) => typeof g === "object").map((g) => ({ n: g.n, name: g.name, src: giftImg(m.sid, g), keep: !!g.v })) : undefined }; query = ""; msg = ""; view = "edit"; return render(); }
-    if (a === "back") { view = "list"; msg = ""; sdraft = null; return render(); }
+    if (a === "back") { view = "list"; msg = ""; sdraft = null; cdraft = null; return render(); }
     if (a === "qedit") { qdraft = quizQs.length ? quizQs.map((q) => ({ ...q })) : [{ q: "", a: "O" }]; msg = ""; view = "quiz"; return render(); }
     if (a === "qadd") { qdraft.push({ q: "", a: "O" }); renderQuiz(); el.querySelector(".ctl-body").scrollTop = 1e6; return; }
     if (a === "qdel") { qdraft.splice(+b.dataset.i, 1); const sc = el.querySelector(".ctl-body").scrollTop; renderQuiz(); el.querySelector(".ctl-body").scrollTop = sc; return; }
@@ -459,6 +484,24 @@ export function mountController({ entries, dock = null }) {
     if (a === "splus" || a === "sminus") { await addScore([b.dataset.t], a === "splus" ? 100 : -100); return renderScore(); }
     if (a === "sreset") { if (!confirm("모든 테이블 점수를 0으로 할까요?")) return; try { const r = await call("/api/admin/score", { reset: true }); scores = r.scores; } catch {} return renderScore(); }
     if (a === "wgive") { const t = b.dataset.t, k = gkey(t); if (given.has(k)) { if (!confirm(`${tableLabel(t)}에 이미 줬어요. 한 번 더 줄까요?`)) return; } await addScore([t], 100); given.add(k); return render(); }
+    if (a === "cedit") { cdraft = choQs.length ? choQs.map((q) => ({ ...q })) : [{ a: "", hint: "" }]; msg = ""; view = "cho"; return render(); }
+    if (a === "cadd") { cdraft.push({ a: "", hint: "" }); renderChoEdit(); el.querySelector(".ctl-body").scrollTop = 1e6; return; }
+    if (a === "cdel") { cdraft.splice(+b.dataset.i, 1); renderChoEdit(); return; }
+    if (a === "csave") {
+      busy = true; msg = "저장 중…"; renderChoEdit();
+      try { const r = await call("/api/cho/save", { questions: cdraft.map((q) => ({ a: q.a.trim(), hint: q.hint.trim() })).filter((q) => q.a) }); choQs = r.choQs; view = "list"; cdraft = null; msg = `문제 ${choQs.length}개 저장했어요 ✓`; } catch (err) { msg = err.message === "forbidden" ? "" : "저장에 실패했어요."; }
+      busy = false; return render();
+    }
+    const cctl = async (action) => {
+      if (action === "stop" && !confirm("초성 퀴즈를 끝낼까요?")) return;
+      busy = true; render();
+      try { const r = await call("/api/cho/ctl", { action }); cho = r.cho; msg = ""; } catch (err) { msg = err.message === "forbidden" ? "" : "광장에 보내지 못했어요."; }
+      setTimeout(() => { busy = false; render(); }, 900); render();
+    };
+    if (a === "cstart") return cctl("start");
+    if (a === "creveal") return cctl("reveal");
+    if (a === "cnext") return cctl("next");
+    if (a === "cstop") return cctl("stop");
     if (a === "rready") return rctl("ready");
     if (a === "rstart") return rctl("start");
     if (a === "rstop") return rctl("stop");
@@ -557,6 +600,7 @@ export function mountController({ entries, dock = null }) {
     onShow(sh) { show = sh; if (sh?.kind === "gift") { const i = menus.findIndex((x) => x.sid === sh.sid); if (i >= 0) menus[i] = { ...menus[i], opened: sh.opened, gifts: sh.gifts }; } if (!el.hidden && view === "list") render(); },
     onMode(m) { mode = m; if (!el.hidden && view === "list") render(); },
     onQuiz(q, v) { quiz = q; votes = v || {}; if (!el.hidden && view === "list") render(); },
+    onCho(c) { const keep = cho?.answer; cho = c ? { ...c, answer: c.answer || (c.idx === cho?.idx ? keep : undefined) } : null; if (!el.hidden && view === "list" && !busy) render(); },
     onScores(sc) { scores = sc || {}; if (!el.hidden && (view === "score" || view === "list") && !busy) render(); },
     onRace(r) { const ph = race?.phase; race = r; if (!el.hidden && view === "list" && (!r || r.phase !== ph)) render(); },
     onSync(q, v) { sync = q; svotes = v || {}; if (!el.hidden && view === "list") render(); },

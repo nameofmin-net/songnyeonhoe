@@ -1768,10 +1768,38 @@ function renderQuizBar() {
   el.innerHTML = `<small>Q${q.idx + 1}${q.total ? ` / ${q.total}` : ""}</small><b>${esc(q.q)}</b>${q.phase === "reveal" ? `<i class="ans ${q.a === "O" ? "o" : "x"}">정답 ${q.a === "O" ? "⭕" : "❌"}</i>` : ""}<span>⭕ ${c.O} · ❌ ${c.X}</span>`;
 }
 
+// ---------- 🔤 초성 퀴즈: 큰 초성 타일 + 맞힌 순서(테이블·이름) ----------
+var choSt = { c: null, seen: 0 };
+function applyCho(c) {
+  const el = $("#choView"), was = choSt.c;
+  choSt.c = c && c.on ? c : null;
+  if (!choSt.c) { if (was) transit("cho", () => { if (choSt.c) return; el.hidden = true; el.innerHTML = ""; setTrack("carol"); }); return; }
+  if (!was) { setTrack("quiz"); el.classList.add("pre"); transit("cho", () => el.classList.remove("pre")); }
+  el.hidden = false;
+  const k = choSt.c, sv = k.solved || [];
+  const head = `<div class="cv-head"><small>INITIAL QUIZ</small><b>🔤 초성 퀴즈</b>${k.idx >= 0 ? `<span>Q${k.idx + 1} / ${k.total}</span>` : ""}</div>`;
+  if (k.phase === "ready") { el.innerHTML = `${head}<div class="cv-mid"><div class="cv-tiles">${[..."ㅊㅅㅋㅈ"].map((c) => `<i>${c}</i>`).join("")}</div><p>초성을 보고 폰에 정답을 입력하세요!<br>먼저 맞힌 순서대로 기록돼요</p></div>`; return; }
+  if (k.phase === "end") { el.innerHTML = `${head}<div class="cv-mid"><div class="cv-ans">초성 퀴즈 끝! 👏</div></div>`; return; }
+  const newQ = el.dataset.q !== String(k.idx) || el.dataset.p !== k.phase;
+  el.dataset.q = String(k.idx); el.dataset.p = k.phase;
+  if (newQ) {
+    el.innerHTML = `${head}<div class="cv-mid"><div class="cv-tiles${k.phase === "reveal" ? " rev" : ""}">${[...(k.cho || "")].map((c, i) => c === " " ? `<i class="sp"></i>` : `<i style="animation-delay:${i * 0.08}s"><span>${esc(c)}</span>${k.phase === "reveal" ? `<em>${esc([...(k.answer || "")][i] || "")}</em>` : ""}</i>`).join("")}</div>
+      ${k.hint && k.phase === "ask" ? `<p class="cv-hint">💡 ${esc(k.hint)}</p>` : ""}${k.phase === "reveal" ? `<div class="cv-ans">정답 · ${esc(k.answer || "")}</div>` : ""}</div><ol class="cv-solved"></ol>`;
+    choSt.seen = 0;
+    if (k.phase === "reveal") { sfx.fanfare(); } else sfx.drumroll(0.5);
+  }
+  const ol = el.querySelector(".cv-solved");
+  if (ol) {
+    ol.innerHTML = sv.slice(0, 8).map((x, i) => `<li class="${i < choSt.seen ? "" : "new"}"><b>${i + 1}</b><img alt="" src="${avatarURL(x.id, 2, true)}"><span>${esc(ALL[x.id]?.name || "")}</span><i>${x.t ? esc(tableLabel(x.t)) : ""}</i><em>${(x.at / 1000).toFixed(1)}초</em></li>`).join("") + (sv.length > 8 ? `<li class="more">외 ${sv.length - 8}명 정답</li>` : "");
+    if (sv.length > choSt.seen) { sfx.pop(); const r = people.find((p) => p.d.id === sv[sv.length - 1].id); r?.emote("party"); }
+    choSt.seen = sv.length;
+  }
+}
+
 // ---------- 🏆 테이블 점수판: 게임 중엔 오른쪽 채팅 대신 보여 준다 ----------
 var scoreSt = {}, scorePrev = {};
 function scoreVis() {
-  const on = !!(quizSt?.q || syncSt?.s || raceSt?.r);
+  const on = !!(quizSt?.q || syncSt?.s || raceSt?.r || choSt?.c);
   if (document.body.classList.contains("scoring") !== on) { document.body.classList.toggle("scoring", on); resize(); }
   if (on) renderScoreboard();
 }
@@ -1788,7 +1816,7 @@ function renderScoreboard() {
 // ---------- 게임 전환 효과: 화면을 덮었다가(가운데서 장면 교체) 걷힌다 ----------
 function transit(kind, swap) {
   const el = document.createElement("div"); el.className = "trans " + kind;
-  el.innerHTML = kind === "sync" ? `<div class="tb"></div><div class="tb b2"></div><b data-t="SYNC TEST">SYNC TEST</b>` : `<div class="tc"></div><b>READY?</b>`;
+  el.innerHTML = kind === "sync" ? `<div class="tb"></div><div class="tb b2"></div><b data-t="SYNC TEST">SYNC TEST</b>` : kind === "cho" ? `<div class="tt">${"ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ".split("").map((c, i) => `<i style="animation-delay:${(i % 7) * 0.04}s">${c}</i>`).join("")}</div><b>초성 퀴즈</b>` : `<div class="tc"></div><b>READY?</b>`;
   stage.appendChild(el);
   if (kind === "sync") { sfx.blip(); setTimeout(() => sfx.boom(), 380); } else { sfx.drumroll(0.6); setTimeout(() => sfx.pop(), 450); }
   setTimeout(() => swap?.(), 560);
@@ -2053,6 +2081,7 @@ connectLive({
   quiz: (q, v) => { applyQuiz(q, v); ctlPC?.onQuiz(q, v); scoreVis(); },
   sync: (q, v) => { applySync(q, v); ctlPC?.onSync(q, v); scoreVis(); },
   race: (r) => { applyRace(r); ctlPC?.onRace(r); scoreVis(); },
+  cho: (c) => { applyCho(c); ctlPC?.onCho(c); scoreVis(); },
   scores: (sc) => { scoreSt = sc || {}; renderScoreboard(); ctlPC?.onScores(sc); },
   svote: (m) => { onSvote(m); ctlPC?.onSvote(m); },
   vote: (m) => { onVote(m); ctlPC?.onVote(m); },

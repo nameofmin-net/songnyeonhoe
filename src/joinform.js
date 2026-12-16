@@ -73,6 +73,7 @@ export const adminKey = { get: () => { try { return localStorage.getItem(ADMIN_L
 export let raceClock = 0;
 export const raceNow = () => Date.now() + raceClock;
 export const sendRaceTap = (id, n, table) => post("/api/race/tap", { id, n, table });
+export const sendChoAnswer = (id, text, table) => post("/api/cho/answer", { id, text, table });
 export const sendSyncVote = (id, pick) => post("/api/sync/vote", { id, pick });
 export const SYNC_COLORS = ["#ff5a7a", "#3ad0ff", "#ffd84a", "#5ae08a"];
 export const sendQuizVote = (id, pick) => post("/api/quiz/vote", { id, pick });
@@ -124,6 +125,7 @@ export function connectLive(h) {
       else if (m.type === "vote") h.vote?.(m);
       else if (m.type === "sync") h.sync?.(m.sync, m.votes || {});
       else if (m.type === "scores") h.scores?.(m.scores || {});
+      else if (m.type === "cho") h.cho?.(m.cho);
       else if (m.type === "race") { raceClock = (m.now || Date.now()) - Date.now(); h.race?.(m.race); }
       else if (m.type === "svote") h.svote?.(m);
     };
@@ -291,6 +293,13 @@ button:disabled { opacity: .45; filter: grayscale(.6); cursor: default; }
 
 .mob-quiz { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 20px 16px; text-align: center; background: #e8d6b0; color: #3a2a1a; }
 .mob-quiz[hidden] { display: none; }
+.mob.choing .mob-chat, .mob.choing .mob-in, .mob.choing .mob-quiz, .mob.choing .mob-sync { display: none; }
+.mob-cho { flex: 1; overflow-y: auto; background: #10162e; color: #fff; display: flex; } .mob-cho[hidden] { display: none; }
+.ch-tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; } .ch-tiles i { font-style: normal; width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; font-size: 30px; background: #0029d2; box-shadow: 0 4px 0 #001a8a; } .ch-tiles i.sp { width: 14px; background: none; box-shadow: none; }
+.ch-form { display: flex; gap: 8px; width: 100%; } .ch-form input { flex: 1; min-width: 0; font: inherit; font-size: 18px; padding: 12px; color: #fff; background: #0b0f20; border: 2px solid #4a5a9a; border-radius: 0; }
+.ch-form input.ng { animation: chNg .3s; border-color: #ff5a5a; } @keyframes chNg { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.ch-form .btn { flex: none; padding: 12px 16px; }
+.ch-rank { font-size: 72px; color: #ffd84a; display: flex; align-items: baseline; gap: 6px; } .ch-rank small { font-size: 18px; color: #c9d0ff; }
 .mob.racing .mob-chat, .mob.racing .mob-in, .mob.racing .mob-quiz, .mob.racing .mob-sync, .mob.racing .mob-emo { display: none; }
 .mob-race { flex: 1; background: #0b1a12; color: #fff; display: flex; user-select: none; -webkit-user-select: none; touch-action: manipulation; } .mob-race[hidden] { display: none; }
 .rc-in { margin: auto; width: 100%; padding: 20px 16px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
@@ -419,10 +428,10 @@ const PW = 40, PH = 46;
 export function mountEntry(root, { lock = true, entries, onEntered, onController }) {
   if (!cssOn) { const s = document.createElement("style"); s.textContent = CSS; document.head.append(s); cssOn = true; }
   let view = null, me = null, timer = null, chatItems = [], renderChat = null;
-  let quizState = null, myPick = {}, renderQuiz = null, awardState = null, renderAward = null, syncState = null, syncPick = {}, renderSync = null, raceState = null, renderRace = null;
+  let quizState = null, myPick = {}, renderQuiz = null, awardState = null, renderAward = null, syncState = null, syncPick = {}, renderSync = null, raceState = null, renderRace = null, choState = null, renderCho = null;
 
   function showForm(note = "") {
-    view = "form"; me = null; clearInterval(timer); renderChat = null; renderQuiz = null; renderAward = null; renderSync = null; renderRace = null;
+    view = "form"; me = null; clearInterval(timer); renderChat = null; renderQuiz = null; renderAward = null; renderSync = null; renderRace = null; renderCho = null;
     document.body.classList.remove("chatting");
     root.innerHTML = `
       <form class="jf" autocomplete="off">
@@ -617,6 +626,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
           <div class="mob-award" hidden></div>
           <div class="mob-sync" hidden></div>
           <div class="mob-race" hidden></div>
+          <div class="mob-cho" hidden></div>
           <ul class="mob-chat"></ul>
           <div class="mob-emo">${EMOTES.map(([k, e, l]) => `<button type="button" data-emo="${k}"${k === "kick" && !isAdmin(id) ? " hidden" : ""}><i>${e}</i>${l}</button>`).join("")}</div>
           <form class="mob-in" autocomplete="off"><input maxlength="100" placeholder="광장에 메시지 보내기" enterkeyhint="send"><button class="btn">전송</button></form>
@@ -733,6 +743,30 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
         upd(); tick = setInterval(upd, 100); flushT = setInterval(flush, 5000);
       };
       renderRace();
+      // 🔤 초성 퀴즈: 초성을 보고 정답 입력 → 맞히면 몇 번째인지
+      const cbox = root.querySelector(".mob-cho");
+      let choKey = "", choMsg = "";
+      renderCho = () => {
+        const c = choState; mob.classList.toggle("choing", !!c); cbox.hidden = !c;
+        if (!c) { choKey = ""; return; }
+        const key = c.phase + c.idx, mine = (c.solved || []).findIndex((x) => x.id === id);
+        if (c.phase === "ask" && key === choKey && mine < 0 && cbox.querySelector("input")) return; // 입력 중엔 다시 그리지 않음
+        if (key !== choKey) choMsg = ""; choKey = key;
+        if (c.phase === "ready") { cbox.innerHTML = `<div class="sy-in"><div class="sy-n">INITIAL QUIZ</div><div class="sy-q">🔤 초성 퀴즈</div><p>초성을 보고 정답을 입력해요.<br><b>먼저 맞힌 순서</b>대로 기록돼요!</p></div>`; return; }
+        if (c.phase === "end") { cbox.innerHTML = `<div class="sy-in"><div class="sy-n">FINISH</div><div class="sy-q">초성 퀴즈 끝! 👏</div></div>`; return; }
+        const tiles = `<div class="ch-tiles">${[...(c.cho || "")].map((ch) => ch === " " ? `<i class="sp"></i>` : `<i>${esc(ch)}</i>`).join("")}</div>`;
+        if (c.phase === "reveal") { cbox.innerHTML = `<div class="sy-in"><div class="sy-n">Q${c.idx + 1} / ${c.total}</div>${tiles}<div class="sy-q">정답: ${esc(c.answer || "")}</div><div class="sy-st">${mine >= 0 ? `🎉 ${mine + 1}번째로 맞혔어요!` : "다음 문제를 기다려요"}</div></div>`; return; }
+        if (mine >= 0) { cbox.innerHTML = `<div class="sy-in"><div class="sy-n">Q${c.idx + 1} / ${c.total}</div>${tiles}<div class="sy-q">정답! 🎉</div><div class="ch-rank">${mine + 1}<small>번째</small></div></div>`; return; }
+        cbox.innerHTML = `<div class="sy-in"><div class="sy-n">Q${c.idx + 1} / ${c.total}</div>${tiles}${c.hint ? `<p>💡 ${esc(c.hint)}</p>` : ""}
+          <form class="ch-form"><input type="text" autocomplete="off" enterkeyhint="send" placeholder="정답 입력"><button class="btn">제출</button></form><div class="sy-st">${esc(choMsg)}</div></div>`;
+        const f = cbox.querySelector("form"), inp = f.querySelector("input");
+        f.addEventListener("submit", async (e) => {
+          e.preventDefault(); const v = inp.value.trim(); if (!v) return;
+          try { const r = await sendChoAnswer(id, v, tableOf(id)); if (r.ok) { choMsg = ""; return; } choMsg = "❌ 땡! 다시 해 봐요"; inp.value = ""; inp.focus(); cbox.querySelector(".sy-st").textContent = choMsg; inp.classList.remove("ng"); void inp.offsetWidth; inp.classList.add("ng"); }
+          catch { cbox.querySelector(".sy-st").textContent = "전송에 실패했어요"; }
+        });
+      };
+      renderCho();
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
         const text = input.value.trim(); if (!text) return;
@@ -893,6 +927,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
     chat: (m) => { chatItems.push(m); if (chatItems.length > 150) chatItems.shift(); renderChat?.(); },
     emote: (m) => { chatItems.push(m); if (chatItems.length > 150) chatItems.shift(); renderChat?.(); },
     race: (r) => { raceState = r && r.on ? r : null; renderRace?.(); },
+    cho: (c) => { choState = c && c.on ? c : null; renderCho?.(); },
     syncGame: (q, votes) => { syncState = q && q.on ? q : null; if (q && me !== null && votes && votes[me] !== undefined) syncPick[q.idx] = votes[me]; renderSync?.(); },
     award: (sh) => { awardState = sh || null; renderAward?.(); },
     quiz: (q, votes) => { quizState = q && q.on ? q : null; if (q && me !== null && votes && votes[me]) myPick[q.idx] = votes[me]; renderQuiz?.(); },

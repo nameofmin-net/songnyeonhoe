@@ -60,6 +60,7 @@ export class Room extends DurableObject {
       // 투표는 저장소에도 남겨 둔다(서버가 재시작돼도 집계가 사라지지 않게)
       const toMap = (o) => new Map(Object.entries(o || {}).map(([k, v]) => [Number(k), v]));
       this.scores = (await ctx.storage.get("scores")) || {};
+      this.choQs = (await ctx.storage.get("choQs")) || []; this.cho = (await ctx.storage.get("cho")) || null;
       this.race = (await ctx.storage.get("race")) || null; this.raceTaps = toMap(await ctx.storage.get("raceTaps"));
       this.syncVotes = toMap(await ctx.storage.get("syncVotes")); this.votes = toMap(await ctx.storage.get("quizVotes")); });
     this.reqs = new Map(); this.reqN = 0;
@@ -79,10 +80,13 @@ export class Room extends DurableObject {
     if (this.raceTimer) return; // 터치 묶음은 0.8초마다 한 번만 모아서 알린다
     this.raceTimer = setTimeout(() => { this.raceTimer = 0; this.broadcast({ type: "race", race: this.raceView(), now: Date.now() }); }, 800);
   }
+  // 🔤 초성 퀴즈: 정답은 공개 전까지 폰에 안 보낸다
+  choPublic() { if (!this.cho) return null; const { answer, ...c } = this.cho; return c.phase === "reveal" || c.phase === "end" ? { ...c, answer } : c; }
   // 게임·시상은 하나만: 새로 켜는 것 말고는 모두 끈다(전환)
   async stopOthers(keep) {
     if (keep !== "quiz" && this.quiz) { this.quiz = null; this.votes = new Map(); await this.ctx.storage.put("quiz", null); await this.ctx.storage.put("quizVotes", {}); this.broadcast({ type: "quiz", quiz: null, votes: {} }); }
     if (keep !== "sync" && this.sync) { this.sync = null; this.syncVotes = new Map(); await this.ctx.storage.put("sync", null); await this.ctx.storage.put("syncVotes", {}); this.broadcast({ type: "sync", sync: null, votes: {} }); }
+    if (keep !== "cho" && this.cho) { this.cho = null; await this.ctx.storage.put("cho", null); this.broadcast({ type: "cho", cho: null }); }
     if (keep !== "race" && this.race) { clearTimeout(this.raceEnd); this.race = null; this.raceTaps = new Map(); await this.ctx.storage.put("race", null); this.raceCast(true); }
     if (keep !== "show" && this.show) { this.show = null; await this.ctx.storage.put("show", null); this.broadcast({ type: "show", show: null }); }
   }
@@ -118,6 +122,7 @@ export class Room extends DurableObject {
       server.send(JSON.stringify({ type: "closed", on: this.closed }));
       server.send(JSON.stringify({ type: "race", race: this.raceView(), now: Date.now() }));
       server.send(JSON.stringify({ type: "scores", scores: this.scores }));
+      server.send(JSON.stringify({ type: "cho", cho: this.choPublic() }));
       server.send(JSON.stringify({ type: "sync", sync: this.sync, votes: Object.fromEntries(this.syncVotes) }));
       server.send(JSON.stringify({ type: "quiz", quiz: this.quiz, votes: Object.fromEntries(this.votes) }));
       return new Response(null, { status: 101, webSocket: client });
@@ -229,6 +234,20 @@ export class Room extends DurableObject {
       this.broadcast({ type: "vote", id, pick, idx: this.quiz.idx });
       return json(req, { ok: true });
     }
+    // 🔤 초성 퀴즈 답 제출: 맞히면 순서대로 기록(테이블·이름), 틀리면 본인에게만 알림
+    if (path === "/api/cho/answer") {
+      const id = Number(body.id), c = this.cho;
+      if (!c || c.phase !== "ask") return json(req, { error: "closed" }, 409);
+      if (!this.ctx.storage.sql.exec("SELECT id FROM att WHERE id = ?", id).toArray().length) return json(req, { error: "not joined" }, 403);
+      if ((c.solved || []).some((x) => x.id === id)) return json(req, { ok: true, already: true });
+      const norm = (t) => String(t ?? "").replace(/[\s.,!?~·]/g, "").toLowerCase();
+      if (!norm(body.text) || norm(body.text) !== norm(c.answer)) return json(req, { ok: false });
+      const now = Date.now(), lim = (this.lastChat.get("c" + id) || 0); this.lastChat.set("c" + id, now);
+      const solved = [...(c.solved || []), { id, t: String(body.table || "").slice(0, 10), at: now - c.at }];
+      this.cho = { ...c, solved }; await this.ctx.storage.put("cho", this.cho);
+      this.broadcast({ type: "cho", cho: this.choPublic() });
+      return json(req, { ok: true, rank: solved.length });
+    }
     // 🏃 달리기 터치 묶음(5초마다 폰이 모아서 보냄): 달리는 중 + 끝난 뒤 3초까지 받음
     if (path === "/api/race/tap") {
       const id = Number(body.id), n = Math.max(0, Math.min(120, Math.floor(Number(body.n) || 0))), t = String(body.table || "").slice(0, 10);
@@ -314,10 +333,10 @@ export class Room extends DurableObject {
       }
       return json(req, { error: "not found" }, 404);
     }
-    if (path.startsWith("/api/menu") || path === "/api/show" || path === "/api/mode" || path === "/api/office" || path === "/api/reload" || path === "/api/music" || path.startsWith("/api/quiz") || path.startsWith("/api/gift/") || path.startsWith("/api/sync/") || path === "/api/race/ctl") {
+    if (path.startsWith("/api/menu") || path === "/api/show" || path === "/api/mode" || path === "/api/office" || path === "/api/reload" || path === "/api/music" || path.startsWith("/api/quiz") || path.startsWith("/api/gift/") || path.startsWith("/api/sync/") || path === "/api/race/ctl" || path === "/api/cho/save" || path === "/api/cho/ctl") {
       if (!this.admin(req)) return json(req, { error: "forbidden" }, 403);
       const txt = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
-      if (path === "/api/menus") return json(req, { ok: true, menus: this.menus(), show: this.show, mode: this.mode, quizQs: this.quizQs, quiz: this.quiz, votes: Object.fromEntries(this.votes), race: this.raceView(), scores: this.scores, syncQs: this.syncQs, sync: this.sync, svotes: Object.fromEntries(this.syncVotes) });
+      if (path === "/api/menus") return json(req, { ok: true, menus: this.menus(), show: this.show, mode: this.mode, quizQs: this.quizQs, quiz: this.quiz, votes: Object.fromEntries(this.votes), race: this.raceView(), scores: this.scores, choQs: this.choQs, cho: this.cho, syncQs: this.syncQs, sync: this.sync, svotes: Object.fromEntries(this.syncVotes) });
       if (path === "/api/quiz/save") {
         this.quizQs = (Array.isArray(body.questions) ? body.questions : []).slice(0, 50).map((q) => ({ q: txt(q.q, 80), a: q.a === "X" ? "X" : "O" })).filter((q) => q.q);
         await this.ctx.storage.put("quizQs", this.quizQs);
@@ -338,6 +357,24 @@ export class Room extends DurableObject {
         return json(req, { ok: true, quiz: this.quiz });
       }
       // 🔗 싱크로율 테스트: 질문(+보기 2~4개) 저장 / 진행
+      // 🔤 초성 퀴즈: 문제(정답 + 힌트) 저장 / 진행
+      if (path === "/api/cho/save") {
+        this.choQs = (Array.isArray(body.questions) ? body.questions : []).slice(0, 60).map((q) => ({ a: txt(q.a, 20), hint: txt(q.hint, 40) })).filter((q) => q.a);
+        await this.ctx.storage.put("choQs", this.choQs);
+        return json(req, { ok: true, choQs: this.choQs });
+      }
+      if (path === "/api/cho/ctl") {
+        const act = String(body.action || ""), n = this.choQs.length;
+        const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ", cho = (t) => [...t].map((ch) => { const c = ch.charCodeAt(0) - 0xac00; return c >= 0 && c < 11172 ? CHO[Math.floor(c / 588)] : ch; }).join("");
+        const ask = (idx) => { const q = this.choQs[idx]; this.cho = { on: true, idx, total: n, phase: "ask", cho: cho(q.a), hint: q.hint, answer: q.a, solved: [], at: Date.now() }; };
+        if (act === "start") { if (!n) return json(req, { error: "no questions" }, 400); await this.stopOthers("cho"); this.cho = { on: true, idx: -1, total: n, phase: "ready", solved: [], at: Date.now() }; }
+        else if (act === "reveal" && this.cho?.phase === "ask") this.cho = { ...this.cho, phase: "reveal" };
+        else if (act === "next" && this.cho) { if (this.cho.idx + 1 >= n) this.cho = { ...this.cho, phase: "end" }; else ask(this.cho.idx + 1); }
+        else if (act === "stop") this.cho = null;
+        await this.ctx.storage.put("cho", this.cho);
+        this.broadcast({ type: "cho", cho: this.choPublic() });
+        return json(req, { ok: true, cho: this.cho });
+      }
       // 🏃 달리기 진행: ready(트랙 열기) → start(3초 카운트다운 후 20초) → 자동 end → stop
       if (path === "/api/race/ctl") {
         const act = String(body.action || ""), now = Date.now(), DUR = 20000;

@@ -22,6 +22,7 @@ connectLive({
   svote: (m) => ctl.onSvote(m),
   race: (r) => { ui.race(r); ctl.onRace(r); },
   scores: (sc) => ctl.onScores(sc),
+  cho: (c) => { ui.cho(c); ctl.onCho(c); },
   vote: (m) => ctl.onVote(m),
   status: (on) => { live.textContent = on ? "● 광장과 연결됨" : "○ 광장에 연결 중…"; live.className = on ? "on" : ""; },
 });

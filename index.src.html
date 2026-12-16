@@ -265,7 +265,31 @@
   .trans.race .tc { position: absolute; left: -60%; top: -30%; width: 220%; height: 160%; background: conic-gradient(#fff 25%, #111 0 50%, #fff 0 75%, #111 0) 0 0 / 8cqh 8cqh; image-rendering: pixelated; transform: translateX(-100%) skewX(-18deg); animation: trFlag 1.4s steps(12) forwards; }
   @keyframes trFlag { 0% { transform: translateX(-100%) skewX(-18deg); } 40%, 58% { transform: translateX(-8%) skewX(-18deg); } 100% { transform: translateX(100%) skewX(-18deg); } }
   .trans.race b { color: #ffd84a; background: #111; padding: 1cqh 3cqw; border: .5cqw solid #ffd84a; text-shadow: .5cqw .5cqw 0 #b8332f; }
-  #raceView.pre { visibility: hidden; }
+  #raceView.pre, #choView.pre { visibility: hidden; }
+  /* 초성: 자음 타일이 쏟아졌다 빠짐 */
+  .trans.cho { background: #0000; }
+  .trans.cho .tt { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: 1fr 1fr; }
+  .trans.cho .tt i { font-style: normal; display: flex; align-items: center; justify-content: center; font-size: 9cqh; color: #fff; background: #0029d2; border: .3cqw solid #10162e; transform: scaleY(0); animation: trTile 1.4s steps(6) forwards; }
+  .trans.cho .tt i:nth-child(odd) { background: #2f50d8; }
+  @keyframes trTile { 0% { transform: scaleY(0); } 35%, 62% { transform: none; } 100% { transform: scaleY(0); } }
+  .trans.cho b { color: #ffd84a; text-shadow: .5cqw .5cqw 0 #001a8a; }
+  /* 🔤 초성 퀴즈 */
+  #choView { position: absolute; inset: 0; z-index: 4; background: radial-gradient(ellipse at 50% 40%, #1c2a6a, #0a0f28 70%); color: #fff; display: flex; flex-direction: column; padding: 2.4cqh 3cqw; }
+  #choView[hidden] { display: none; }
+  .cv-head { display: flex; align-items: baseline; gap: 1.6cqw; } .cv-head small { font-size: 1.5cqw; letter-spacing: .3em; color: #9ab0ff; } .cv-head b { font-size: 3cqw; font-weight: normal; } .cv-head span { margin-left: auto; font-size: 2.4cqw; color: #ffd84a; }
+  .cv-mid { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3cqh; text-align: center; }
+  .cv-mid p { margin: 0; font-size: 2.2cqw; line-height: 1.7; color: #c9d0ff; }
+  .cv-tiles { display: flex; gap: 1.4cqw; } .cv-tiles i { font-style: normal; position: relative; width: 14cqh; height: 16cqh; display: flex; align-items: center; justify-content: center; font-size: 10cqh; background: #0029d2; box-shadow: 0 1.2cqh 0 #001a8a, 0 0 4cqh #2f5bff66; animation: cvIn .5s cubic-bezier(.22,1.4,.36,1) both; }
+  .cv-tiles i.sp { width: 4cqh; background: none; box-shadow: none; }
+  .cv-tiles em { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-style: normal; background: #ffd84a; color: #10162e; animation: cvFlip .45s steps(4) both; animation-delay: inherit; }
+  @keyframes cvIn { from { transform: translateY(-40%) scale(.6); opacity: 0; } }
+  @keyframes cvFlip { from { transform: scaleY(0); } }
+  .cv-hint { color: #ffd84a !important; } .cv-ans { font-size: 4cqw; color: #ffd84a; text-shadow: .4cqw .4cqw 0 #001a8a; }
+  .cv-solved { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .8cqh 1.6cqw; }
+  .cv-solved li { display: flex; align-items: center; gap: 1cqw; padding: .8cqh 1.2cqw; background: #ffffff12; border: .2cqw solid #2f5bff; font-size: 1.8cqw; }
+  .cv-solved li.new { animation: cvNew .6s cubic-bezier(.22,1.3,.36,1); } @keyframes cvNew { from { transform: translateX(-20%); opacity: 0; background: #ffd84a; } }
+  .cv-solved li b { font-weight: normal; color: #ffd84a; width: 2cqw; } .cv-solved li img { height: 4cqh; image-rendering: pixelated; } .cv-solved li i { font-style: normal; color: #9ab0ff; margin-left: auto; } .cv-solved li em { font-style: normal; color: #c9d0ff; font-size: 1.5cqw; }
+  .cv-solved li:first-child { border-color: #ffd84a; } .cv-solved li.more { grid-column: span 2; justify-content: center; color: #9ab0ff; }
   /* 🏃 테이블 달리기: 2.5D 경기장 */
   #raceView { position: absolute; inset: 0; z-index: 4; background: #0a1840; color: #fff; overflow: hidden; }
   #raceView[hidden] { display: none; }
@@ -393,6 +417,7 @@
       <div id="quizBar" hidden></div>
       <div id="syncBar" hidden></div><div id="syncLabels"></div>
       <div id="raceView" hidden></div>
+      <div id="choView" hidden></div>
       <div id="show"><div class="sh-back"></div><canvas class="sh-pix"></canvas><div class="sh-card"></div><div class="sh-conf"></div><canvas class="curtain"></canvas><div class="valance"></div></div>
     </div>
     <div class="col right">
