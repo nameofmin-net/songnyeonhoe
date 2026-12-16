@@ -68,6 +68,8 @@ export const tableOf = (id) => (ALL[id]?.name ? tables[ALL[id].name] || "" : "")
 function setTables(map) { const prev = tables, first = !tablesIn; tablesIn = true; tables = map && typeof map === "object" ? map : {}; tableWatch?.(prev, first); }
 const ADMIN_LS = "songnyeonhoe-admin";
 export const adminKey = { get: () => { try { return localStorage.getItem(ADMIN_LS) || ""; } catch { return ""; } }, set: (k) => { try { k ? localStorage.setItem(ADMIN_LS, k) : localStorage.removeItem(ADMIN_LS); } catch {} } };
+export const sendSyncVote = (id, pick) => post("/api/sync/vote", { id, pick });
+export const SYNC_COLORS = ["#ff5a7a", "#3ad0ff", "#ffd84a", "#5ae08a"];
 export const sendQuizVote = (id, pick) => post("/api/quiz/vote", { id, pick });
 export const adminPost = (path, body) => post(path, body, { "X-Admin-Key": adminKey.get() });
 
@@ -115,6 +117,8 @@ export function connectLive(h) {
       else if (m.type === "mode") h.mode?.(m.mode);
       else if (m.type === "quiz") h.quiz?.(m.quiz, m.votes || {});
       else if (m.type === "vote") h.vote?.(m);
+      else if (m.type === "sync") h.sync?.(m.sync, m.votes || {});
+      else if (m.type === "svote") h.svote?.(m);
     };
     ws.onclose = () => { clearInterval(ping); h.status?.(false); setTimeout(open, wait); wait = Math.min(wait * 2, 15000); };
     ws.onerror = () => { try { ws.close(); } catch {} };
@@ -280,6 +284,18 @@ button:disabled { opacity: .45; filter: grayscale(.6); cursor: default; }
 
 .mob-quiz { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 20px 16px; text-align: center; background: #e8d6b0; color: #3a2a1a; }
 .mob-quiz[hidden] { display: none; }
+.mob.syncing .mob-chat, .mob.syncing .mob-in, .mob.syncing .mob-quiz { display: none; }
+.mob-sync { flex: 1; overflow-y: auto; background: #0b0a1a; color: #fff; display: flex; } .mob-sync[hidden] { display: none; }
+.sy-in { margin: auto; width: 100%; padding: 22px 16px; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
+.sy-n { font-size: 13px; letter-spacing: .2em; color: #ff8ad8; } .sy-q { font-size: 24px; line-height: 1.4; word-break: keep-all; }
+.sy-in p { margin: 0; font-size: 14px; line-height: 1.8; color: #c9c0dc; } .sy-in p b { color: #ffd84a; font-weight: normal; }
+.sy-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+.sy-btns button { font: inherit; font-size: 20px; min-height: 92px; padding: 10px; color: #1c1624; background: var(--c); border: 3px solid #0b0a1a; box-shadow: 0 5px 0 #000; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; word-break: keep-all; }
+.sy-btns button.on { outline: 4px solid #fff; transform: translateY(3px); box-shadow: 0 2px 0 #000; }
+.sy-btns button:disabled { opacity: .35; } .sy-btns button.best { opacity: 1; outline: 5px solid #fff; box-shadow: 0 0 24px var(--c); }
+.sy-btns button small { font-size: 14px; }
+.sy-st { font-size: 15px; color: #c9c0dc; min-height: 1.4em; } .sy-st b { font-size: 22px; color: #ffd84a; font-weight: normal; }
+.sy-rate { font-size: 64px; color: #ffd84a; text-shadow: 4px 4px 0 #0029d2; }
 .mob.awarding .mob-chat, .mob.awarding .mob-in, .mob.awarding .mob-quiz { display: none; }
 .mob-award { flex: 1; overflow-y: auto; background: #000; color: #fff; display: flex; }
 .mob-award[hidden] { display: none; }
@@ -382,10 +398,10 @@ const PW = 40, PH = 46;
 export function mountEntry(root, { lock = true, entries, onEntered, onController }) {
   if (!cssOn) { const s = document.createElement("style"); s.textContent = CSS; document.head.append(s); cssOn = true; }
   let view = null, me = null, timer = null, chatItems = [], renderChat = null;
-  let quizState = null, myPick = {}, renderQuiz = null, awardState = null, renderAward = null;
+  let quizState = null, myPick = {}, renderQuiz = null, awardState = null, renderAward = null, syncState = null, syncPick = {}, renderSync = null;
 
   function showForm(note = "") {
-    view = "form"; me = null; clearInterval(timer); renderChat = null; renderQuiz = null; renderAward = null;
+    view = "form"; me = null; clearInterval(timer); renderChat = null; renderQuiz = null; renderAward = null; renderSync = null;
     document.body.classList.remove("chatting");
     root.innerHTML = `
       <form class="jf" autocomplete="off">
@@ -578,6 +594,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
           </header>
           <div class="mob-quiz" hidden></div>
           <div class="mob-award" hidden></div>
+          <div class="mob-sync" hidden></div>
           <ul class="mob-chat"></ul>
           <div class="mob-emo">${EMOTES.map(([k, e, l]) => `<button type="button" data-emo="${k}"${k === "kick" && !isAdmin(id) ? " hidden" : ""}><i>${e}</i>${l}</button>`).join("")}</div>
           <form class="mob-in" autocomplete="off"><input maxlength="100" placeholder="광장에 메시지 보내기" enterkeyhint="send"><button class="btn">전송</button></form>
@@ -641,6 +658,26 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
         abox.innerHTML = `<div class="aw-in">${h}</div>`;
       };
       renderAward();
+      // 🔗 싱크로율: 다 같이 같은 답을 골라야 하는 게임(말하지 않고!)
+      const sbox = root.querySelector(".mob-sync");
+      renderSync = () => {
+        const q = syncState;
+        mob.classList.toggle("syncing", !!q);
+        sbox.hidden = !q;
+        if (!q) return;
+        if (q.phase === "ready") { sbox.innerHTML = `<div class="sy-in"><div class="sy-n">SYNC TEST</div><div class="sy-q">🔗 싱크로율 테스트</div><p>질문이 나오면 <b>다른 사람들이 고를 것 같은 답</b>을 골라요.<br>말하면 반칙! 눈빛으로만 🤫</p></div>`; return; }
+        if (q.phase === "end") { const sc = q.scores || [], avg = sc.length ? Math.round(sc.reduce((a, b) => a + b, 0) / sc.length) : 0; sbox.innerHTML = `<div class="sy-in"><div class="sy-n">FINAL</div><div class="sy-q">우리 팀 싱크로율</div><div class="sy-rate">${avg}%</div></div>`; return; }
+        const pick = syncPick[q.idx], rev = q.phase === "reveal";
+        sbox.innerHTML = `<div class="sy-in"><div class="sy-n">Q${q.idx + 1} / ${q.total}</div><div class="sy-q">${esc(q.q)}</div>
+          <div class="sy-btns n${q.opts.length}">${q.opts.map((o, i) => `<button data-spick="${i}" class="${pick === i ? "on" : ""} ${rev && q.best === i ? "best" : ""}" style="--c:${SYNC_COLORS[i]}" ${rev ? "disabled" : ""}>${esc(o)}${rev ? `<small>${q.counts?.[i] ?? 0}명</small>` : ""}</button>`).join("")}</div>
+          <div class="sy-st">${rev ? `싱크로율 <b>${q.rate}%</b> ${pick === q.best ? "· 찌찌뽕! 🙌" : pick === undefined ? "· 안 골랐어요" : "· 아깝다 😅"}` : pick !== undefined ? "골랐어요! 바꿔도 돼요" : "모두가 고를 것 같은 답은?"}</div></div>`;
+      };
+      sbox.addEventListener("click", async (e) => {
+        const b = e.target.closest("[data-spick]"); if (!b || !syncState || syncState.phase !== "ask") return;
+        const prev = syncPick[syncState.idx]; syncPick[syncState.idx] = +b.dataset.spick; renderSync();
+        try { await sendSyncVote(id, +b.dataset.spick); } catch { syncPick[syncState.idx] = prev; renderSync(); }
+      });
+      renderSync();
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
         const text = input.value.trim(); if (!text) return;
@@ -800,6 +837,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
     chatlog: (items) => { chatItems = items.slice(-150); renderChat?.(); },
     chat: (m) => { chatItems.push(m); if (chatItems.length > 150) chatItems.shift(); renderChat?.(); },
     emote: (m) => { chatItems.push(m); if (chatItems.length > 150) chatItems.shift(); renderChat?.(); },
+    syncGame: (q, votes) => { syncState = q && q.on ? q : null; if (q && me !== null && votes && votes[me] !== undefined) syncPick[q.idx] = votes[me]; renderSync?.(); },
     award: (sh) => { awardState = sh || null; renderAward?.(); },
     quiz: (q, votes) => { quizState = q && q.on ? q : null; if (q && me !== null && votes && votes[me]) myPick[q.idx] = votes[me]; renderQuiz?.(); },
   };

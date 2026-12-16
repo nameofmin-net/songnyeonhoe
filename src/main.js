@@ -802,8 +802,8 @@ function tick(nowMs) {
   chats();
 
   frame.color.fill(0); frame.light.set(staticLight);
-  const Q = quizVis;
-  if (Q) frame.light.set(quizScene.light); else { if (officeOn) frame.light.set(officeScene.light); drawGarland(now); }
+  const Q = quizVis, SY = !Q && syncOn() && syncSt.scene;
+  if (Q) frame.light.set(quizScene.light); else if (SY) drawSyncLights(now); else { if (officeOn) frame.light.set(officeScene.light); drawGarland(now); }
   let dollY = 0;
   if (Q && quizSt.drop) {
     const D = quizSt.drop; D.t += dt;
@@ -846,7 +846,7 @@ function tick(nowMs) {
     }
     if (L.t > T) quizSt.laser = null;
   }
-  const items = [...people.map((r) => ({ y: r.onStage ? 104.5 : r.y, r })), ...(Q ? [] : (officeOn ? officeProps : props).map((p) => ({ y: p.y, p })))];
+  const items = [...people.map((r) => ({ y: r.onStage ? 104.5 : r.y, r })), ...(Q || SY ? [] : (officeOn ? officeProps : props).map((p) => ({ y: p.y, p })))];
   items.sort((a, b) => a.y - b.y);
   for (const it of items) {
     if (it.r) it.r.draw();
@@ -867,7 +867,7 @@ function tick(nowMs) {
   drawDust(dt);
   if (!Q && !officeOn) drawSnow(dt, now);
   drawStorm(dt);
-  composite(frame, img.data, Q ? quizScene.bg : officeOn ? officeScene.bg : bg);
+  composite(frame, img.data, Q ? quizScene.bg : SY ? syncSt.scene.bg : officeOn ? officeScene.bg : bg);
   ctx.putImageData(img, 0, 0);
   drawOverlay();
   requestAnimationFrame(tick);
@@ -1760,6 +1760,84 @@ function renderQuizBar() {
   el.innerHTML = `<small>Q${q.idx + 1}${q.total ? ` / ${q.total}` : ""}</small><b>${esc(q.q)}</b>${q.phase === "reveal" ? `<i class="ans ${q.a === "O" ? "o" : "x"}">정답 ${q.a === "O" ? "⭕" : "❌"}</i>` : ""}<span>⭕ ${c.O} · ❌ ${c.X}</span>`;
 }
 
+// ---------- 🔗 싱크로율 테스트: 어두운 스튜디오 + 보기마다 빛나는 원, 모두 같은 답을 고르면 성공 ----------
+const SYNC_COLORS = ["#ff5a7a", "#3ad0ff", "#ffd84a", "#5ae08a"];
+var syncSt = { s: null, votes: {}, scene: null, k: 0 };
+function syncOn() { return !!syncSt.s; }
+function syncZones(k) { const rx = Math.round(Math.min(74, W / (k + 1) / 2 - 6)), ry = Math.round(rx * 0.5); return Array.from({ length: k }, (_, i) => ({ x: Math.round(W * (i + 1) / (k + 1)), y: 258, rx, ry })); }
+function buildSyncScene(k) {
+  const out = new Uint32Array(W * H), Z = syncZones(k), cols = SYNC_COLORS.map((h) => { const c = C(h); return [c & 255, (c >>> 8) & 255, (c >>> 16) & 255]; });
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x, c = bg[i];
+    let r = (c & 255) * 0.22 + 10, g = ((c >>> 8) & 255) * 0.2 + 8, b = ((c >>> 16) & 255) * 0.26 + 26;
+    if (y > FLOOR_TOP && ((x + 4) % 24 === 0 || (y - FLOOR_TOP) % 16 === 0)) { r += 10; g += 8; b += 22; } // 스튜디오 바닥 격자
+    for (let z = 0; z < Z.length; z++) {
+      const d = ((x - Z[z].x) / Z[z].rx) ** 2 + ((y - Z[z].y) / Z[z].ry) ** 2;
+      if (d < 1) { const [cr, cg, cb] = cols[z], k2 = d > 0.8 ? 0.95 : 0.22 + 0.1 * (1 - d); r = r * (1 - k2) + cr * k2; g = g * (1 - k2) + cg * k2; b = b * (1 - k2) + cb * k2; }
+    }
+    out[i] = (255 << 24) | (Math.min(255, b) << 16) | (Math.min(255, g) << 8) | Math.min(255, r);
+  }
+  return { bg: out, zones: Z };
+}
+function drawSyncLights(now) {
+  const p = painterFor(frame), s = syncSt.s, Z = syncSt.scene.zones;
+  Z.forEach((z, i) => { const best = s.phase === "reveal" && s.best === i, a = best ? 0.9 + 0.2 * Math.sin(now * 8) : 0.35 + 0.1 * Math.sin(now * 2 + i); p.light(z.x, z.y, C(SYNC_COLORS[i]), a); if (best) p.glow(z.x, z.y - 10, 60, C(SYNC_COLORS[i]), 0.25); });
+}
+function syncSpot(i) { const z = syncSt.scene.zones[i]; for (let k = 0; k < 40; k++) { const a = Math.random() * 6.28, d = Math.sqrt(Math.random()) * 0.8; const x = z.x + Math.cos(a) * z.rx * d, y = z.y + Math.sin(a) * z.ry * d; if (!blocked(x, y)) return { x, y }; } return { x: z.x, y: z.y }; }
+function placeSync(r) {
+  if (r.d.npc) { r.seat = null; return; }
+  const v = syncSt.votes[r.d.id];
+  if (v === undefined || !syncSt.s || syncSt.s.phase === "ready") { r.seat = null; if (r.state === "sit") r.state = "idle"; return; }
+  const sp = syncSpot(v); r.seat = { x: sp.x, y: sp.y, stand: true, face: 0, fast: true }; r.timer = 0;
+}
+function applySync(s, votes) {
+  const was = syncOn(), prevIdx = syncSt.s?.idx, prevPhase = syncSt.s?.phase;
+  syncSt.s = s && s.on ? s : null; syncSt.votes = votes || {};
+  const bar = $("#syncBar"), lab = $("#syncLabels");
+  if (!syncSt.s) { if (was) { bar.hidden = true; lab.innerHTML = ""; for (const r of people) { r.seat = null; r.state = "idle"; } setTrack("carol"); } return; }
+  const k = Math.max(2, (s.opts || []).length || 2);
+  if (!syncSt.scene || syncSt.k !== k) { syncSt.scene = buildSyncScene(k); syncSt.k = k; }
+  if (!was) { setTrack("quiz"); sfx.boom(); shakeStage(); for (const r of people) { r.seat = null; r.state = "idle"; r.timer = 1; let n = 0; while (blocked(r.x, r.y) && n++ < 60) { r.x = rnd(20, W - 20); r.y = rnd(FLOOR_TOP + 20, H - 10); } } }
+  if (s.idx !== prevIdx || (s.phase === "ask" && prevPhase !== "ask")) { for (const r of people) placeSync(r); sfx.drumroll(0.5); }
+  if (s.phase === "reveal" && prevPhase !== "reveal") syncReveal(s);
+  if (s.phase === "end" && prevPhase !== "end") syncFinal(s);
+  renderSyncBar();
+}
+function onSvote(m) {
+  if (!syncOn() || m.idx !== syncSt.s.idx) return;
+  syncSt.votes[m.id] = m.pick;
+  const r = people.find((p) => p.d.id === m.id); if (r) { placeSync(r); if (Math.random() < 0.35) r.say(choose(["이거지!", "다들 이거 고르겠지?", "눈빛 교환 👀", "믿는다…", "당연히 이거"]), 1.8); }
+  renderSyncBar();
+}
+function renderSyncBar() {
+  const s = syncSt.s, bar = $("#syncBar"), lab = $("#syncLabels"); if (!s) return;
+  bar.hidden = false;
+  const c = (s.opts || []).map(() => 0); Object.values(syncSt.votes).forEach((v) => { if (c[v] !== undefined) c[v]++; });
+  if (s.phase === "ready") { bar.innerHTML = `<small>SYNC TEST</small><b>🔗 싱크로율 테스트</b><span>다른 사람들이 고를 것 같은 답을 골라요 · 말하면 반칙! 🤫</span>`; lab.innerHTML = ""; return; }
+  if (s.phase === "end") { bar.innerHTML = `<small>FINAL</small><b>우리 팀 싱크로율</b>`; lab.innerHTML = ""; return; }
+  bar.innerHTML = `<small>Q${s.idx + 1} / ${s.total}</small><b>${esc(s.q)}</b>`;
+  lab.innerHTML = syncSt.scene.zones.map((z, i) => `<div class="sl${s.phase === "reveal" && s.best === i ? " best" : ""}" style="left:${(z.x / W) * 100}%;top:${((z.y + z.ry + 6) / H) * 100}%;--c:${SYNC_COLORS[i]}"><b>${esc(s.opts[i] || "")}</b><i>${s.phase === "reveal" ? (s.counts?.[i] ?? 0) : c[i]}명</i></div>`).join("");
+}
+function syncPop(html, ms = 3200) {
+  const el = document.createElement("div"); el.className = "syncpop"; el.innerHTML = html; stage.appendChild(el);
+  setTimeout(() => el.classList.add("out"), ms); setTimeout(() => el.remove(), ms + 400);
+}
+function syncReveal(s) {
+  sfx.drumroll(1.2);
+  setTimeout(() => {
+    if (!syncOn()) return;
+    const rate = s.rate || 0, tier = rate >= 90 ? "완벽한 한 몸! 🫶" : rate >= 70 ? "찰떡 호흡!" : rate >= 50 ? "반반… 아슬아슬" : "다들 각자의 길 🙃";
+    syncPop(`<small>싱크로율</small><div class="sp-rate"><span style="--r:${rate}%"></span><b>${rate}%</b></div><em>${tier}</em>`);
+    if (rate >= 70) { sfx.fanfare(); confettiRain(); } else sfx.boom();
+    for (const r of people) { const v = syncSt.votes[r.d.id]; if (v === undefined) continue; if (v === s.best) r.emote("party"); else { r.play(FX.confused, true, 2); r.say(choose(["헉 나만?", "아니 왜…", "배신이야 😭", "다음엔 맞춘다"]), 2); } }
+  }, 1300);
+}
+function syncFinal(s) {
+  const sc = s.scores || [], avg = sc.length ? Math.round(sc.reduce((a, b) => a + b, 0) / sc.length) : 0;
+  sfx.drumroll(1.5);
+  setTimeout(() => { syncPop(`<small>우리 팀 최종 싱크로율</small><div class="sp-rate"><span style="--r:${avg}%"></span><b>${avg}%</b></div><em>${sc.map((v, i) => `Q${i + 1} ${v}%`).join(" · ")}</em>`, 8000); sfx.fanfare(); sfx.applause(3); confettiRain(); for (const r of people) r.emote("party"); }, 1600);
+}
+
 // ---------- 기본 메뉴: 시상식 준비 모드 ----------
 const CEO_NAME = "최근화";
 var ceremony = { on: false };
@@ -1862,6 +1940,8 @@ connectLive({
   office: (on) => { if (!!on !== officeOn) toggleOffice(); },
   reload: () => location.reload(), music: (play) => { if (!tvAudio) return; if (play) tvPlay(); else tvAudio.pause(); },
   quiz: (q, v) => applyQuiz(q, v),
+  sync: (q, v) => applySync(q, v),
+  svote: onSvote,
   vote: onVote,
   status: (on) => { online = on; const el = $("#live"); el.textContent = on ? "● 실시간 연결됨" : "○ 연결 중…"; el.className = on ? "on" : ""; },
 });

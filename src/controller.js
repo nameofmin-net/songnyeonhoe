@@ -121,6 +121,8 @@ const CSS = `
 .ctl .drag { flex: none; width: 26px; align-self: stretch; display: flex; align-items: center; justify-content: center; color: #7a7090; font-size: 16px; letter-spacing: -3px; cursor: grab; touch-action: none; user-select: none; margin-left: -6px; }
 .ctl .mi.dragging { position: relative; z-index: 10; border-color: #ffd84a; box-shadow: 0 14px 28px #000c, 0 0 0 2px #ffd84a55; background: #2a2140; transition: box-shadow .15s; }
 .ctl .cta-c { position: sticky; bottom: -14px; z-index: 5; margin: 0 -14px -14px; padding: 12px 14px calc(14px + env(safe-area-inset-bottom)); background: #110d18; box-shadow: 0 -10px 16px #110d18; display: flex; } .ctl .cta-c .big { flex: 1; }
+.ctl .sopts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.ctl .sopts input { font: inherit; font-size: 15px; color: #f4eefc; background: #15101f; border: 2px solid #4a3f6a; padding: 9px 10px; border-radius: 0; width: 100%; box-sizing: border-box; }
 .ctl .tag.c { background: #0029d2; color: #fff; }
 `;
 
@@ -129,7 +131,7 @@ export function mountController({ entries }) {
   const el = document.createElement("div");
   el.className = "ctl"; el.hidden = true;
   document.body.appendChild(el);
-  let quizQs = [], quiz = null, votes = {}, qdraft = null;
+  let quizQs = [], quiz = null, votes = {}, qdraft = null, syncQs = [], sync = null, svotes = {}, sdraft = null;
   let menus = [], show = null, mode = null, view = "list", draft = null, query = "", sortMode = "here", busy = false, msg = "";
 
   const call = async (path, body) => {
@@ -153,7 +155,7 @@ export function mountController({ entries }) {
     if (!(await ensureKey())) return;
     remember(true);
     el.hidden = false; view = "list"; msg = "불러오는 중…"; render();
-    try { const r = await call("/api/menus"); menus = r.menus; show = r.show; mode = r.mode; quizQs = r.quizQs || []; quiz = r.quiz; votes = r.votes || {}; msg = ""; render(); } catch { /* 위에서 처리 */ }
+    try { const r = await call("/api/menus"); menus = r.menus; show = r.show; mode = r.mode; quizQs = r.quizQs || []; quiz = r.quiz; votes = r.votes || {}; syncQs = r.syncQs || []; sync = r.sync; svotes = r.svotes || {}; msg = ""; render(); } catch { /* 위에서 처리 */ }
   }
   const close = () => { el.hidden = true; remember(false); };
 
@@ -161,6 +163,7 @@ export function mountController({ entries }) {
     if (el.hidden) return;
     if (view === "edit") return renderEdit();
     if (view === "quiz") return renderQuiz();
+    if (view === "sync") return renderSyncEdit();
     const m = show && menus.find((x) => x.sid === show.sid);
     const tagOf = (k) => (k === "upleaders" ? ["u", "🏆"] : k === "cover" ? ["c", "📜"] : k === "gift" ? ["c", "🎁"] : ["", "🏅"]);
     const qst = quiz ? (quiz.phase === "end" ? "끝" : quiz.phase === "ready" ? "대기" : `Q${quiz.idx + 1}`) : `${quizQs.length}문제`;
@@ -171,6 +174,9 @@ export function mountController({ entries }) {
         <div class="item base ${quiz ? "live" : ""}"><span class="ic">⭕</span><span class="nm">OX 퀴즈 <small>${qst}</small></span>
           ${quiz ? "" : `<button class="ib" data-a="qedit" aria-label="문제 설정">✏️</button><button class="ib go" data-a="qstart" ${busy || !quizQs.length ? "disabled" : ""} aria-label="시작">▶</button>`}</div>
         ${quiz ? `<div class="remote">${quizRemoteHTML()}</div>` : ""}
+        <div class="item base ${sync ? "live" : ""}"><span class="ic">🔗</span><span class="nm">싱크로율 <small>${sync ? (sync.phase === "end" ? "끝" : sync.phase === "ready" ? "대기" : `Q${sync.idx + 1}`) : `${syncQs.length}문제`}</small></span>
+          ${sync ? "" : `<button class="ib" data-a="sedit" aria-label="질문 설정">✏️</button><button class="ib go" data-a="sstart" ${busy || !syncQs.length ? "disabled" : ""} aria-label="시작">▶</button>`}</div>
+        ${sync ? `<div class="remote">${syncRemoteHTML()}</div>` : ""}
         ${menus.map((x) => { const [tc, ti] = tagOf(x.kind); return `
           <div class="item mi" data-msid="${x.sid}"><span class="drag" aria-label="순서 바꾸기">⋮⋮</span><span class="ic ${tc}">${ti}</span><span class="nm">${esc(x.name)}</span>
             <button class="ib" data-a="edit" data-sid="${x.sid}" aria-label="수정">✏️</button><button class="ib" data-a="del" data-sid="${x.sid}" aria-label="삭제">🗑</button><button class="ib go" data-a="play" data-sid="${x.sid}" ${busy ? "disabled" : ""} aria-label="재생">▶</button></div>`; }).join("")}
@@ -185,6 +191,26 @@ export function mountController({ entries }) {
     if (quiz.phase === "ready") return `<div class="rrow"><button class="big next" data-a="qnext" ${busy ? "disabled" : ""}>Q1 ▶</button>${stop}</div>`;
     return `<h3>Q${quiz.idx + 1}/${quizQs.length} · 정답 ${q ? q.a : "?"}</h3><div class="qq">${esc(quiz.q)}</div><div class="cnt">⭕ ${c.O} · ❌ ${c.X}</div>
       <div class="rrow">${quiz.phase === "ask" ? `<button class="big next" data-a="qreveal" ${busy ? "disabled" : ""}>👁 정답</button>` : quiz.phase === "reveal" ? `<button class="big next" data-a="qnext" ${busy ? "disabled" : ""}>${quiz.idx + 1 < quizQs.length ? `Q${quiz.idx + 2} ▶` : "🏁"}</button>` : ""}${stop}</div>`;
+  }
+  function syncRemoteHTML() {
+    const stop = `<button class="ib red" data-a="sstop" ${busy ? "disabled" : ""} aria-label="끝내기">■</button>`;
+    if (sync.phase === "ready") return `<div class="rrow"><button class="big next" data-a="snext" ${busy ? "disabled" : ""}>Q1 ▶</button>${stop}</div>`;
+    if (sync.phase === "end") { const sc = sync.scores || [], avg = sc.length ? Math.round(sc.reduce((a, b) => a + b, 0) / sc.length) : 0; return `<h3>최종 싱크로율 ${avg}%</h3><div class="rrow"><span style="flex:1"></span>${stop}</div>`; }
+    const c = sync.opts.map(() => 0); Object.values(svotes).forEach((v) => { if (c[v] !== undefined) c[v]++; });
+    return `<h3>Q${sync.idx + 1}/${sync.total}${sync.phase === "reveal" ? ` · ${sync.rate}%` : ""}</h3><div class="qq">${esc(sync.q)}</div><div class="cnt">${sync.opts.map((o, i) => `${esc(o)} ${c[i]}`).join(" · ")}</div>
+      <div class="rrow">${sync.phase === "ask" ? `<button class="big next" data-a="sreveal" ${busy ? "disabled" : ""}>👁 공개</button>` : `<button class="big next" data-a="snext" ${busy ? "disabled" : ""}>${sync.idx + 1 < sync.total ? `Q${sync.idx + 2} ▶` : "🏁"}</button>`}${stop}</div>`;
+  }
+  function renderSyncEdit() {
+    el.innerHTML = `
+      <div class="ctl-head"><b>🔗 싱크로율 질문</b><button data-a="back">취소</button></div>
+      <div class="ctl-body">
+        ${sdraft.map((q, i) => `<div class="card"><label class="f">Q${i + 1}<textarea data-sq="${i}" maxlength="60" placeholder="예) 회식 2차는?">${esc(q.q)}</textarea></label>
+          <div class="sopts">${[0, 1, 2, 3].map((k) => `<input type="text" data-so="${i}" data-k="${k}" maxlength="16" value="${esc(q.opts[k] || "")}" placeholder="${k < 2 ? `보기 ${k + 1}` : `보기 ${k + 1} (선택)`}">`).join("")}</div>
+          <div class="row"><button class="ghost" data-a="sdel" data-i="${i}">삭제</button></div></div>`).join("")}
+        <button class="ghost" data-a="sadd">＋ 질문 추가</button>
+        <div class="msg">${esc(msg)}</div>
+        <div class="cta-c"><button class="big" data-a="ssave" ${busy ? "disabled" : ""}>저장</button></div>
+      </div>`;
   }
   function renderQuiz() {
     el.innerHTML = `
@@ -327,6 +353,8 @@ export function mountController({ entries }) {
     addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);
   });
   el.addEventListener("input", (e) => {
+    if (sdraft && e.target.dataset.sq !== undefined) { sdraft[+e.target.dataset.sq].q = e.target.value; return; }
+    if (sdraft && e.target.dataset.so !== undefined) { sdraft[+e.target.dataset.so].opts[+e.target.dataset.k] = e.target.value; return; }
     if (e.target.dataset.gi !== undefined && draft?.giftRows) { const r = draft.giftRows[+e.target.dataset.gi], k = e.target.dataset.gk; if (k === "n") r.n = parseInt(e.target.value, 10) || ""; if (k === "name") r.name = e.target.value; return; }
     if (e.target.dataset.q !== undefined && qdraft) { qdraft[+e.target.dataset.q].q = e.target.value; return; }
     const f = e.target.dataset.f; if (!f || !draft) return;
@@ -353,7 +381,7 @@ export function mountController({ entries }) {
     if (a === "close") return close();
     if (a === "new") { draft = { sid: 0, kind: "merit", name: "", title: "", sub: "", people: [], prizeOn: false, prize: "", award: "", desc: "", descTitle: "", quote: "", winner: -1, rivals: [] }; query = ""; msg = ""; view = "edit"; return render(); }
     if (a === "edit") { const m = menus.find((x) => x.sid === sid); draft = { ...{ sid: 0, kind: "merit", name: "", title: "", sub: "", people: [], prizeOn: false, prize: "", award: "", desc: "", descTitle: "", quote: "", winner: -1, rivals: [] }, ...m, people: [...m.people], rivals: [...(m.rivals || [])], giftRows: m.kind === "gift" ? (m.gifts || []).filter((g) => typeof g === "object").map((g) => ({ n: g.n, name: g.name, src: giftImg(m.sid, g), keep: !!g.v })) : undefined }; query = ""; msg = ""; view = "edit"; return render(); }
-    if (a === "back") { view = "list"; msg = ""; return render(); }
+    if (a === "back") { view = "list"; msg = ""; sdraft = null; return render(); }
     if (a === "qedit") { qdraft = quizQs.length ? quizQs.map((q) => ({ ...q })) : [{ q: "", a: "O" }]; msg = ""; view = "quiz"; return render(); }
     if (a === "qadd") { qdraft.push({ q: "", a: "O" }); renderQuiz(); el.querySelector(".ctl-body").scrollTop = 1e6; return; }
     if (a === "qdel") { qdraft.splice(+b.dataset.i, 1); const sc = el.querySelector(".ctl-body").scrollTop; renderQuiz(); el.querySelector(".ctl-body").scrollTop = sc; return; }
@@ -369,6 +397,26 @@ export function mountController({ entries }) {
       try { const r = await call("/api/quiz/ctl", { action }); quiz = r.quiz; if (action !== "reveal") votes = {}; msg = ""; } catch (err) { msg = err.message === "forbidden" ? "" : "광장에 보내지 못했어요."; }
       setTimeout(() => { busy = false; render(); }, 900); render();
     };
+    if (a === "sedit") { sdraft = syncQs.length ? syncQs.map((q) => ({ q: q.q, opts: [...q.opts] })) : [{ q: "", opts: ["", ""] }]; msg = ""; view = "sync"; return render(); }
+    if (a === "sadd") { sdraft.push({ q: "", opts: ["", ""] }); renderSyncEdit(); el.querySelector(".ctl-body").scrollTop = 1e6; return; }
+    if (a === "sdel") { sdraft.splice(+b.dataset.i, 1); const sc = el.querySelector(".ctl-body").scrollTop; renderSyncEdit(); el.querySelector(".ctl-body").scrollTop = sc; return; }
+    if (a === "ssave") {
+      const qs = sdraft.map((q) => ({ q: q.q.trim(), opts: q.opts.map((o) => (o || "").trim()).filter(Boolean) })).filter((q) => q.q);
+      if (qs.some((q) => q.opts.length < 2)) { msg = "질문마다 보기를 2개 이상 적어 주세요."; return renderSyncEdit(); }
+      busy = true; msg = "저장 중…"; renderSyncEdit();
+      try { const r = await call("/api/sync/save", { questions: qs }); syncQs = r.syncQs; view = "list"; sdraft = null; msg = `질문 ${syncQs.length}개 저장했어요 ✓`; } catch (err) { msg = err.message === "forbidden" ? "" : "저장에 실패했어요."; }
+      busy = false; return render();
+    }
+    const sctl = async (action) => {
+      if (action === "stop" && !confirm("싱크로율 테스트를 끝낼까요?")) return;
+      busy = true; render();
+      try { const r = await call("/api/sync/ctl", { action }); sync = r.sync; if (action !== "reveal") svotes = {}; msg = ""; } catch (err) { msg = err.message === "forbidden" ? "" : "광장에 보내지 못했어요."; }
+      setTimeout(() => { busy = false; render(); }, 900); render();
+    };
+    if (a === "sstart") return sctl("start");
+    if (a === "sreveal") return sctl("reveal");
+    if (a === "snext") return sctl("next");
+    if (a === "sstop") return sctl("stop");
     if (a === "qstart") return qctl("start");
     if (a === "qreveal") return qctl("reveal");
     if (a === "qnext") return qctl("next");
@@ -460,6 +508,8 @@ export function mountController({ entries }) {
     onShow(sh) { show = sh; if (sh?.kind === "gift") { const i = menus.findIndex((x) => x.sid === sh.sid); if (i >= 0) menus[i] = { ...menus[i], opened: sh.opened, gifts: sh.gifts }; } if (!el.hidden && view === "list") render(); },
     onMode(m) { mode = m; if (!el.hidden && view === "list") render(); },
     onQuiz(q, v) { quiz = q; votes = v || {}; if (!el.hidden && view === "list") render(); },
+    onSync(q, v) { sync = q; svotes = v || {}; if (!el.hidden && view === "list") render(); },
+    onSvote(m) { svotes[m.id] = m.pick; if (!el.hidden && view === "list" && !busy) render(); },
     onVote(m) { votes[m.id] = m.pick; if (!el.hidden && view === "list" && !busy) render(); },
   };
 }

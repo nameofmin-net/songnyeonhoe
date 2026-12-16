@@ -56,7 +56,8 @@ export class Room extends DurableObject {
     this.show = null;
     this.mode = null;
     this.quizQs = []; this.quiz = null; this.votes = new Map();
-    ctx.blockConcurrencyWhile(async () => { this.show = (await ctx.storage.get("show")) || null; this.mode = (await ctx.storage.get("mode")) || null; this.quizQs = (await ctx.storage.get("quizQs")) || []; this.quiz = (await ctx.storage.get("quiz")) || null; this.office = !!(await ctx.storage.get("office")); this.admins = (await ctx.storage.get("admins")) || null; this.tables = (await ctx.storage.get("tables")) || {}; this.closed = !!(await ctx.storage.get("closed")); });
+    ctx.blockConcurrencyWhile(async () => { this.show = (await ctx.storage.get("show")) || null; this.mode = (await ctx.storage.get("mode")) || null; this.quizQs = (await ctx.storage.get("quizQs")) || []; this.quiz = (await ctx.storage.get("quiz")) || null; this.office = !!(await ctx.storage.get("office")); this.admins = (await ctx.storage.get("admins")) || null; this.tables = (await ctx.storage.get("tables")) || {}; this.closed = !!(await ctx.storage.get("closed")); this.syncQs = (await ctx.storage.get("syncQs")) || []; this.sync = (await ctx.storage.get("sync")) || null; });
+    this.syncVotes = new Map();
     this.reqs = new Map(); this.reqN = 0;
   }
   menus() {
@@ -89,6 +90,7 @@ export class Room extends DurableObject {
       server.send(JSON.stringify({ type: "admins", ids: this.admins }));
       server.send(JSON.stringify({ type: "tables", map: this.tables }));
       server.send(JSON.stringify({ type: "closed", on: this.closed }));
+      server.send(JSON.stringify({ type: "sync", sync: this.sync, votes: Object.fromEntries(this.syncVotes) }));
       server.send(JSON.stringify({ type: "quiz", quiz: this.quiz, votes: Object.fromEntries(this.votes) }));
       return new Response(null, { status: 101, webSocket: client });
     }
@@ -199,6 +201,17 @@ export class Room extends DurableObject {
       this.broadcast({ type: "vote", id, pick, idx: this.quiz.idx });
       return json(req, { ok: true });
     }
+    // 🔗 싱크로율 투표(입장한 사람만, 질문이 열려 있을 때만)
+    if (path === "/api/sync/vote") {
+      const id = Number(body.id), pick = Number(body.pick);
+      if (!this.sync || this.sync.phase !== "ask") return json(req, { error: "closed" }, 409);
+      if (!Number.isInteger(pick) || pick < 0 || pick >= (this.sync.opts || []).length) return json(req, { error: "bad pick" }, 400);
+      if (!this.ctx.storage.sql.exec("SELECT id FROM att WHERE id = ?", id).toArray().length) return json(req, { error: "not joined" }, 403);
+      if (this.syncVotes.get(id) === pick) return json(req, { ok: true });
+      this.syncVotes.set(id, pick);
+      this.broadcast({ type: "svote", id, pick, idx: this.sync.idx });
+      return json(req, { ok: true });
+    }
     // 관리자 권한 요청(누구나): 관리자로 지정된 이름으로 입장하려는데 비밀번호를 모를 때
     if (path === "/api/admin/request") {
       const id = Number(body.id);
@@ -252,10 +265,10 @@ export class Room extends DurableObject {
       }
       return json(req, { error: "not found" }, 404);
     }
-    if (path.startsWith("/api/menu") || path === "/api/show" || path === "/api/mode" || path === "/api/office" || path === "/api/reload" || path === "/api/music" || path.startsWith("/api/quiz") || path.startsWith("/api/gift/")) {
+    if (path.startsWith("/api/menu") || path === "/api/show" || path === "/api/mode" || path === "/api/office" || path === "/api/reload" || path === "/api/music" || path.startsWith("/api/quiz") || path.startsWith("/api/gift/") || path.startsWith("/api/sync/")) {
       if (!this.admin(req)) return json(req, { error: "forbidden" }, 403);
       const txt = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
-      if (path === "/api/menus") return json(req, { ok: true, menus: this.menus(), show: this.show, mode: this.mode, quizQs: this.quizQs, quiz: this.quiz, votes: Object.fromEntries(this.votes) });
+      if (path === "/api/menus") return json(req, { ok: true, menus: this.menus(), show: this.show, mode: this.mode, quizQs: this.quizQs, quiz: this.quiz, votes: Object.fromEntries(this.votes), syncQs: this.syncQs, sync: this.sync, svotes: Object.fromEntries(this.syncVotes) });
       if (path === "/api/quiz/save") {
         this.quizQs = (Array.isArray(body.questions) ? body.questions : []).slice(0, 50).map((q) => ({ q: txt(q.q, 80), a: q.a === "X" ? "X" : "O" })).filter((q) => q.q);
         await this.ctx.storage.put("quizQs", this.quizQs);
@@ -274,6 +287,27 @@ export class Room extends DurableObject {
         await this.ctx.storage.put("quiz", this.quiz);
         this.broadcast({ type: "quiz", quiz: this.quiz, votes: Object.fromEntries(this.votes) });
         return json(req, { ok: true, quiz: this.quiz });
+      }
+      // 🔗 싱크로율 테스트: 질문(+보기 2~4개) 저장 / 진행
+      if (path === "/api/sync/save") {
+        this.syncQs = (Array.isArray(body.questions) ? body.questions : []).slice(0, 50).map((q) => ({ q: txt(q.q, 60), opts: (Array.isArray(q.opts) ? q.opts : []).map((o) => txt(o, 16)).filter(Boolean).slice(0, 4) })).filter((q) => q.q && q.opts.length >= 2);
+        await this.ctx.storage.put("syncQs", this.syncQs);
+        return json(req, { ok: true, syncQs: this.syncQs });
+      }
+      if (path === "/api/sync/ctl") {
+        const act = String(body.action || ""), n = this.syncQs.length, prev = this.sync;
+        const ask = (idx) => { this.syncVotes = new Map(); const q = this.syncQs[idx]; this.sync = { on: true, idx, total: n, phase: "ask", q: q.q, opts: q.opts, scores: prev?.scores || [], at: Date.now() }; };
+        if (act === "start") { if (!n) return json(req, { error: "no questions" }, 400); this.syncVotes = new Map(); this.sync = { on: true, idx: -1, total: n, phase: "ready", q: "", opts: [], scores: [], at: Date.now() }; }
+        else if (act === "reveal" && this.sync?.phase === "ask") {
+          const c = this.sync.opts.map(() => 0); for (const v of this.syncVotes.values()) c[v]++;
+          const tot = c.reduce((a, b) => a + b, 0), top = Math.max(0, ...c), rate = tot ? Math.round((top / tot) * 100) : 0;
+          this.sync = { ...this.sync, phase: "reveal", counts: c, rate, best: c.indexOf(top), scores: [...(this.sync.scores || []), rate] };
+        }
+        else if (act === "next" && this.sync) { if (this.sync.idx + 1 >= n) this.sync = { ...this.sync, phase: "end" }; else ask(this.sync.idx + 1); }
+        else if (act === "stop") { this.sync = null; this.syncVotes = new Map(); }
+        await this.ctx.storage.put("sync", this.sync);
+        this.broadcast({ type: "sync", sync: this.sync, votes: Object.fromEntries(this.syncVotes) });
+        return json(req, { ok: true, sync: this.sync });
       }
       if (path === "/api/office") {
         this.office = body.toggle ? !this.office : !!body.on;

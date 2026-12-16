@@ -18,6 +18,8 @@ connectLive({
   show: (sh) => { ctl.onShow(sh); ui.award(sh); },
   mode: (m) => ctl.onMode(m),
   quiz: (q, v) => { ui.quiz(q, v); ctl.onQuiz(q, v); },
+  sync: (q, v) => { ui.syncGame(q, v); ctl.onSync(q, v); },
+  svote: (m) => ctl.onSvote(m),
   vote: (m) => ctl.onVote(m),
   status: (on) => { live.textContent = on ? "● 광장과 연결됨" : "○ 광장에 연결 중…"; live.className = on ? "on" : ""; },
 });

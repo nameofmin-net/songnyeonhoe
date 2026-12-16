@@ -229,6 +229,23 @@
   #show .pp b { font-weight: 700; background: #0029d2; }
   #show .pp canvas { filter: drop-shadow(0 0 1.2cqw #2f5bff88); }
   #show.mt .sh-congrats { position: static; display: block; font-size: 2.4cqw; font-weight: 900; letter-spacing: .3em; color: #39ff7a; text-shadow: none; margin-top: 1cqh; }
+  /* 🔗 싱크로율 */
+  #syncBar { position: absolute; left: 50%; top: 2.5cqh; transform: translateX(-50%); z-index: 4; display: flex; flex-direction: column; align-items: center; gap: .6cqh; padding: 1.4cqh 3cqw; background: #0b0a1acc; border: .35cqw solid #ff8ad8; box-shadow: 0 0 3cqw #ff8ad866; max-width: 70cqw; text-align: center; pointer-events: none; color: #fff; }
+  #syncBar[hidden] { display: none; }
+  #syncBar small { font-size: 1.5cqw; letter-spacing: .3em; color: #ff8ad8; } #syncBar b { font-size: 3cqw; font-weight: normal; line-height: 1.3; word-break: keep-all; } #syncBar span { font-size: 1.6cqw; color: #c9c0dc; }
+  #syncLabels { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+  #syncLabels .sl { position: absolute; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: .3cqh; }
+  #syncLabels .sl b { font-weight: normal; font-size: 2.4cqw; padding: .4cqh 1.2cqw; background: var(--c); color: #0b0a1a; white-space: nowrap; }
+  #syncLabels .sl i { font-style: normal; font-size: 1.7cqw; color: #fff; }
+  #syncLabels .sl.best b { box-shadow: 0 0 0 .3cqw #fff, 0 0 3cqw var(--c); animation: callPop .5s cubic-bezier(.22,1,.36,1); }
+  .syncpop { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2cqh; background: #0b0a1aaa; color: #fff; pointer-events: none; transition: opacity .4s; animation: zoomIn .5s cubic-bezier(.22,1.3,.36,1); }
+  .syncpop.out { opacity: 0; }
+  .syncpop small { font-size: 2.4cqw; letter-spacing: .3em; color: #ff8ad8; }
+  .syncpop .sp-rate { position: relative; width: 56cqw; height: 12cqh; background: #1c1630; box-shadow: inset 0 0 0 .4cqw #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .syncpop .sp-rate span { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, #ff5a7a, #ffd84a, #5ae08a); animation: spFill 1.2s .2s cubic-bezier(.2,.9,.3,1) forwards; }
+  @keyframes spFill { to { width: var(--r); } }
+  .syncpop .sp-rate b { position: relative; font-size: 7cqh; font-weight: normal; text-shadow: .4cqw .4cqw 0 #000; }
+  .syncpop em { font-style: normal; font-size: 3cqw; color: #ffd84a; }
   /* 🎁 선물 뽑기 */
   #show .gift { justify-content: flex-start; padding-top: 1cqh; gap: 1.6cqh; }
   #show .g-title { font-size: 5cqw; color: #ffd84a; text-shadow: .4cqw .4cqw 0 #0029d2; }
@@ -312,6 +329,7 @@
       <canvas id="world"></canvas><canvas id="overlay"></canvas>
       <div id="announce"></div>
       <div id="quizBar" hidden></div>
+      <div id="syncBar" hidden></div><div id="syncLabels"></div>
       <div id="show"><div class="sh-back"></div><canvas class="sh-pix"></canvas><div class="sh-card"></div><div class="sh-conf"></div><canvas class="curtain"></canvas><div class="valance"></div></div>
     </div>
     <div class="col right">
