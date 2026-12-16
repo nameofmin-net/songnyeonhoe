@@ -54,7 +54,7 @@ export function pixify(root) {
 // 화면에 새로 들어오는 글자도 계속 바꾼다
 export function startPixmoji() {
   const st = document.createElement("style");
-  st.textContent = `img.pxe{height:1.15em;width:auto;vertical-align:-.2em;image-rendering:pixelated;image-rendering:crisp-edges;display:inline-block;margin:0 .04em}`;
+  st.textContent = `img.pxe,#show .pp img.pxe,#show img.pxe{height:1.15em!important;width:auto!important;max-width:none!important;vertical-align:-.2em;image-rendering:pixelated;image-rendering:crisp-edges;display:inline-block!important;margin:0 .04em;filter:none!important;animation:none!important;position:static!important;transform:none!important;object-fit:contain!important;background:none!important;box-shadow:none!important}`;
   document.head.appendChild(st);
   pixify(document.body);
   new MutationObserver((ms) => { for (const m of ms) { if (m.type === "characterData") pixify(m.target); else m.addedNodes.forEach(pixify); } })
