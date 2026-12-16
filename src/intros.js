@@ -45,7 +45,7 @@ function together(host, sh, start) {
     const pool = Object.keys(ALL).map(Number);
     const pick = ids.length ? ids : [pool[3 % pool.length], pool[8 % pool.length]]; // 미리보기: 아무나 둘
     // 수상자: 정면 1장 + 옆모습 걷기 4장. 왼쪽 절반은 왼쪽에서, 나머지는 오른쪽에서 걸어 들어온다
-    const n = pick.length, gap = Math.min(26, 176 / n), x0 = 96 - (gap * (n - 1)) / 2;
+    const n = pick.length, gap = Math.min(26, 168 / Math.max(1, n - 1)), x0 = 96 - (gap * (n - 1)) / 2;
     const wk = pick.map((id, i) => ({ front: spriteCanvas(ALL[id].style), walk: [0, 1, 2, 3].map((s) => spriteCanvas(ALL[id].style, 2, s)),
       x: Math.round(x0 + i * gap), fromL: i < n / 2, delay: Math.abs(i - (n - 1) / 2) * 90, name: ALL[id].name }));
     // 계절: 하늘 위·아래, 잎 3톤(그늘·기본·빛), 떨어지는 것, 땅 2톤
@@ -58,8 +58,9 @@ function together(host, sh, start) {
     // 0~TITLE: 첫 장면(봄)에 프로젝트명·상 이름 → 사계절 SEASON → 불빛 → WALK0부터 수상자 입장 → DUR에 마지막 장면 고정
     const GY = 84, TX = 134, TITLE = 2200, SEASON = 3000, WALK0 = TITLE + SEASON + 700 - 2000, WALKD = 1500, DUR = WALK0 + WALKD + 300 + 90 * n;
     // 이름표: 사람 발밑(캔버스 좌표 → %), 자리에 서면 나타난다
-    const nmSize = Math.min(2.2, (gap / W) * 100 * 0.2).toFixed(2);
-    for (const w of wk) { const d = document.createElement("div"); d.className = "nm"; d.textContent = w.name; d.style.cssText = `left:${(w.x / W) * 100}%;top:${((GY + 3) / H) * 100}%;font-size:${nmSize}cqw`; el.appendChild(d); w.el = d; }
+    // 사람이 많아 간격이 좁으면 이름표를 위·아래 두 줄로 엇갈려 겹치지 않게 한다
+    const stag = gap < 17, nmSize = Math.min(2.2, ((stag ? gap * 2 : gap) / W) * 100 * 0.2).toFixed(2);
+    for (const w of wk) { const d = document.createElement("div"); d.className = "nm"; d.textContent = w.name; d.style.cssText = `left:${(w.x / W) * 100}%;top:calc(${((GY + 3) / H) * 100}% + ${stag && wk.indexOf(w) % 2 ? 1.7 : 0}em);font-size:${nmSize}cqw`; el.appendChild(d); w.el = d; }
     const big = `${sh?.sub ? `<span class="pj">${sh.sub}</span>` : ""}<span class="aw">${sh?.title || "오래, 곁에 있어 주어서"}</span>`;
     // 수관: 둥근 덩어리 여러 개를 겹쳐 한 번만 계산 → 픽셀마다 톤·교체 순서
     let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
