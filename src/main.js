@@ -1923,9 +1923,9 @@ function syncReveal(s) {
     if (!syncOn()) return;
     syncSt.hl = true; syncSt.hlAt = performance.now(); renderSyncBar(); sfx.boom();
     const rate = s.rate || 0, gain = s.gain || {}, byT = {};
-    // 최다 답 + 그 답에 선 사람을 테이블별로(점수 받은 테이블 먼저)
+    // 최다 답 + 그 답에 가장 많이 모인 테이블(점수 받은 팀)만
     for (const [id, v] of Object.entries(syncSt.votes)) if (v === s.best && ALL[id]) { const t = allTables()[ALL[id].name] || ""; (byT[t] ||= []).push(ALL[id].name); }
-    const keys = Object.keys(byT).sort((a, b) => (!!gain[b] - !!gain[a]) || (a === "") - (b === "") || a.localeCompare(b, "ko", { numeric: true }));
+    const keys = (Object.keys(gain).length ? Object.keys(byT).filter((t) => gain[t]) : []).sort((a, b) => (!!gain[b] - !!gain[a]) || (a === "") - (b === "") || a.localeCompare(b, "ko", { numeric: true }));
     const rows = keys.map((t) => `<div class="sa-row${gain[t] ? " win" : ""}"><b>${t ? esc(tableLabel(t)) : "테이블 없음"}${gain[t] ? ` <i>+${gain[t]}</i>` : ""}</b><span>${byT[t].sort((a, b) => a.localeCompare(b, "ko")).map(esc).join(" · ")}</span></div>`).join("");
     syncPop(`<div class="sa-box" style="--c:${SYNC_COLORS[s.best]}"><small>가장 많이 고른 답 · ${s.counts?.[s.best] ?? 0}명</small><div class="sa-ans">${esc(s.opts?.[s.best] || "")}</div><div class="sa-rows">${rows}</div></div>`, 60000, "ans");
     sfx.fanfare();
