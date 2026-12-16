@@ -185,7 +185,7 @@
   body.narrow .col { width: calc(50% - 6px); height: 420px; order: 2; }
   body.narrow #stage { order: 1; }
   /* 휴대폰 '광장 보기': 광장만 화면 가득(세로면 main.js가 90° 돌림) */
-  body.awarding:not(.adminpc) .col.left { display: none; }
+  body.awarding:not(.adminpc) .col.left, body.scoring:not(.adminpc) .col.left { display: none; }
   body.adminpc .col.left > .panel { display: none; }
   body.adminpc #ctlDock { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   body.adminpc #ctlDock[hidden], body.adminpc #setDock[hidden] { display: none; }

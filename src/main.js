@@ -58,7 +58,7 @@ function resize() {
     dpr = devicePixelRatio || 1; ov.width = Math.round(cw * dpr); ov.height = Math.round(ch * dpr);
     return;
   }
-  const awarding = document.body.classList.contains("awarding");
+  const awarding = document.body.classList.contains("awarding") || document.body.classList.contains("scoring");
   const wide = innerWidth >= 1000, side = wide ? (awarding && !ADMINPC ? 0 : LEFTW + 12) + 300 + 12 : 0;
   document.body.classList.toggle("narrow", !wide);
   const avail = Math.min((innerWidth - 24 - side) / W, ((wide ? innerHeight : innerHeight * 0.62) - 20) / H);
@@ -1769,7 +1769,7 @@ function renderQuizBar() {
 var scoreSt = {}, scorePrev = {};
 function scoreVis() {
   const on = !!(quizSt?.q || syncSt?.s || raceSt?.r);
-  document.body.classList.toggle("scoring", on);
+  if (document.body.classList.contains("scoring") !== on) { document.body.classList.toggle("scoring", on); resize(); }
   if (on) renderScoreboard();
 }
 function renderScoreboard() {
