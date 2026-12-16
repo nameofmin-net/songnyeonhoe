@@ -2252,7 +2252,7 @@ if (params.has("debug")) window.__plaza = { get people() { return people; }, sty
 })();
 
 // 미리보기: ?intro=together
-{ const k = new URLSearchParams(location.search).get("intro"); if (k) setTimeout(() => playIntro(k, { title: "오래, 곁에 있어 주어서", people: [] }), 800); }
+{ const k = new URLSearchParams(location.search).get("intro"); if (k) setTimeout(() => playIntro(k, { title: "오래, 곁에 있어 주어서", sub: "케이뱅크 웹앱연간운영대행", people: [] }), 800); }
 // 미리보기: ?syncdemo — 가짜 투표로 싱크로율 공개 연출만 재생(서버·점수 영향 없음)
 if (params.has("syncdemo")) setTimeout(() => {
   const ids = people.filter((r) => !r.d.npc).map((r) => r.d.id), votes = {};
