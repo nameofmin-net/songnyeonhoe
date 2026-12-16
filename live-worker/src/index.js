@@ -55,9 +55,11 @@ export class Room extends DurableObject {
     this.lastChat = new Map();
     this.show = null;
     this.mode = null;
-    this.quizQs = []; this.quiz = null; this.votes = new Map();
-    ctx.blockConcurrencyWhile(async () => { this.show = (await ctx.storage.get("show")) || null; this.mode = (await ctx.storage.get("mode")) || null; this.quizQs = (await ctx.storage.get("quizQs")) || []; this.quiz = (await ctx.storage.get("quiz")) || null; this.office = !!(await ctx.storage.get("office")); this.admins = (await ctx.storage.get("admins")) || null; this.tables = (await ctx.storage.get("tables")) || {}; this.closed = !!(await ctx.storage.get("closed")); this.syncQs = (await ctx.storage.get("syncQs")) || []; this.sync = (await ctx.storage.get("sync")) || null; });
-    this.syncVotes = new Map();
+    this.quizQs = []; this.quiz = null; this.votes = new Map(); this.syncVotes = new Map();
+    ctx.blockConcurrencyWhile(async () => { this.show = (await ctx.storage.get("show")) || null; this.mode = (await ctx.storage.get("mode")) || null; this.quizQs = (await ctx.storage.get("quizQs")) || []; this.quiz = (await ctx.storage.get("quiz")) || null; this.office = !!(await ctx.storage.get("office")); this.admins = (await ctx.storage.get("admins")) || null; this.tables = (await ctx.storage.get("tables")) || {}; this.closed = !!(await ctx.storage.get("closed")); this.syncQs = (await ctx.storage.get("syncQs")) || []; this.sync = (await ctx.storage.get("sync")) || null;
+      // 투표는 저장소에도 남겨 둔다(서버가 재시작돼도 집계가 사라지지 않게)
+      const toMap = (o) => new Map(Object.entries(o || {}).map(([k, v]) => [Number(k), v]));
+      this.syncVotes = toMap(await ctx.storage.get("syncVotes")); this.votes = toMap(await ctx.storage.get("quizVotes")); });
     this.reqs = new Map(); this.reqN = 0;
   }
   menus() {
@@ -197,7 +199,7 @@ export class Room extends DurableObject {
       if ((this.quiz.out || []).includes(id)) return json(req, { error: "out" }, 403);
       if (!this.ctx.storage.sql.exec("SELECT id FROM att WHERE id = ?", id).toArray().length) return json(req, { error: "not joined" }, 403);
       if (this.votes.get(id) === pick) return json(req, { ok: true });
-      this.votes.set(id, pick);
+      this.votes.set(id, pick); this.ctx.storage.put("quizVotes", Object.fromEntries(this.votes));
       this.broadcast({ type: "vote", id, pick, idx: this.quiz.idx });
       return json(req, { ok: true });
     }
@@ -208,7 +210,7 @@ export class Room extends DurableObject {
       if (!Number.isInteger(pick) || pick < 0 || pick >= (this.sync.opts || []).length) return json(req, { error: "bad pick" }, 400);
       if (!this.ctx.storage.sql.exec("SELECT id FROM att WHERE id = ?", id).toArray().length) return json(req, { error: "not joined" }, 403);
       if (this.syncVotes.get(id) === pick) return json(req, { ok: true });
-      this.syncVotes.set(id, pick);
+      this.syncVotes.set(id, pick); this.ctx.storage.put("syncVotes", Object.fromEntries(this.syncVotes));
       this.broadcast({ type: "svote", id, pick, idx: this.sync.idx });
       return json(req, { ok: true });
     }
@@ -284,7 +286,7 @@ export class Room extends DurableObject {
         else if (act === "next" && this.quiz) { if (this.quiz.idx + 1 >= n) this.quiz = { ...this.quiz, phase: "end" }; else ask(this.quiz.idx + 1, this.quiz.out || []); }
         else if (act === "goto" && this.quiz) { const i = Number(body.idx); if (i >= 0 && i < n) ask(i, this.quiz.out || []); }
         else if (act === "stop") { this.quiz = null; this.votes = new Map(); }
-        await this.ctx.storage.put("quiz", this.quiz);
+        await this.ctx.storage.put("quiz", this.quiz); await this.ctx.storage.put("quizVotes", Object.fromEntries(this.votes));
         this.broadcast({ type: "quiz", quiz: this.quiz, votes: Object.fromEntries(this.votes) });
         return json(req, { ok: true, quiz: this.quiz });
       }
@@ -305,7 +307,7 @@ export class Room extends DurableObject {
         }
         else if (act === "next" && this.sync) { if (this.sync.idx + 1 >= n) this.sync = { ...this.sync, phase: "end" }; else ask(this.sync.idx + 1); }
         else if (act === "stop") { this.sync = null; this.syncVotes = new Map(); }
-        await this.ctx.storage.put("sync", this.sync);
+        await this.ctx.storage.put("sync", this.sync); await this.ctx.storage.put("syncVotes", Object.fromEntries(this.syncVotes));
         this.broadcast({ type: "sync", sync: this.sync, votes: Object.fromEntries(this.syncVotes) });
         return json(req, { ok: true, sync: this.sync });
       }
