@@ -1372,6 +1372,7 @@ async function closeCurtain() {
   const done = curtain.close();
   // 가운데서 거의 만나면 다음 단계로(완전히 멈출 때까지 기다리지 않음)
   for (let i = 0; i < 60 && !curtain.closedEnough; i++) await wait(50);
+  flushLeaves(); // 게임에서 넘어올 때: 커튼이 덮은 뒤 게임 화면 정리
   await Promise.race([done, wait(250)]);
   closeIntro(); // 이전 메뉴의 인트로 장면은 커튼이 닫힌 뒤 걷는다
 }
@@ -1648,7 +1649,7 @@ function drawStorm(dt) {
   // 왼쪽에서 오른쪽으로 쓸고 가는 모래바람 띠: 띠가 지나간 자리부터 새 배경
   const front = -120 + u * (W + 240);
   if (!storm.swapped && u > 0.5) {
-    storm.swapped = true; quizVis = storm.to;
+    storm.swapped = true; flushLeaves(); quizVis = storm.to;
     if (storm.to) quizSt.drop = { t: 0, landed: false };
     for (const r of people) { r.cache.clear(); r.actor = actorFor(r.sprite(0, 0, false)); }
   }
@@ -1683,7 +1684,7 @@ function applyQuiz(q, votes) {
   quizSt.q = q && q.on ? q : null; quizSt.votes = votes || {};
   if (quizOn() && !quizScene) quizScene = buildQuizBg(W, H);
   if (quizOn() !== was) {
-    startStorm(quizOn());
+    if (quizOn()) startStorm(true);
     if (quizOn()) {
       setTrack("quiz");
       for (const r of people) { r.speech = null; r.seat = null; r.state = "idle"; r.timer = 4; r.dir = 0;
@@ -1693,10 +1694,13 @@ function applyQuiz(q, votes) {
       setTimeout(() => { if (!quizOn()) return; for (const r of people) { r.dir = 0; r.state = "idle"; r.timer = 3; r.play(FX.confused, true, 2.2); if (Math.random() < 0.45) r.say(choose(["뭐야?!", "저게 뭐야…", "어디야 여기?", "헉 인형이…", "???"]), 2); } }, 1500);
       setTimeout(() => { if (!quizOn()) return; for (const r of people) placeQuiz(r); }, 3900); setTimeout(() => { if (quizOn()) $("#quizBar").hidden = false; }, 900); }
     else {
+      // 나갈 땐 트랜지션 없이: 다음 게임·시상의 시작 트랜지션(커튼)이 덮을 때, 없으면 잠시 뒤 바로 전환
+      onLeave(() => { if (quizOn()) return; quizVis = false; for (const r of people) { r.cache.clear(); r.actor = actorFor(r.sprite(0, 0, false)); }
       setTrack("carol"); $("#quizBar").hidden = true; quizSt.laser = null; stage.querySelectorAll(".syncpop.rank, .syncpop.ans").forEach((e) => e.remove());
       for (const r of people) r.zapped = false;
       for (const r of people) { r.seat = null; r.state = "idle"; r.timer = Math.random() * 2; let k = 0; while (blocked(r.x, r.y) && k++ < 80) { r.y += 2; if (r.y > H - 10) { r.y = FLOOR_TOP + 20; r.x = 40 + Math.random() * (W - 80); } } }
       if (ceremony?.on) seatEveryone();
+      });
       return;
     }
   }
@@ -1817,7 +1821,7 @@ var choSt = { c: null, seen: 0 };
 function applyCho(c) {
   const el = $("#choView"), was = choSt.c;
   choSt.c = c && c.on ? c : null;
-  if (!choSt.c) { if (was) transit("cho", () => { if (choSt.c) return; el.hidden = true; el.innerHTML = ""; setTrack("carol"); }); return; }
+  if (!choSt.c) { if (was) onLeave(() => { if (choSt.c) return; el.hidden = true; el.innerHTML = ""; setTrack("carol"); }); return; }
   if (!was) { setTrack("quiz"); el.classList.add("pre"); transit("cho", () => el.classList.remove("pre")); }
   el.hidden = false;
   const k = choSt.c, sv = k.solved || [];
@@ -1859,12 +1863,17 @@ function renderScoreboard() {
 }
 
 // ---------- 게임 전환 효과: 화면을 덮었다가(가운데서 장면 교체) 걷힌다 ----------
+// 게임을 나갈 때의 정리(배경 복귀 등)는 바로 하지 않고 모아 뒀다가, 다음 시작 트랜지션이 화면을 덮는 순간 처리한다.
+// 0.7초 안에 아무것도 시작하지 않으면(그냥 끝낸 경우) 트랜지션 없이 바로 처리.
+let leaves = [], leaveT = 0;
+function onLeave(fn) { leaves.push(fn); clearTimeout(leaveT); leaveT = setTimeout(flushLeaves, 700); }
+function flushLeaves() { clearTimeout(leaveT); const f = leaves; leaves = []; f.forEach((x) => x()); }
 function transit(kind, swap) {
   const el = document.createElement("div"); el.className = "trans " + kind;
   el.innerHTML = kind === "sync" ? `<div class="tb"></div><div class="tb b2"></div><b data-t="SYNC TEST">SYNC TEST</b>` : kind === "cho" ? `<div class="tt">${"ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ".split("").map((c, i) => `<i style="animation-delay:${(i % 7) * 0.04}s">${c}</i>`).join("")}</div><b>초성 퀴즈</b>` : `<div class="tc"></div><b>READY?</b>`;
   stage.appendChild(el);
   if (kind === "sync") { sfx.blip(); setTimeout(() => sfx.boom(), 380); } else { sfx.drumroll(0.6); setTimeout(() => sfx.pop(), 450); }
-  setTimeout(() => swap?.(), 560);
+  setTimeout(() => { flushLeaves(); swap?.(); }, 560);
   setTimeout(() => el.remove(), 1400);
 }
 // ---------- 🔗 싱크로율 테스트: 어두운 스튜디오 + 보기마다 빛나는 원, 모두 같은 답을 고르면 성공 ----------
@@ -1903,7 +1912,7 @@ function applySync(s, votes) {
   syncSt.s = s && s.on ? s : null; syncSt.votes = votes || {};
   const bar = $("#syncBar"), lab = $("#syncLabels");
   if (!syncSt.s) stage.querySelectorAll(".syncpop.ans, .syncpop.rank").forEach((e) => e.remove());
-  if (!syncSt.s) { if (was) transit("sync", () => { syncSt.vis = false; bar.hidden = true; lab.innerHTML = ""; for (const r of people) { r.seat = null; r.state = "idle"; } setTrack("carol"); }); return; }
+  if (!syncSt.s) { if (was) onLeave(() => { syncSt.vis = false; bar.hidden = true; lab.innerHTML = ""; for (const r of people) { r.seat = null; r.state = "idle"; } setTrack("carol"); }); return; }
   const k = Math.max(2, (s.opts || []).length || 2);
   if (!syncSt.scene || syncSt.k !== k) { syncSt.scene = buildSyncScene(k); syncSt.k = k; }
   if (!was) transit("sync", () => { syncSt.vis = true; renderSyncBar(); });
@@ -2038,7 +2047,7 @@ function applyRace(r) {
   el.style.setProperty("--dust", `url(${DUST_URL})`);
   raceSt.r = r && r.on ? r : null;
   clearInterval(raceSt.tick);
-  if (!raceSt.r) { if (was) transit("race", () => { if (raceSt.r) return; el.hidden = true; el.innerHTML = ""; setTrack("carol"); }); return; }
+  if (!raceSt.r) { if (was) onLeave(() => { if (raceSt.r) return; el.hidden = true; el.innerHTML = ""; setTrack("carol"); }); return; }
   if (!was) { setTrack("quiz"); el.classList.add("pre"); transit("race", () => el.classList.remove("pre")); }
   const lanes = raceLanes();
   // 2.5D 경기장: 위는 관중석, 아래로 갈수록 넓어지는 원근 트랙(SVG 1000×560 좌표)
@@ -2269,3 +2278,9 @@ if (params.has("quizdemo")) setTimeout(() => {
   setTimeout(() => { const out = ids.filter((id) => votes[id] !== "O"), alive = {}, gain = {}; for (const id of ids) { if (out.includes(id)) continue; const t = allTables()[ALL[id]?.name]; if (t) { gain[t] = 100; (alive[t] ||= []).push(id); } } applyQuiz({ ...q, phase: "award", a: "O", out, gain, alive }, votes); }, 15000);
   setTimeout(() => { const st = { ...scoreSt }, en = { ...st }; [...new Set(Object.values(allTables()))].slice(-3).forEach((t) => (en[t] = (en[t] || 0) + 400)); applyQuiz({ ...q, phase: "end", startScores: st, endScores: en }, votes); }, 21000);
 }, 2500);
+// 미리보기: ?transdemo — OX → (서버처럼 끝 신호 직후) 싱크로율 시작 → 그냥 종료. 나갈 땐 트랜지션 없이 다음 시작 트랜지션이 덮는지 확인용
+if (params.has("transdemo")) setTimeout(() => {
+  applyQuiz({ on: true, idx: -1, total: 1, phase: "ready", q: "", out: [] }, {});
+  setTimeout(() => { applyQuiz(null, {}); applySync({ on: true, idx: -1, total: 1, phase: "ready", q: "", opts: [] }, {}); scoreVis(); }, 7000);
+  setTimeout(() => { applySync(null, {}); scoreVis(); }, 13000);
+}, 2000);
