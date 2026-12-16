@@ -250,9 +250,9 @@
   .rv-run img { height: 100%; image-rendering: pixelated; animation: rvBob .26s steps(2) infinite; filter: drop-shadow(0 .4cqh 0 #0007); }
   .rv-dust { position: absolute; right: 70%; bottom: 0; width: 120%; height: 40%; pointer-events: none; display: none; }
   #raceView.running .rv-dust { display: block; }
-  .rv-dust i { position: absolute; right: 0; bottom: 0; width: 34%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #f3e2c8 0 45%, #d8b48a00 70%); opacity: 0; animation: rvDust .6s linear infinite; }
+  .rv-dust i { position: absolute; right: 0; bottom: 0; width: 34%; aspect-ratio: 9 / 8; background: var(--dust) center / 100% 100% no-repeat; image-rendering: pixelated; opacity: 0; animation: rvDust .6s steps(5) infinite; }
   .rv-dust i:nth-child(2) { animation-delay: .15s; width: 28%; } .rv-dust i:nth-child(3) { animation-delay: .3s; width: 38%; } .rv-dust i:nth-child(4) { animation-delay: .45s; width: 24%; }
-  @keyframes rvDust { 0% { opacity: .85; transform: translate(0, 0) scale(.4); } 100% { opacity: 0; transform: translate(-160%, -60%) scale(1.5); } }
+  @keyframes rvDust { 0% { opacity: 1; transform: translate(0, 0) scale(.5); } 60% { opacity: 1; } 100% { opacity: 0; transform: translate(-170%, -70%) scale(1.4); } }
   @keyframes rvBob { 50% { transform: translateY(-10%); } }
   .rv-run.lead img { filter: drop-shadow(0 0 1cqw #ffd84a) drop-shadow(0 .4cqh 0 #0007); }
   .rv-run.lead::after { content: "👑"; position: absolute; left: 50%; top: -1.6cqh; transform: translateX(-50%); font-size: calc(2.6cqh * var(--s) + 1cqh); }

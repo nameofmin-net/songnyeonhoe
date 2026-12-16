@@ -1845,6 +1845,9 @@ function syncFinal(s) {
 
 // ---------- 🏃 테이블 달리기: 테이블마다 한 레인, 평균 터치 수만큼 달려 나간다 ----------
 var raceSt = { r: null, tick: 0, ended: "" };
+// 픽셀 흙먼지 한 덩이(9×8, 밝은 윗면·그늘진 아랫면)
+const DUST_PX = ["...aaa...", ".aabbaa..", "abbbbbaa.", "abbbbbbba", "acbbbbbba", "accbbbcca", ".acccccc.", "..aaaaa.."];
+const DUST_URL = (() => { const pal = { a: "#c9a77c", b: "#f4e6cc", c: "#e0c49c" }, c = document.createElement("canvas"); c.width = 9; c.height = 8; const g = c.getContext("2d"); DUST_PX.forEach((row, y) => [...row].forEach((ch, x) => { if (pal[ch]) { g.fillStyle = pal[ch]; g.fillRect(x, y, 1, 1); } })); return c.toDataURL(); })();
 function raceLanes() {
   const tb = allTables(), byT = new Map();
   for (const [nm, t] of Object.entries(tb)) { if (!byT.has(t)) byT.set(t, []); const d = ALL.find((x) => x.name === nm); if (d) byT.get(t).push(d.id); }
@@ -1852,6 +1855,7 @@ function raceLanes() {
 }
 function applyRace(r) {
   const el = $("#raceView"), was = raceSt.r;
+  el.style.setProperty("--dust", `url(${DUST_URL})`);
   raceSt.r = r && r.on ? r : null;
   clearInterval(raceSt.tick);
   if (!raceSt.r) { el.hidden = true; el.innerHTML = ""; if (was) setTrack("carol"); return; }
