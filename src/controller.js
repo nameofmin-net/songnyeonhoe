@@ -26,6 +26,8 @@ export const UPL_AWARDS = [
 ];
 
 const CSS = `
+.ctl.dock { position: relative; inset: auto; z-index: auto; height: 100%; min-height: 0; border: 3px solid #3a2f52; box-shadow: 0 0 0 3px #1c1624; }
+.ctl.dock [data-a="close"] { display: none; }
 .ctl { position: fixed; inset: 0; z-index: 20; background: #110d18; color: #f4eefc; font-family: Galmuri14, "Apple SD Gothic Neo", sans-serif; display: flex; flex-direction: column; }
 .ctl[hidden] { display: none; }
 .ctl-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: #2a1830; border-bottom: 2px solid #5a3050; flex: none; }
@@ -126,11 +128,11 @@ const CSS = `
 .ctl .tag.c { background: #0029d2; color: #fff; }
 `;
 
-export function mountController({ entries }) {
+export function mountController({ entries, dock = null }) {
   if (!document.getElementById("ctl-css")) { const st = document.createElement("style"); st.id = "ctl-css"; st.textContent = CSS; document.head.appendChild(st); }
   const el = document.createElement("div");
-  el.className = "ctl"; el.hidden = true;
-  document.body.appendChild(el);
+  el.className = dock ? "ctl dock" : "ctl"; el.hidden = true;
+  (dock || document.body).appendChild(el);
   let quizQs = [], quiz = null, votes = {}, qdraft = null, syncQs = [], sync = null, svotes = {}, sdraft = null;
   let menus = [], show = null, mode = null, view = "list", draft = null, query = "", sortMode = "here", busy = false, msg = "";
 
@@ -157,7 +159,8 @@ export function mountController({ entries }) {
     el.hidden = false; view = "list"; msg = "불러오는 중…"; render();
     try { const r = await call("/api/menus"); menus = r.menus; show = r.show; mode = r.mode; quizQs = r.quizQs || []; quiz = r.quiz; votes = r.votes || {}; syncQs = r.syncQs || []; sync = r.sync; svotes = r.svotes || {}; msg = ""; render(); } catch { /* 위에서 처리 */ }
   }
-  const close = () => { el.hidden = true; remember(false); };
+  const close = () => { if (dock) return; el.hidden = true; remember(false); };
+  if (dock) setTimeout(() => open(), 0);
 
   function render() {
     if (el.hidden) return;

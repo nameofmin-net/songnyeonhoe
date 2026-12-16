@@ -17,11 +17,16 @@ import { QR } from "./qrdata.js";
 import { buildOfficeBg, officeLayout } from "./office.js";
 import { buildQuizBg, drawDoll, WALL, O_ZONE, X_ZONE, setQuizW } from "./quiz.js";
 import { sfx, setSound, soundOn, savedPref, setTrack } from "./audio.js";
-import { API, ALL, MAX, sortedByName, avatarURL, mountEntry, connectLive, sendJoin, sendCheers, resetAll, styleOf, chatItemHTML } from "./joinform.js";
+import { mountController } from "./controller.js";
+import { adminKey, API, ALL, MAX, sortedByName, avatarURL, mountEntry, connectLive, sendJoin, sendCheers, resetAll, styleOf, chatItemHTML } from "./joinform.js";
 
 const H = 360;
 // 광장 가로폭은 화면에 맞춰 정한다: 좌우 패널(236+300) 고정, 남는 공간을 광장이 꽉 채움
-const W = (() => { const aw = innerWidth - 24 - 236 - 300 - 24, ah = innerHeight - 20; if (innerWidth < 1000) return 640; return Math.max(400, Math.min(760, Math.round((H * aw / ah) / 2) * 2)); })();
+// 관리자 PC(관리자 비밀번호가 저장된 큰 화면): 왼쪽에 컨트롤러를 붙인다
+const ADMINPC = innerWidth >= 1000 && !/[?&](watch|noadmin)/.test(location.search) && !!adminKey.get();
+const LEFTW = ADMINPC ? 380 : 236;
+if (ADMINPC) document.body.classList.add("adminpc");
+const W = (() => { const aw = innerWidth - 24 - LEFTW - 300 - 24, ah = innerHeight - 20; if (innerWidth < 1000) return 640; return Math.max(400, Math.min(760, Math.round((H * aw / ah) / 2) * 2)); })();
 setQuizW(W);
 const CX = W / 2, FY = 216; // 광장 중심
 const TY = 148; // 대형 트리 밑동(위쪽 12시 방향, 예전 단상 자리)
@@ -54,7 +59,7 @@ function resize() {
     return;
   }
   const awarding = document.body.classList.contains("awarding");
-  const wide = innerWidth >= 1000, side = wide ? (awarding ? 0 : 236 + 12) + 300 + 12 : 0;
+  const wide = innerWidth >= 1000, side = wide ? (awarding && !ADMINPC ? 0 : LEFTW + 12) + 300 + 12 : 0;
   document.body.classList.toggle("narrow", !wide);
   const avail = Math.min((innerWidth - 24 - side) / W, ((wide ? innerHeight : innerHeight * 0.62) - 20) / H);
   S = Math.max(1, avail);
@@ -65,7 +70,7 @@ function resize() {
   // 화면이 16:9보다 넓으면 남는 가로폭을 양옆 패널이 나눠 가져 여백을 없앤다
   const extra = 0;
   const L = document.querySelector(".col.left"), R = document.querySelector(".col.right");
-  if (L && R) { L.style.width = wide ? 236 + Math.floor(extra * 0.44) + "px" : ""; R.style.width = wide ? 300 + Math.floor(extra * 0.56) + "px" : ""; }
+  if (L && R) { L.style.width = wide ? LEFTW + Math.floor(extra * 0.44) + "px" : ""; R.style.width = wide ? 300 + Math.floor(extra * 0.56) + "px" : ""; }
   dpr = devicePixelRatio || 1;
   ov.width = Math.round(cw * dpr); ov.height = Math.round(ch * dpr);
 }
@@ -1935,19 +1940,22 @@ connectLive({
   chat: onChat,
   emote: onEmote,
   out: kickOut,
-  show: applyShow,
-  mode: (m) => setCeremony(m === "ceremony"),
+  show: (sh) => { applyShow(sh); ctlPC?.onShow(sh); },
+  mode: (m) => { setCeremony(m === "ceremony"); ctlPC?.onMode(m); },
   office: (on) => { if (!!on !== officeOn) toggleOffice(); },
   reload: () => location.reload(), music: (play) => { if (!tvAudio) return; if (play) tvPlay(); else tvAudio.pause(); },
-  quiz: (q, v) => applyQuiz(q, v),
-  sync: (q, v) => applySync(q, v),
-  svote: onSvote,
-  vote: onVote,
+  quiz: (q, v) => { applyQuiz(q, v); ctlPC?.onQuiz(q, v); },
+  sync: (q, v) => { applySync(q, v); ctlPC?.onSync(q, v); },
+  svote: (m) => { onSvote(m); ctlPC?.onSvote(m); },
+  vote: (m) => { onVote(m); ctlPC?.onVote(m); },
   status: (on) => { online = on; const el = $("#live"); el.textContent = on ? "● 실시간 연결됨" : "○ 연결 중…"; el.className = on ? "on" : ""; },
 });
 renderLists();
 if (params.get("arrive")) setTimeout(() => randomArrivals(+params.get("arrive"), true), 400);
 // 테스트용(서버에 아무것도 보내지 않음): ?debug 로 열면 콘솔에서 광장 캐릭터를 직접 움직일 수 있다
+// 관리자 PC 컨트롤러(왼쪽 칸)
+var ctlPC = null;
+if (ADMINPC) { const dock = document.createElement("div"); dock.id = "ctlDock"; document.querySelector(".col.left").appendChild(dock); ctlPC = mountController({ entries: () => present, dock }); }
 if (params.has("debug")) window.__plaza = { get people() { return people; }, styleOf, ride, explode: () => explodeTree(), leaveAll: () => { for (const id of [...present.keys()]) leave(id); }, show: (sh) => applyShow(sh), quiz: (q, v) => applyQuiz(q, v), vote: onVote, get qs() { return quizSt; }, ceremony: (on) => setCeremony(on), office: () => toggleOffice(), arrive: (id, m) => arrive(id, m || ""), emote: (m) => onEmote(m), out: (id) => kickOut(id), get present() { return present; } };
 (document.fonts?.ready ?? Promise.resolve()).then(() => requestAnimationFrame(tick));
 
