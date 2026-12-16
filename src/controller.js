@@ -13,8 +13,9 @@ const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 const STEPS_MERIT = [["상 이름", "프로젝트 공로상 + 상 이름"], ["수상자", "프로젝트 이름 + 수상자 등장"], ["상 설명", "설명 타이틀 + 설명 · 축하"]];
 const STEPS_UPL = [["상 소개", "설명 · 상금"], ["후보", "후보 등장"], ["인용구", "인용구 · 마무리 문구"]];
 const STEPS_COVER = [["표지", "시상 앞 타이틀 화면"]];
+const STEPS_LONG = [["상 이름", "장기근속상 · 근속 연수"], ["수상자", "수상자 등장"], ["축하", "금액 · 꽃가루"]];
 const STEPS_GIFT = [["선물", "번호를 눌러 열기"]];
-export const stepsOf = (kind) => (kind === "upleaders" ? STEPS_UPL : kind === "cover" ? STEPS_COVER : kind === "gift" ? STEPS_GIFT : STEPS_MERIT);
+export const stepsOf = (kind) => (kind === "upleaders" ? STEPS_UPL : kind === "cover" ? STEPS_COVER : kind === "gift" ? STEPS_GIFT : kind === "longsvc" ? STEPS_LONG : STEPS_MERIT);
 const COVERS = ["프로젝트 공로상", "장기근속상", "올해의 유플리더스", "휴식타임"];
 // 올해의 유플리더스 상 목록(상금 기본값). 설명은 행사 자료에 있는 루키만 미리 채움.
 export const UPL_AWARDS = [
@@ -177,7 +178,7 @@ export function mountController({ entries, dock = null }) {
     if (view === "score") return renderScore();
     if (view === "cho") return renderChoEdit();
     const m = show && menus.find((x) => x.sid === show.sid);
-    const tagOf = (k) => (k === "upleaders" ? ["u", "🏆"] : k === "cover" ? ["c", "📜"] : k === "gift" ? ["c", "🎁"] : ["", "🏅"]);
+    const tagOf = (k) => (k === "upleaders" ? ["u", "🏆"] : k === "cover" ? ["c", "📜"] : k === "gift" ? ["c", "🎁"] : k === "longsvc" ? ["c", "🎖"] : ["", "🏅"]);
     const qst = quiz ? (quiz.phase === "end" ? "끝" : quiz.phase === "ready" ? "대기" : `Q${quiz.idx + 1}`) : `${quizQs.length}문제`;
     el.innerHTML = `
       <div class="ctl-head"><b>🎮</b><button data-a="close" aria-label="닫기">✕</button></div>
@@ -323,8 +324,8 @@ export function mountController({ entries, dock = null }) {
     el.innerHTML = `
       <div class="ctl-head"><b>${draft.sid ? "메뉴 수정" : "새 메뉴"}</b><button data-a="back">취소</button></div>
       <div class="ctl-body">
-        <div class="ktabs"><button data-a="kind" data-v="merit" class="m ${draft.kind === "merit" ? "on" : ""}">🏅 공로상</button><button data-a="kind" data-v="upleaders" class="${draft.kind === "upleaders" ? "on" : ""}">🏆 유플리더스</button><button data-a="kind" data-v="cover" class="${draft.kind === "cover" ? "on" : ""}">📜 표지</button><button data-a="kind" data-v="gift" class="${draft.kind === "gift" ? "on" : ""}">🎁 선물</button></div>
-        ${draft.kind === "upleaders" ? uplFormHTML() : draft.kind === "cover" ? coverFormHTML() : draft.kind === "gift" ? giftFormHTML() : meritFormHTML()}
+        <div class="ktabs"><button data-a="kind" data-v="merit" class="m ${draft.kind === "merit" ? "on" : ""}">🏅 공로상</button><button data-a="kind" data-v="upleaders" class="${draft.kind === "upleaders" ? "on" : ""}">🏆 유플리더스</button><button data-a="kind" data-v="cover" class="${draft.kind === "cover" ? "on" : ""}">📜 표지</button><button data-a="kind" data-v="longsvc" class="${draft.kind === "longsvc" ? "on" : ""}">🎖 장기근속</button><button data-a="kind" data-v="gift" class="${draft.kind === "gift" ? "on" : ""}">🎁 선물</button></div>
+        ${draft.kind === "upleaders" ? uplFormHTML() : draft.kind === "cover" ? coverFormHTML() : draft.kind === "gift" ? giftFormHTML() : draft.kind === "longsvc" ? longFormHTML() : meritFormHTML()}
         <div class="msg">${esc(msg)}</div>
         <div class="cta-c"><button class="big" data-a="save" ${busy ? "disabled" : ""}>저장</button></div>
       </div>`;
@@ -348,6 +349,14 @@ export function mountController({ entries, dock = null }) {
         <label class="f">③ 인용구 (큰 글씨)<textarea data-f="descTitle" maxlength="80" rows="2" placeholder='예) "세상을 보는 데는 두 가지 방법이 있습니다…"'>${esc(draft.descTitle)}</textarea></label>
         <label class="f">③ 마무리 문구 (작은 글씨)<textarea data-f="quote" maxlength="160" placeholder="예) 유플리더들과의 새로운 만남에서 보여주신 배려와…">${esc(draft.quote)}</textarea></label>
         ${peopleBox("🙋 후보 (최대 8명)")}`;
+  }
+  function longFormHTML() {
+    return `
+        <label class="f">상 이름<input type="text" data-f="title" maxlength="40" value="${esc(draft.title || "장기근속상")}" placeholder="장기근속상"></label>
+        <label class="f">근속 연수<input type="text" data-f="years" maxlength="12" value="${esc(draft.years || "")}" placeholder="예) 10년"></label>
+        <label class="f">금액<input type="text" data-f="prize" maxlength="24" inputmode="numeric" value="${esc(draft.prize || "")}" placeholder="예) 1,000,000원"></label>
+        <label class="f">메뉴명<input type="text" data-f="name" maxlength="30" value="${esc(draft.name)}" placeholder="비우면 '상 이름 근속 연수'"></label>
+        ${peopleBox(`<span>수상자 <span class="pcnt">${draft.people.length}</span>명</span>`)}`;
   }
   function giftFormHTML() {
     const rows = draft.giftRows || [];
@@ -439,7 +448,7 @@ export function mountController({ entries, dock = null }) {
     const b = e.target.closest("[data-a]"); if (!b || b.disabled) return;
     const a = b.dataset.a, sid = +b.dataset.sid;
     if (a === "close") return close();
-    if (a === "new") { draft = { sid: 0, kind: "merit", name: "", title: "", sub: "", people: [], prizeOn: false, prize: "", award: "", desc: "", descTitle: "", quote: "", winner: -1, rivals: [] }; query = ""; msg = ""; view = "edit"; return render(); }
+    if (a === "new") { draft = { sid: 0, kind: "merit", name: "", title: "", sub: "", people: [], prizeOn: false, prize: "", award: "", desc: "", descTitle: "", quote: "", years: "", winner: -1, rivals: [] }; query = ""; msg = ""; view = "edit"; return render(); }
     if (a === "edit") { const m = menus.find((x) => x.sid === sid); draft = { ...{ sid: 0, kind: "merit", name: "", title: "", sub: "", people: [], prizeOn: false, prize: "", award: "", desc: "", descTitle: "", quote: "", winner: -1, rivals: [] }, ...m, people: [...m.people], rivals: [...(m.rivals || [])], giftRows: m.kind === "gift" ? (m.gifts || []).filter((g) => typeof g === "object").map((g) => ({ n: g.n, name: g.name, src: giftImg(m.sid, g), keep: !!g.v })) : undefined }; query = ""; msg = ""; view = "edit"; return render(); }
     if (a === "back") { view = "list"; msg = ""; sdraft = null; cdraft = null; return render(); }
     if (a === "qedit") { qdraft = quizQs.length ? quizQs.map((q) => ({ ...q })) : [{ q: "", a: "O" }]; msg = ""; view = "quiz"; return render(); }
@@ -513,7 +522,7 @@ export function mountController({ entries, dock = null }) {
     if (a === "qreveal") return qctl("reveal");
     if (a === "qnext") return qctl("next");
     if (a === "qstop") return qctl("stop");
-    if (a === "kind") { draft.kind = b.dataset.v; if (draft.kind === "gift" && !draft.giftRows) draft.giftRows = [{ n: 1, name: "", src: "" }]; return renderEdit(); }
+    if (a === "kind") { draft.kind = b.dataset.v; if (draft.kind === "longsvc" && !draft.title) draft.title = "장기근속상"; if (draft.kind === "gift" && !draft.giftRows) draft.giftRows = [{ n: 1, name: "", src: "" }]; return renderEdit(); }
     if (a === "gadd") { const rows = draft.giftRows; rows.push({ n: rows.reduce((m, r) => Math.max(m, +r.n || 0), 0) + 1, name: "", src: "" }); renderEdit(); el.querySelector(".ctl-body").scrollTop = 1e6; return; }
     if (a === "gdel") { draft.giftRows.splice(+b.dataset.i, 1); const sc = el.querySelector(".ctl-body").scrollTop; renderEdit(); el.querySelector(".ctl-body").scrollTop = sc; return; }
     if (a === "cover") { draft.title = b.dataset.v; const sc = el.querySelector(".ctl-body").scrollTop; renderEdit(); el.querySelector(".ctl-body").scrollTop = sc; return; }
@@ -541,6 +550,10 @@ export function mountController({ entries, dock = null }) {
         if (!draft.title.trim()) { msg = "상 이름을 적거나 위에서 상을 골라 주세요."; return renderEdit(); }
         if (draft.winner < 0 && !draft.rivals.length) { msg = "🙋 후보를 골라 주세요."; return renderEdit(); }
         if (!draft.name.trim()) draft.name = draft.title;
+      } else if (draft.kind === "longsvc") {
+        if (!draft.title.trim()) draft.title = "장기근속상";
+        if (!draft.people.length) { msg = "수상자를 골라 주세요."; return renderEdit(); }
+        if (!draft.name.trim()) draft.name = `${draft.title.trim()}${draft.years ? " " + draft.years.trim() : ""}`;
       } else if (draft.kind === "gift") {
         if (!draft.title.trim()) draft.title = "선물 뽑기";
         const rows = (draft.giftRows || []).filter((r) => String(r.name).trim());

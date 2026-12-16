@@ -683,6 +683,10 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
           h = sh.step === 0 ? `${chip("올해의 유플리더스")}<div class="aw-big">${esc(sh.title)}</div>${sh.desc ? `<p>${esc(sh.desc)}</p>` : ""}${sh.prizeOn && sh.prize ? `<div class="aw-prize">상금 : ${esc(sh.prize)}</div>` : ""}`
             : sh.step === 1 ? `${chip("올해의 유플리더스")}<div class="aw-big">${esc(sh.title)}</div><div class="aw-mid">후보</div>${names(c)}`
             : `${chip(sh.title)}${sh.descTitle ? `<div class="aw-mid">${esc(sh.descTitle)}</div>` : ""}${sh.quote ? `<p>${esc(sh.quote)}</p>` : ""}`;
+        } else if (sh.kind === "longsvc") {
+          h = sh.step === 0 ? `${chip(sh.title)}${sh.years ? `<div class="aw-big">근속 ${esc(sh.years)}</div>` : ""}`
+            : sh.step === 1 ? `${chip(sh.title)}${sh.years ? `<div class="aw-mid">근속 ${esc(sh.years)}</div>` : ""}${names(sh.people || [])}`
+            : `${chip(sh.title)}<div class="aw-mid">${sh.years ? `${esc(sh.years)} 동안 함께해 주셔서 감사합니다` : "함께해 주셔서 감사합니다"}</div>${sh.prize ? `<div class="aw-prize">${esc(sh.prize)}</div>` : ""}<div class="aw-cg">CONGRATULATIONS!</div>`;
         } else {
           h = sh.step === 0 ? `${chip("프로젝트 공로상")}<div class="aw-big">${esc(sh.title)}</div>`
             : sh.step === 1 ? `${chip(sh.title)}${sh.sub ? `<div class="aw-mid">${esc(sh.sub)}</div>` : ""}${names(sh.people || [])}`
