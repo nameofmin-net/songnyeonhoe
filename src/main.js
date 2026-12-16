@@ -18,7 +18,7 @@ import { buildOfficeBg, officeLayout } from "./office.js";
 import { buildQuizBg, drawDoll, WALL, O_ZONE, X_ZONE, setQuizW } from "./quiz.js";
 import { sfx, setSound, soundOn, savedPref, setTrack } from "./audio.js";
 import { mountController } from "./controller.js";
-import { playIntro } from "./intros.js";
+import { playIntro, closeIntro } from "./intros.js";
 import { startPixmoji, fillPixText } from "./pixmoji.js";
 import { allTables, tableLabel, raceNow, adminKey, API, ALL, MAX, sortedByName, avatarURL, mountEntry, connectLive, sendJoin, sendCheers, resetAll, styleOf, chatItemHTML } from "./joinform.js";
 
@@ -1362,6 +1362,7 @@ async function closeCurtain() {
   // 가운데서 거의 만나면 다음 단계로(완전히 멈출 때까지 기다리지 않음)
   for (let i = 0; i < 60 && !curtain.closedEnough; i++) await wait(50);
   await Promise.race([done, wait(250)]);
+  closeIntro(); // 이전 메뉴의 인트로 장면은 커튼이 닫힌 뒤 걷는다
 }
 function openCurtain() { sfx.curtain(); showEl.classList.remove("closed"); return curtain.open(); }
 async function doShow(sh) {
@@ -1393,14 +1394,16 @@ async function doShow(sh) {
   if (isNew) {
     showCur = { ...sh, step: 0 };
     await closeCurtain();
-    if (sh.intro) await playIntro(sh.intro, sh);
     stopRace(); showEl.classList.remove("up", "s3");
     fillShow(sh); stepClass(0); showEl.classList.add("on", "mt"); startPix();
+    // 시작 애니메이션: 커튼 뒤에서 재생 → 마지막 장면이 ① 화면(상 이름 대신). 다음(②)으로 넘어갈 때 걷힌다.
+    if (sh.intro && !(sh.step > 0)) { await playIntro(sh.intro, sh); openCurtain(); return; }
     sfx.drumroll(0.5); await wait(450);
     openCurtain(); await wait(500); sfx.fanfare();
     if (sh.step > 0) await wait(900);
     else return;
   }
+  if (sh.step > 0) closeIntro();
   const prev = showCur.step ?? 0;
   showCur = sh;
   if (sh.step === prev && !isNew) return;

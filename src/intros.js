@@ -50,9 +50,9 @@ function together(host, sh) {
     const blobs = []; for (let i = 0; i < 140; i++) { const a = i * 2.39996, r = Math.sqrt(i / 140) * 22; blobs.push([Math.cos(a) * r * 1.35, Math.sin(a) * r * 0.75, 5 + (i % 3) * 2, (i * 7) % 3]); }
     const parts = []; for (let i = 0; i < 60; i++) parts.push([(i * 37) % W, (i * 53) % H, 0.6 + (i % 5) * 0.2, i]);
     const TX = 142, TY = 38, T0 = performance.now(), DUR = 4600, SEASON = 3000;
-    let shown = false;
+    let shown = false, fin = false;
     const frame = (now) => {
-      const ms = Math.max(0, now - T0), f = Math.min(ms, SEASON) / SEASON * 3.999; // 0~4: 봄→여름→가을→겨울
+      const ms = Math.min(Math.max(0, now - T0), DUR + 100000), f = Math.min(ms, SEASON) / SEASON * 3.999; // 0~4: 봄→여름→가을→겨울
       const si = Math.floor(f), k = ease((f - si) * 2 - 1), a = S[si], b = S[Math.min(3, si + 1)];
       const cur = k > 0.5 ? b : a;
       // 하늘
@@ -92,8 +92,9 @@ function together(host, sh) {
         for (let i = 0; i < blobs.length; i += 6) { if (i / blobs.length > t) continue; const [bx, by] = blobs[i]; g.fillStyle = LC[(i + Math.floor(ms / 250)) % 4]; g.fillRect(Math.round(TX + bx), Math.round(TY + by), 2, 2); }
         if (!shown) { shown = true; tx.innerHTML = `${(sh?.title || "오래, 곁에 있어 주어서")}<small>2026 UPPY AWARD</small>`; tx.classList.add("on"); }
       }
-      if (ms < DUR) requestAnimationFrame(frame);
-      else { el.classList.remove("on"); setTimeout(() => { el.remove(); done(); }, 380); }
+      // 끝나면 마지막 장면을 그대로 고정(전구만 계속 깜빡). 다음 단계에서 closeIntro()로 걷는다.
+      if (ms >= DUR && !fin) { fin = true; done(); }
+      if (el.isConnected) requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
   });
@@ -102,4 +103,7 @@ function together(host, sh) {
 export const INTROS = {
   together: { label: "오래, 곁에 있어 주어서 — 사계절 벤치", play: together },
 };
+export function closeIntro() {
+  document.querySelectorAll(".intro").forEach((el) => { el.classList.remove("on"); setTimeout(() => el.remove(), 380); });
+}
 export const playIntro = (key, sh, host = document.body) => (INTROS[key] ? INTROS[key].play(host, sh) : Promise.resolve());
