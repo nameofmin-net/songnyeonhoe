@@ -1849,7 +1849,7 @@ var scoreSt = {}, scorePrev = {};
 function scoreVis() {
   const on = !!(quizSt?.q || syncSt?.s || raceSt?.r || choSt?.c);
   if (document.body.classList.contains("scoring") !== on) { document.body.classList.toggle("scoring", on); resize(); }
-  const sy = !!syncSt?.s; if (document.body.classList.contains("syncing") !== sy) { document.body.classList.toggle("syncing", sy); resize(); } // 싱크로율 중엔 오른쪽 점수판도 뺀다(마무리에 등수 화면이 따로 나옴)
+  const sy = on; if (document.body.classList.contains("syncing") !== sy) { document.body.classList.toggle("syncing", sy); resize(); } // 게임 중엔 오른쪽 점수판을 뺀다(게임마다 마무리에 등수 화면이 따로 나옴)
   if (on) renderScoreboard();
 }
 function renderScoreboard() {
