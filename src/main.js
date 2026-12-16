@@ -1882,12 +1882,13 @@ function applySync(s, votes) {
   const was = syncOn(), prevIdx = syncSt.s?.idx, prevPhase = syncSt.s?.phase;
   syncSt.s = s && s.on ? s : null; syncSt.votes = votes || {};
   const bar = $("#syncBar"), lab = $("#syncLabels");
+  if (!syncSt.s) stage.querySelectorAll(".syncpop.ans").forEach((e) => e.remove());
   if (!syncSt.s) { if (was) transit("sync", () => { syncSt.vis = false; bar.hidden = true; lab.innerHTML = ""; for (const r of people) { r.seat = null; r.state = "idle"; } setTrack("carol"); }); return; }
   const k = Math.max(2, (s.opts || []).length || 2);
   if (!syncSt.scene || syncSt.k !== k) { syncSt.scene = buildSyncScene(k); syncSt.k = k; }
   if (!was) transit("sync", () => { syncSt.vis = true; renderSyncBar(); });
   if (!was) { setTrack("quiz"); for (const r of people) { r.seat = null; r.state = "idle"; r.timer = 1; let n = 0; while (blocked(r.x, r.y) && n++ < 60) { r.x = rnd(20, W - 20); r.y = rnd(FLOOR_TOP + 20, H - 10); } } }
-  if (s.phase !== "reveal") syncSt.hl = false;
+  if (s.phase !== "reveal") { syncSt.hl = false; stage.querySelectorAll(".syncpop.ans").forEach((e) => e.remove()); }
   if (s.idx !== prevIdx || (s.phase === "ask" && prevPhase !== "ask")) { for (const r of people) placeSync(r); sfx.drumroll(0.5); }
   if (s.phase === "reveal" && prevPhase !== "reveal") syncReveal(s);
   if (s.phase === "end" && prevPhase !== "end") syncFinal(s);
@@ -1909,8 +1910,8 @@ function renderSyncBar() {
   bar.innerHTML = `<small>Q${s.idx + 1} / ${s.total}${s.phase === "ask" ? ` · ${answered}명 답함` : ""}</small><b>${esc(s.q)}</b>`;
   lab.innerHTML = syncSt.scene.zones.map((z, i) => `<div class="sl${s.phase === "reveal" && syncSt.hl && s.best === i ? " best" : ""}" style="left:${(z.x / W) * 100}%;top:${((z.y + z.ry + 6) / H) * 100}%;--c:${SYNC_COLORS[i]}"><b>${esc(s.opts[i] || "")}</b><i>${s.phase === "reveal" && syncSt.hl ? `${s.counts?.[i] ?? c[i]}명` : "?"}</i></div>`).join("");
 }
-function syncPop(html, ms = 3200) {
-  const el = document.createElement("div"); el.className = "syncpop"; el.innerHTML = html; stage.appendChild(el);
+function syncPop(html, ms = 3200, cls = "") {
+  const el = document.createElement("div"); el.className = "syncpop" + (cls ? " " + cls : ""); el.innerHTML = html; stage.appendChild(el);
   setTimeout(() => el.classList.add("out"), ms); setTimeout(() => el.remove(), ms + 400);
 }
 function syncReveal(s) {
@@ -1921,10 +1922,17 @@ function syncReveal(s) {
   setTimeout(() => {
     if (!syncOn()) return;
     syncSt.hl = true; syncSt.hlAt = performance.now(); renderSyncBar(); sfx.boom();
-    const rate = s.rate || 0, tier = rate >= 90 ? "완벽한 한 몸! 🫶" : rate >= 70 ? "찰떡 호흡!" : rate >= 50 ? "반반… 아슬아슬" : "다들 각자의 길 🙃";
-    syncPop(`<small>싱크로율</small><div class="sp-rate"><span style="--r:${rate}%"></span><b>${rate}%</b></div><em>${tier}</em>`);
-    if (rate >= 70) { sfx.fanfare(); confettiRain(); } else sfx.boom();
-    for (const r of people) { const v = syncSt.votes[r.d.id]; if (v === undefined) continue; if (v === s.best) r.emote("party"); else { r.play(FX.confused, true, 2); r.say(choose(["헉 나만?", "아니 왜…", "배신이야 😭", "다음엔 맞춘다"]), 2); } }
+    const rate = s.rate || 0, gain = s.gain || {}, byT = {};
+    // 최다 답 + 그 답에 선 사람을 테이블별로(점수 받은 테이블 먼저)
+    for (const [id, v] of Object.entries(syncSt.votes)) if (v === s.best && ALL[id]) { const t = allTables()[ALL[id].name] || ""; (byT[t] ||= []).push(ALL[id].name); }
+    const keys = Object.keys(byT).sort((a, b) => (!!gain[b] - !!gain[a]) || (a === "") - (b === "") || a.localeCompare(b, "ko", { numeric: true }));
+    const rows = keys.map((t) => `<div class="sa-row${gain[t] ? " win" : ""}"><b>${t ? esc(tableLabel(t)) : "테이블 없음"}${gain[t] ? ` <i>+${gain[t]}</i>` : ""}</b><span>${byT[t].sort((a, b) => a.localeCompare(b, "ko")).map(esc).join(" · ")}</span></div>`).join("");
+    syncPop(`<div class="sa-box" style="--c:${SYNC_COLORS[s.best]}"><small>가장 많이 고른 답 · ${s.counts?.[s.best] ?? 0}명</small><div class="sa-ans">${esc(s.opts?.[s.best] || "")}</div><div class="sa-rows">${rows}</div></div>`, 60000, "ans");
+    sfx.fanfare();
+    const said = {}; // 말풍선은 다른 답 구역마다 2명만
+    for (const r of people) { const v = syncSt.votes[r.d.id]; if (v === undefined) continue; if (v === s.best) continue; else { r.play(FX.confused, true, 2); if ((said[v] = (said[v] || 0) + 1) <= 2) r.say(choose(["헉 나만?", "아니 왜…", "배신이야 😭", "다음엔 맞춘다"]), 2); } }
+    // 폭죽은 정답 구역 한가운데 사람 한 명에게서 한 번만
+    { const z = syncSt.scene.zones[s.best]; let pick = null, bd = 1e9; for (const r of people) { if (syncSt.votes[r.d.id] !== s.best) continue; const d = Math.hypot(r.x - z.x, r.y - z.y); if (d < bd) { bd = d; pick = r; } } pick?.emote("party"); }
   }, 3000);
 }
 // 최다 답 구역만 밝게, 나머지는 어둡게 + 위에서 내려오는 부드러운 빛기둥(경계는 모두 그러데이션)
