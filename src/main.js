@@ -1867,13 +1867,13 @@ function buildSyncScene(k) {
 }
 function drawSyncLights(now) {
   const p = painterFor(frame), s = syncSt.s || { phase: "" }, Z = syncSt.scene.zones;
-  Z.forEach((z, i) => { const best = s.phase === "reveal" && s.best === i, a = best ? 0.9 + 0.2 * Math.sin(now * 8) : 0.35 + 0.1 * Math.sin(now * 2 + i); p.light(z.x, z.y, C(SYNC_COLORS[i]), a); if (best) p.glow(z.x, z.y - 10, 60, C(SYNC_COLORS[i]), 0.25); });
+  Z.forEach((z, i) => { const best = s.phase === "reveal" && syncSt.hl && s.best === i, a = best ? 0.9 + 0.2 * Math.sin(now * 8) : 0.35 + 0.1 * Math.sin(now * 2 + i); p.light(z.x, z.y, C(SYNC_COLORS[i]), a); if (best) p.glow(z.x, z.y - 10, 60, C(SYNC_COLORS[i]), 0.25); });
 }
 function syncSpot(i) { const z = syncSt.scene.zones[i]; for (let k = 0; k < 40; k++) { const a = Math.random() * 6.28, d = Math.sqrt(Math.random()) * 0.8; const x = z.x + Math.cos(a) * z.rx * d, y = z.y + Math.sin(a) * z.ry * d; if (!blocked(x, y)) return { x, y }; } return { x: z.x, y: z.y }; }
 function placeSync(r) {
   if (r.d.npc) { r.seat = null; return; }
   const v = syncSt.votes[r.d.id];
-  if (v === undefined || !syncSt.s || syncSt.s.phase === "ready") { r.seat = null; if (r.state === "sit") r.state = "idle"; return; }
+  if (v === undefined || !syncSt.s || syncSt.s.phase === "ready" || syncSt.s.phase === "ask") { r.seat = null; if (r.state === "sit") r.state = "idle"; return; }
   const sp = syncSpot(v); r.seat = { x: sp.x, y: sp.y, stand: true, face: 0, fast: true }; r.timer = 0;
 }
 function applySync(s, votes) {
@@ -1885,6 +1885,7 @@ function applySync(s, votes) {
   if (!syncSt.scene || syncSt.k !== k) { syncSt.scene = buildSyncScene(k); syncSt.k = k; }
   if (!was) transit("sync", () => { syncSt.vis = true; renderSyncBar(); });
   if (!was) { setTrack("quiz"); for (const r of people) { r.seat = null; r.state = "idle"; r.timer = 1; let n = 0; while (blocked(r.x, r.y) && n++ < 60) { r.x = rnd(20, W - 20); r.y = rnd(FLOOR_TOP + 20, H - 10); } } }
+  if (s.phase !== "reveal") syncSt.hl = false;
   if (s.idx !== prevIdx || (s.phase === "ask" && prevPhase !== "ask")) { for (const r of people) placeSync(r); sfx.drumroll(0.5); }
   if (s.phase === "reveal" && prevPhase !== "reveal") syncReveal(s);
   if (s.phase === "end" && prevPhase !== "end") syncFinal(s);
@@ -1902,22 +1903,27 @@ function renderSyncBar() {
   const c = (s.opts || []).map(() => 0); Object.values(syncSt.votes).forEach((v) => { if (c[v] !== undefined) c[v]++; });
   if (s.phase === "ready") { bar.innerHTML = `<small>SYNC TEST</small><b>🔗 싱크로율 테스트</b><span>다른 사람들이 고를 것 같은 답을 골라요 · 말하면 반칙! 🤫</span>`; lab.innerHTML = ""; return; }
   if (s.phase === "end") { bar.innerHTML = `<small>FINAL</small><b>우리 팀 싱크로율</b>`; lab.innerHTML = ""; return; }
-  bar.innerHTML = `<small>Q${s.idx + 1} / ${s.total}</small><b>${esc(s.q)}</b>`;
-  lab.innerHTML = syncSt.scene.zones.map((z, i) => `<div class="sl${s.phase === "reveal" && s.best === i ? " best" : ""}" style="left:${(z.x / W) * 100}%;top:${((z.y + z.ry + 6) / H) * 100}%;--c:${SYNC_COLORS[i]}"><b>${esc(s.opts[i] || "")}</b><i>${s.phase === "reveal" ? (s.counts?.[i] ?? 0) : c[i]}명</i></div>`).join("");
+  const answered = Object.keys(syncSt.votes).length;
+  bar.innerHTML = `<small>Q${s.idx + 1} / ${s.total}${s.phase === "ask" ? ` · ${answered}명 답함` : ""}</small><b>${esc(s.q)}</b>`;
+  lab.innerHTML = syncSt.scene.zones.map((z, i) => `<div class="sl${s.phase === "reveal" && syncSt.hl && s.best === i ? " best" : ""}" style="left:${(z.x / W) * 100}%;top:${((z.y + z.ry + 6) / H) * 100}%;--c:${SYNC_COLORS[i]}"><b>${esc(s.opts[i] || "")}</b><i>${s.phase === "reveal" && syncSt.hl ? `${s.counts?.[i] ?? c[i]}명` : "?"}</i></div>`).join("");
 }
 function syncPop(html, ms = 3200) {
   const el = document.createElement("div"); el.className = "syncpop"; el.innerHTML = html; stage.appendChild(el);
   setTimeout(() => el.classList.add("out"), ms); setTimeout(() => el.remove(), ms + 400);
 }
 function syncReveal(s) {
+  // 정답 공개: 드럼롤 → 각자 고른 답으로 우르르 이동 → 다 모이면 최다 답 강조 + 싱크로율
+  syncSt.hl = false; renderSyncBar();
   sfx.drumroll(1.2);
+  setTimeout(() => { if (!syncOn()) return; for (const r of people) placeSync(r); sfx.pop?.(); }, 500);
   setTimeout(() => {
     if (!syncOn()) return;
+    syncSt.hl = true; renderSyncBar();
     const rate = s.rate || 0, tier = rate >= 90 ? "완벽한 한 몸! 🫶" : rate >= 70 ? "찰떡 호흡!" : rate >= 50 ? "반반… 아슬아슬" : "다들 각자의 길 🙃";
     syncPop(`<small>싱크로율</small><div class="sp-rate"><span style="--r:${rate}%"></span><b>${rate}%</b></div><em>${tier}</em>`);
     if (rate >= 70) { sfx.fanfare(); confettiRain(); } else sfx.boom();
     for (const r of people) { const v = syncSt.votes[r.d.id]; if (v === undefined) continue; if (v === s.best) r.emote("party"); else { r.play(FX.confused, true, 2); r.say(choose(["헉 나만?", "아니 왜…", "배신이야 😭", "다음엔 맞춘다"]), 2); } }
-  }, 1300);
+  }, 2600);
 }
 function syncFinal(s) {
   const sc = s.scores || [], avg = sc.length ? Math.round(sc.reduce((a, b) => a + b, 0) / sc.length) : 0;
