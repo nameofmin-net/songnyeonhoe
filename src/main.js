@@ -1245,10 +1245,10 @@ function fillShow(sh) {
   if (sh.kind === "longsvc") {
     // 🎖 장기근속상: ① 장기근속상(작게) + "3년 장기근속상" ② 같은 제목 + 상금 + 수상자
     // 공로상과 같은 틀: ① [N년 장기근속상 | 2026 | U PLEAT 장기근속상] 블록 ② 칩(N년 장기근속상) + 상금(크게) + 수상자
-    const bigT = `${sh.years ? sh.years + " " : ""}${sh.title}`;
+    const bigT = sh.years && !sh.title.includes(sh.years) ? `${sh.years} ${sh.title}` : sh.title, CH = "장기근속상";
     showCard.innerHTML = `
-    <div class="mm mm-0"><div class="chips"><span class="chip">${esc(sh.title)}</span></div><div class="lk"><div class="lk-big" style="font-size:${fit(bigT, 9, 56)}">${esc(bigT)}</div></div></div>
-    <div class="mm mm-1"><div class="chips"><span class="chip">${esc(sh.title)}</span></div><div class="mm-proj" style="font-size:${fit(bigT, 5, 60)}">${esc(bigT)}</div>${sh.prize ? `<div class="sh-prize ls-prize">상금 : ${esc(sh.prize)}</div>` : ""}${pplHTML}</div>`;
+    <div class="mm mm-0"><div class="chips"><span class="chip">${CH}</span></div><div class="lk"><div class="lk-big" style="font-size:${fit(bigT, 9, 56)}">${esc(bigT)}</div></div></div>
+    <div class="mm mm-1"><div class="chips"><span class="chip">${CH}</span></div><div class="mm-proj" style="font-size:${fit(bigT, 5, 60)}">${esc(bigT)}</div>${sh.prize ? `<div class="sh-prize ls-prize">상금 : ${esc(sh.prize)}</div>` : ""}${pplHTML}</div>`;
     walkers = []; cancelAnimationFrame(walkRaf); walkRaf = 0; return;
   }
   // ① 프로젝트 공로상(작게) + 상 이름 ② 상 이름(작게) + 프로젝트 + 수상자 ③ 상 이름·프로젝트(작게) + 설명 타이틀 + 설명
