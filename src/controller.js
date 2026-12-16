@@ -11,7 +11,7 @@ const shrinkImage = (file) => new Promise((ok, no) => {
 
 const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const STEPS_MERIT = [["상 이름", "프로젝트 공로상 + 상 이름"], ["수상자", "프로젝트 이름 + 수상자 등장"], ["상 설명", "설명 타이틀 + 설명 · 축하"]];
-const STEPS_UPL = [["후보", "후보 등장"], ["상 이름", "올해의 유플리더스 + 상 이름 + 설명 타이틀"]];
+const STEPS_UPL = [["상 소개", "어떤 사람에게 주는 상인지"], ["후보", "후보 등장"], ["상 이름", "설명 타이틀 · 상금"]];
 const STEPS_COVER = [["표지", "시상 앞 타이틀 화면"]];
 const STEPS_GIFT = [["선물", "번호를 눌러 열기"]];
 export const stepsOf = (kind) => (kind === "upleaders" ? STEPS_UPL : kind === "cover" ? STEPS_COVER : kind === "gift" ? STEPS_GIFT : STEPS_MERIT);
@@ -344,7 +344,7 @@ export function mountController({ entries, dock = null }) {
         <label class="f">상 이름<input type="text" data-f="title" maxlength="40" value="${esc(draft.title)}" placeholder="예) 올해의 루키"></label>
         <label class="f">메뉴명<input type="text" data-f="name" maxlength="30" value="${esc(draft.name)}" placeholder="비우면 상 이름과 같게"></label>
         <label class="f">상 설명 타이틀<textarea data-f="descTitle" maxlength="80" rows="2" placeholder="예) 올해 가장 빛난 신입">${esc(draft.descTitle)}</textarea></label>
-        <label class="f">상 설명<textarea data-f="desc" maxlength="200" placeholder="예) 올해 입사한 유플리더 중…">${esc(draft.desc)}</textarea></label>
+        <label class="f">상 설명 (어떤 사람에게 주는 상인지 · 첫 화면)<textarea data-f="desc" maxlength="200" placeholder="예) 올해 입사한 유플리더 중…">${esc(draft.desc)}</textarea></label>
         ${prizeHTML()}
         <label class="f">수상 소감·인용구<textarea data-f="quote" maxlength="160" placeholder="예) 세상을 보는 데는 두 가지 방법이 있습니다…">${esc(draft.quote)}</textarea></label>
         ${peopleBox("🙋 후보 (최대 8명)")}`;

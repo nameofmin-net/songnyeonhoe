@@ -493,7 +493,7 @@ export class Room extends DurableObject {
           const m = this.menus().find((x) => x.sid === Number(body.sid));
           if (!m) return json(req, { error: "no menu" }, 404);
           if (!this.show) await this.stopOthers("show");
-          const maxStep = m.kind === "upleaders" ? 1 : m.kind === "cover" || m.kind === "gift" ? 0 : 2;
+          const maxStep = m.kind === "upleaders" ? 2 : m.kind === "cover" || m.kind === "gift" ? 0 : 2;
           this.show = { ...m, step: Math.min(maxStep, Math.max(0, step)), at: Date.now() };
         }
         await this.ctx.storage.put("show", this.show);
