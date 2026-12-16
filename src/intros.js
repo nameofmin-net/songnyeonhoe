@@ -25,6 +25,8 @@ function overlay(host) {
     .intro .it { position: absolute; left: 0; right: 0; top: 0; padding: 7cqh 0 12cqh; background: linear-gradient(#0b0814dd 55%, #0b081400); text-align: center; font-family: Galmuri14, "Apple SD Gothic Neo", sans-serif; color: #fff6dc; font-size: 7cqw; letter-spacing: .04em; text-shadow: 0 .08em 0 #3a2410, 0 0 .5em #ffb44a88; opacity: 0; transform: translateY(.3em); transition: opacity .6s, transform .6s; }
     .intro .it.on { opacity: 1; transform: none; }
     .intro .it .pj { display: block; font-size: .5em; color: #fff; margin-bottom: .45em; letter-spacing: .06em; }
+    .intro .it .aw { display: inline-block; opacity: 0; transform: scale(.7); transition: opacity .5s, transform .6s cubic-bezier(.22,1.4,.36,1); }
+    .intro .it.t2 .aw { opacity: 1; transform: none; }
     .intro .nm { position: absolute; transform: translate(-50%, .3em); font-family: Galmuri11, Galmuri14, "Apple SD Gothic Neo", sans-serif; color: #111; background: #fff; padding: .15em .4em; white-space: nowrap; box-shadow: .15em .15em 0 #000; opacity: 0; transition: opacity .4s, transform .4s; }
     .intro .nm.on { opacity: 1; transform: translate(-50%, 0); }
     .intro .it small { display: block; font-size: .38em; color: #ffd84a; margin-top: .5em; letter-spacing: .2em; }
@@ -54,11 +56,11 @@ function together(host, sh, start) {
       { sky: [[40, 44, 90], [96, 102, 160]], leaf: ["#8c9cbc", "#d4def0", "#ffffff"], fall: "#ffffff", ground: ["#e8eef8", "#c8d2e6"] },      // 겨울
     ];
     // 0~TITLE: 첫 장면(봄)에 프로젝트명·상 이름 → 사계절 SEASON → 불빛 → WALK0부터 수상자 입장 → DUR에 마지막 장면 고정
-    const GY = 84, TX = 134, TITLE = 2200, SEASON = 3000, WALK0 = TITLE + SEASON + 400, WALKD = 1500, DUR = WALK0 + WALKD + 300 + 90 * n;
+    const GY = 84, TX = 134, TITLE = 2200, SEASON = 3000, WALK0 = TITLE + SEASON + 700 - 2000, WALKD = 1500, DUR = WALK0 + WALKD + 300 + 90 * n;
     // 이름표: 사람 발밑(캔버스 좌표 → %), 자리에 서면 나타난다
     const nmSize = Math.min(2.2, (gap / W) * 100 * 0.2).toFixed(2);
     for (const w of wk) { const d = document.createElement("div"); d.className = "nm"; d.textContent = w.name; d.style.cssText = `left:${(w.x / W) * 100}%;top:${((GY + 3) / H) * 100}%;font-size:${nmSize}cqw`; el.appendChild(d); w.el = d; }
-    const big = `${sh?.sub ? `<span class="pj">${sh.sub}</span>` : ""}${sh?.title || "오래, 곁에 있어 주어서"}`;
+    const big = `${sh?.sub ? `<span class="pj">${sh.sub}</span>` : ""}<span class="aw">${sh?.title || "오래, 곁에 있어 주어서"}</span>`;
     // 수관: 둥근 덩어리 여러 개를 겹쳐 한 번만 계산 → 픽셀마다 톤·교체 순서
     let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     const clumps = [[0, 34, 15], [-13, 39, 11], [13, 39, 11], [-8, 25, 10], [8, 24, 11], [0, 17, 9], [-19, 45, 8], [19, 45, 8], [-3, 46, 10], [10, 49, 7], [-11, 50, 7]];
@@ -83,6 +85,8 @@ function together(host, sh, start) {
       const ms = Math.min(Math.max(0, now - T0), DUR + 100000), f = Math.min(Math.max(0, ms - TITLE), SEASON) / SEASON * 3.999;
       // 첫 장면: 커튼이 열리면 바로 제목, TITLE 0.4초 전에 걷힌다
       if (ms > 0 && now >= T0 && !tx.dataset.s) { tx.dataset.s = "1"; tx.className = "it"; tx.innerHTML = big; requestAnimationFrame(() => tx.classList.add("on")); }
+      // 프로젝트명 먼저 → 0.9초 뒤 상 이름
+      if (ms > 900 && tx.dataset.s === "1") { tx.dataset.s = "2"; tx.classList.add("t2"); }
       const si = Math.floor(f), k = ease((f - si) * 2 - 1), a = S[si], b = S[Math.min(3, si + 1)];
       const cur = k > 0.5 ? b : a;
       // 하늘
