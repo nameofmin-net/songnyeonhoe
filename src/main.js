@@ -1878,7 +1878,7 @@ function applyRace(r) {
         <rect x="380" y="6" width="240" height="44" fill="#000" stroke="#ffd84a" stroke-width="2"/>
         ${track}<rect width="1000" height="560" fill="url(#rvLight)"/></svg>
       <div class="rv-board"><small>TABLE RACE</small><span class="rv-time"></span></div>
-      <div class="rv-runners">${lanes.map((l, i) => `<div class="rv-run" data-t="${esc(l.t)}" style="--s:${(0.5 + 0.55 * ((i + 0.5) / n)).toFixed(3)};top:${((Y((i + 1) / n) - 3) / 560 * 100).toFixed(2)}%;z-index:${i + 1}"><img alt="" src="${avatarURL(l.rep, 3)}" style="animation-delay:${-(i % 4) * 0.07}s"></div>`).join("")}</div>
+      <div class="rv-runners">${lanes.map((l, i) => `<div class="rv-run" data-t="${esc(l.t)}" style="--s:${(0.5 + 0.55 * ((i + 0.5) / n)).toFixed(3)};top:${((Y((i + 1) / n) - 3) / 560 * 100).toFixed(2)}%;z-index:${i + 1}"><span class="rv-dust" style="animation-delay:${-(i * 0.13) % 0.6}s"><i></i><i></i><i></i><i></i></span><img alt="" src="${avatarURL(l.rep, 3)}" style="animation-delay:${-(i % 4) * 0.07}s"></div>`).join("")}</div>
       <div class="rv-cd"></div><div class="rv-end" hidden></div>`;
   }
   el.hidden = false;
@@ -1892,6 +1892,7 @@ function applyRace(r) {
   });
   const cd = el.querySelector(".rv-cd"), tm = el.querySelector(".rv-time"), end = el.querySelector(".rv-end");
   end.hidden = r2.phase !== "end";
+  if (r2.phase !== "run") el.classList.remove("running");
   if (r2.phase === "ready") { tm.textContent = "출발 대기"; cd.textContent = ""; return; }
   if (r2.phase === "end") {
     tm.textContent = "FINISH";
@@ -1908,8 +1909,8 @@ function applyRace(r) {
   const upd = () => {
     const now = raceNow();
     if (now < r2.startAt) { const n = Math.ceil((r2.startAt - now) / 1000); cd.textContent = n > 3 ? "준비" : n; cd.className = "rv-cd on"; if (n !== lastN && n <= 3) { lastN = n; sfx.pop(); } tm.textContent = "20.0초"; }
-    else if (now <= r2.endAt) { if (lastN !== 0) { lastN = 0; cd.textContent = "GO!"; cd.className = "rv-cd on go"; sfx.boom(); setTimeout(() => (cd.className = "rv-cd"), 700); } tm.textContent = ((r2.endAt - now) / 1000).toFixed(1) + "초"; }
-    else { tm.textContent = "집계 중…"; cd.className = "rv-cd"; }
+    else if (now <= r2.endAt) { el.classList.add("running"); if (lastN !== 0) { lastN = 0; cd.textContent = "GO!"; cd.className = "rv-cd on go"; sfx.boom(); setTimeout(() => (cd.className = "rv-cd"), 700); } tm.textContent = ((r2.endAt - now) / 1000).toFixed(1) + "초"; }
+    else { tm.textContent = "집계 중…"; cd.className = "rv-cd"; el.classList.remove("running"); }
   };
   upd(); raceSt.tick = setInterval(upd, 100);
 }
