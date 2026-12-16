@@ -792,10 +792,10 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
         if (c.phase === "ask" && key === choKey && mine < 0 && cbox.querySelector("input")) return; // 입력 중엔 다시 그리지 않음
         if (key !== choKey) choMsg = ""; choKey = key;
         if (c.phase === "ready") { cbox.innerHTML = `<div class="sy-in"><div class="sy-n">INITIAL QUIZ</div><div class="sy-q">🔤 초성 퀴즈</div><p>초성을 보고 정답을 입력해요.<br><b>먼저 맞힌 순서</b>대로 기록돼요!</p></div>`; return; }
-        if (c.phase === "end") { cbox.innerHTML = `<div class="sy-in"><div class="sy-n">FINISH</div><div class="sy-q">초성 퀴즈 끝! 👏</div></div>`; return; }
+        if (c.phase === "end") { cbox.innerHTML = mobRank("INITIAL QUIZ RESULT", c.startScores || {}); return; }
         const tiles = `<div class="ch-tiles">${[...(c.cho || "")].map((ch) => ch === " " ? `<i class="sp"></i>` : `<i>${esc(ch)}</i>`).join("")}</div>`;
         if (c.phase === "reveal") { cbox.innerHTML = `<div class="sy-in"><div class="sy-n">Q${c.idx + 1} / ${c.total}</div>${tiles}<div class="sy-q">정답: ${esc(c.answer || "")}</div><div class="sy-st">${mine >= 0 ? `🎉 ${mine + 1}번째로 맞혔어요!` : "다음 문제를 기다려요"}</div></div>`; return; }
-        if (mine >= 0) { cbox.innerHTML = `<div class="sy-in"><div class="sy-n">Q${c.idx + 1} / ${c.total}</div>${tiles}<div class="sy-q">정답! 🎉</div><div class="ch-rank">${mine + 1}<small>번째</small></div></div>`; return; }
+        if (mine >= 0) { cbox.innerHTML = `<div class="sy-in"><div class="sy-n">Q${c.idx + 1} / ${c.total}</div>${tiles}<div class="sy-q">정답! 🎉</div><div class="ch-rank">${mine + 1}<small>번째</small></div>${c.solved[mine]?.pts ? `<div class="sy-win"><p>우리 테이블 +${c.solved[mine].pts}점!</p></div>` : ""}</div>`; return; }
         cbox.innerHTML = `<div class="sy-in"><div class="sy-n">Q${c.idx + 1} / ${c.total}</div>${tiles}${c.hint ? `<p>💡 ${esc(c.hint)}</p>` : ""}
           <form class="ch-form"><input type="text" autocomplete="off" enterkeyhint="send" placeholder="정답 입력"><button class="btn">제출</button></form><div class="sy-st">${esc(choMsg)}</div></div>`;
         const f = cbox.querySelector("form"), inp = f.querySelector("input");
@@ -967,7 +967,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
     emote: (m) => { chatItems.push(m); if (chatItems.length > 150) chatItems.shift(); renderChat?.(); },
     race: (r) => { raceState = r && r.on ? r : null; renderRace?.(); },
     cho: (c) => { choState = c && c.on ? c : null; renderCho?.(); },
-    scores: (sc) => { mobScores = sc || {}; if (syncState?.phase === "end") renderSync?.(); if (quizState?.phase === "end") renderQuiz?.(); },
+    scores: (sc) => { mobScores = sc || {}; if (syncState?.phase === "end") renderSync?.(); if (quizState?.phase === "end") renderQuiz?.(); if (choState?.phase === "end") renderCho?.(); },
     syncGame: (q, votes) => { syncState = q && q.on ? q : null; if (q && me !== null && votes && votes[me] !== undefined) syncPick[q.idx] = votes[me]; renderSync?.(); },
     award: (sh) => { awardState = sh || null; renderAward?.(); },
     quiz: (q, votes) => { quizState = q && q.on ? q : null; if (q && me !== null && votes && votes[me]) myPick[q.idx] = votes[me]; renderQuiz?.(); },

@@ -247,7 +247,10 @@ export class Room extends DurableObject {
       const norm = (t) => String(t ?? "").replace(/[\s.,!?~·]/g, "").toLowerCase();
       if (!norm(body.text) || norm(body.text) !== norm(c.answer)) return json(req, { ok: false });
       const now = Date.now(), lim = (this.lastChat.get("c" + id) || 0); this.lastChat.set("c" + id, now);
-      const solved = [...(c.solved || []), { id, t: String(body.table || "").slice(0, 10), at: now - c.at }];
+      // 1·2·3번째로 맞힌 사람의 테이블에 +300·+200·+100 (서버가 테이블을 직접 찾음)
+      const rank = (c.solved || []).length, t = this.tableOfId(id, this.guestNames()) || String(body.table || "").slice(0, 10), pts = [300, 200, 100][rank] || 0;
+      if (pts && t) { this.scores[t] = (this.scores[t] || 0) + pts; await this.ctx.storage.put("scores", this.scores); this.broadcast({ type: "scores", scores: this.scores }); }
+      const solved = [...(c.solved || []), { id, t, at: now - c.at, pts: t ? pts : 0 }];
       this.cho = { ...c, solved }; await this.ctx.storage.put("cho", this.cho);
       this.broadcast({ type: "cho", cho: this.choPublic() });
       return json(req, { ok: true, rank: solved.length });
@@ -380,8 +383,8 @@ export class Room extends DurableObject {
       if (path === "/api/cho/ctl") {
         const act = String(body.action || ""), n = this.choQs.length;
         const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ", cho = (t) => [...t].map((ch) => { const c = ch.charCodeAt(0) - 0xac00; return c >= 0 && c < 11172 ? CHO[Math.floor(c / 588)] : ch; }).join("");
-        const ask = (idx) => { const q = this.choQs[idx]; this.cho = { on: true, idx, total: n, phase: "ask", cho: cho(q.a), hint: q.hint, answer: q.a, solved: [], at: Date.now() }; };
-        if (act === "start") { if (!n) return json(req, { error: "no questions" }, 400); await this.stopOthers("cho"); this.cho = { on: true, idx: -1, total: n, phase: "ready", solved: [], at: Date.now() }; }
+        const ask = (idx) => { const q = this.choQs[idx]; this.cho = { on: true, idx, total: n, phase: "ask", cho: cho(q.a), hint: q.hint, answer: q.a, solved: [], startScores: this.cho?.startScores || { ...this.scores }, at: Date.now() }; };
+        if (act === "start") { if (!n) return json(req, { error: "no questions" }, 400); await this.stopOthers("cho"); this.cho = { on: true, idx: -1, total: n, phase: "ready", solved: [], startScores: { ...this.scores }, at: Date.now() }; }
         else if (act === "reveal" && this.cho?.phase === "ask") this.cho = { ...this.cho, phase: "reveal" };
         else if (act === "next" && this.cho) { if (this.cho.idx + 1 >= n) this.cho = { ...this.cho, phase: "end" }; else ask(this.cho.idx + 1); }
         else if (act === "stop") this.cho = null;

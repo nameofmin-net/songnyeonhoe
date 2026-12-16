@@ -1821,13 +1821,13 @@ var choSt = { c: null, seen: 0 };
 function applyCho(c) {
   const el = $("#choView"), was = choSt.c;
   choSt.c = c && c.on ? c : null;
-  if (!choSt.c) { if (was) onLeave(() => { if (choSt.c) return; el.hidden = true; el.innerHTML = ""; setTrack("carol"); }); return; }
+  if (!choSt.c) { stage.querySelectorAll(".syncpop.rank").forEach((e) => e.remove()); if (was) onLeave(() => { if (choSt.c) return; el.hidden = true; el.innerHTML = ""; setTrack("carol"); }); return; }
   if (!was) { setTrack("quiz"); el.classList.add("pre"); transit("cho", () => el.classList.remove("pre")); }
   el.hidden = false;
   const k = choSt.c, sv = k.solved || [];
   const head = `<div class="cv-head"><small>INITIAL QUIZ</small><b>🔤 초성 퀴즈</b>${k.idx >= 0 ? `<span>Q${k.idx + 1} / ${k.total}</span>` : ""}</div>`;
   if (k.phase === "ready") { el.innerHTML = `${head}<div class="cv-mid"><div class="cv-tiles">${[..."ㅊㅅㅋㅈ"].map((c) => `<i>${c}</i>`).join("")}</div><p>초성을 보고 폰에 정답을 입력하세요!<br>먼저 맞힌 순서대로 기록돼요</p></div>`; return; }
-  if (k.phase === "end") { el.innerHTML = `${head}<div class="cv-mid"><div class="cv-ans">초성 퀴즈 끝! 👏</div></div>`; return; }
+  if (k.phase === "end") { el.innerHTML = `${head}<div class="cv-mid"><div class="cv-ans">초성 퀴즈 끝!</div></div>`; if (!stage.querySelector(".syncpop.rank")) showRanking("초성 퀴즈 결과", k.startScores || {}, { ...(k.endScores || scoreSt) }); return; }
   const newQ = el.dataset.q !== String(k.idx) || el.dataset.p !== k.phase;
   el.dataset.q = String(k.idx); el.dataset.p = k.phase;
   if (newQ) {
@@ -1838,7 +1838,7 @@ function applyCho(c) {
   }
   const ol = el.querySelector(".cv-solved");
   if (ol) {
-    ol.innerHTML = sv.slice(0, 8).map((x, i) => `<li class="${i < choSt.seen ? "" : "new"}"><b>${i + 1}</b><img alt="" src="${avatarURL(x.id, 2, true)}"><span>${esc(ALL[x.id]?.name || "")}</span><i>${x.t ? esc(tableLabel(x.t)) : ""}</i><em>${(x.at / 1000).toFixed(1)}초</em></li>`).join("") + (sv.length > 8 ? `<li class="more">외 ${sv.length - 8}명 정답</li>` : "");
+    ol.innerHTML = sv.slice(0, 8).map((x, i) => `<li class="${i < choSt.seen ? "" : "new"}"><b>${i + 1}</b><img alt="" src="${avatarURL(x.id, 2, true)}"><span>${esc(ALL[x.id]?.name || "")}</span><i>${x.t ? esc(tableLabel(x.t)) : ""}</i>${x.pts ? `<u class="cv-pts">+${x.pts}</u>` : ""}<em>${(x.at / 1000).toFixed(1)}초</em></li>`).join("") + (sv.length > 8 ? `<li class="more">외 ${sv.length - 8}명 정답</li>` : "");
     if (sv.length > choSt.seen) { sfx.pop(); const r = people.find((p) => p.d.id === sv[sv.length - 1].id); r?.emote("party"); }
     choSt.seen = sv.length;
   }
