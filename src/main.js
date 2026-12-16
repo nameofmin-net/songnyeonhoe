@@ -1927,21 +1927,25 @@ function syncReveal(s) {
     for (const r of people) { const v = syncSt.votes[r.d.id]; if (v === undefined) continue; if (v === s.best) r.emote("party"); else { r.play(FX.confused, true, 2); r.say(choose(["헉 나만?", "아니 왜…", "배신이야 😭", "다음엔 맞춘다"]), 2); } }
   }, 3000);
 }
-// 최다 답 구역만 밝게, 나머지는 어둡게 + 하늘에서 내리꽂는 빛기둥
+// 최다 답 구역만 밝게, 나머지는 어둡게 + 위에서 내려오는 부드러운 빛기둥(경계는 모두 그러데이션)
 function syncSpotlight(d, now) {
   const s = syncSt.s, z = syncSt.scene.zones[s.best]; if (!z) return;
-  const t = Math.min(1, (performance.now() - syncSt.hlAt) / 350), dim = 1 - 0.68 * t, c = C(SYNC_COLORS[s.best]);
-  const cr = c & 255, cg = (c >>> 8) & 255, cb = (c >>> 16) & 255, bw = z.rx * 0.9, rx2 = (z.rx + 6) ** 2, ry2 = (z.ry + 6) ** 2;
-  const flick = 0.85 + 0.15 * Math.sin(now * 14);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const i = (y * W + x) * 4, dx = x - z.x, dy = y - z.y;
-    const inZone = (dx * dx) / rx2 + (dy * dy) / ry2 <= 1;
-    const inBeam = y <= z.y && Math.abs(dx) < bw;
-    if (!inZone && !inBeam) { d[i] *= dim; d[i + 1] *= dim; d[i + 2] *= dim; continue; }
-    if (inBeam) {
-      const e = 1 - Math.abs(dx) / bw, core = e > 0.75 ? 1 : 0, a = t * flick * (0.22 + 0.5 * e * e) + core * 0.25 * t;
-      const wr = core ? 255 : 255 * 0.6 + cr * 0.4, wg = core ? 255 : 255 * 0.6 + cg * 0.4, wb = core ? 255 : 255 * 0.6 + cb * 0.4;
-      d[i] = Math.min(255, d[i] + wr * a); d[i + 1] = Math.min(255, d[i + 1] + wg * a); d[i + 2] = Math.min(255, d[i + 2] + wb * a);
+  const t = Math.min(1, (performance.now() - syncSt.hlAt) / 450), c = C(SYNC_COLORS[s.best]);
+  const cr = c & 255, cg = (c >>> 8) & 255, cb = (c >>> 16) & 255;
+  const tr = (255 + cr) / 2, tg = (255 + cg) / 2, tb = (255 + cb) / 2; // 살짝 물든 흰빛
+  const bw = z.rx * 0.55, bot = z.y + z.ry, flick = 0.92 + 0.08 * Math.sin(now * 6);
+  for (let y = 0; y < H; y++) {
+    const vy = y < bot ? Math.min(1, (y + 20) / (bot * 0.6)) * (y > z.y ? 1 - (y - z.y) / (bot - z.y) : 1) : 0; // 위는 서서히 나타나고 바닥에서 사라짐
+    for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4, dx = x - z.x, dy = y - z.y;
+      const e = Math.sqrt((dx * dx) / (z.rx * z.rx) + (dy * dy) / (z.ry * z.ry));
+      const keep = e < 1 ? 1 : e > 1.6 ? 0 : 1 - (e - 1) / 0.6; // 구역 밖으로 갈수록 서서히 어둡게
+      const hx = dx / bw, beam = Math.exp(-hx * hx * 1.6) * vy;
+      const dim = 1 - 0.72 * t * (1 - Math.max(keep, beam * 0.9));
+      let r = d[i] * dim, g = d[i + 1] * dim, b = d[i + 2] * dim;
+      const a = t * flick * Math.min(0.85, beam * 0.62 + (e < 1 ? (1 - e) * 0.3 : 0));
+      if (a > 0.004) { r += (tr - r) * a; g += (tg - g) * a; b += (tb - b) * a; }
+      d[i] = r; d[i + 1] = g; d[i + 2] = b;
     }
   }
 }
@@ -2171,3 +2175,11 @@ if (params.has("debug")) window.__plaza = { get people() { return people; }, sty
 
 // 미리보기: ?intro=together
 { const k = new URLSearchParams(location.search).get("intro"); if (k) setTimeout(() => playIntro(k, { title: "오래, 곁에 있어 주어서", people: [] }), 800); }
+// 미리보기: ?syncdemo — 가짜 투표로 싱크로율 공개 연출만 재생(서버·점수 영향 없음)
+if (params.has("syncdemo")) setTimeout(() => {
+  const ids = people.filter((r) => !r.d.npc).map((r) => r.d.id), votes = {};
+  ids.forEach((id, i) => (votes[id] = i % 5 < 3 ? 1 : i % 2 ? 0 : 2));
+  const q = { on: true, idx: 0, total: 3, phase: "ask", q: "회식 메뉴는?", opts: ["삼겹살", "회", "치킨"] };
+  applySync(q, votes);
+  setTimeout(() => { const c = [0, 0, 0]; Object.values(votes).forEach((v) => c[v]++); applySync({ ...q, phase: "reveal", counts: c, best: 1, rate: Math.round((c[1] / ids.length) * 100) }, votes); }, 3000);
+}, 2500);
