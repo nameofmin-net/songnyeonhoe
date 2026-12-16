@@ -14,7 +14,7 @@ function login(msg = "") {
     <input id="pw" type="password" placeholder="비밀번호" autocomplete="off"><div class="msg">${esc(msg)}</div><button class="btn" id="go">열기</button></div>`;
   const pw = $("#pw"); pw.focus();
   const go = async () => { adminKey.set(pw.value.trim()); await load() ? main() : login("비밀번호가 맞지 않아요."); };
-  $("#go").onclick = go; pw.onkeydown = (e) => e.key === "Enter" && go();
+  $("#go").onclick = go; pw.onkeydown = (e) => { if (e.key === "Enter") go(); };
 }
 async function load() {
   try { const r = await adminPost("/api/admin/list", {}); admins = r.admins || [ADMIN_ID]; reqs = r.reqs || []; if (!tDirty) tables = r.tables || {}; closedOn = !!r.closed; closedUI(); return true; }
