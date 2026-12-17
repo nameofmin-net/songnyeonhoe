@@ -2565,7 +2565,8 @@ function raceCamLoop() {
     else if (k === 2) shot = ["TRACK", lead[0] + 0.04, 0.6, 1.45, 0, 24, 0.8];
     else if (k === 3 && sec) { const dx = Math.abs(lead[0] - sec[0]), dy = Math.abs(lead[1] - sec[1]); shot = ["BATTLE", (lead[0] + sec[0]) / 2 + 0.03, (lead[1] + sec[1]) / 2, Math.max(1.4, Math.min(2.2, 0.55 / Math.max(dx + 0.12, (dy + 0.12) * 1.6))), 2.5, 0, 0.9]; }
     else if (k <= 4) shot = ["PACK", pack() + 0.07, midY, 1.55, 0, 8, 0.7];
-    else shot = ["FINISH", lineX(0.93) - 0.06, midY - 0.02, 1.75, 0, 0, 0.6];
+    else if (lead && lead[0] > lineX(0.93) - 0.3) shot = ["FINISH", lineX(0.93) - 0.06, midY - 0.02, 1.75, 0, 0, 0.6];
+    else shot = lead ? ["LEADER", lead[0] + 0.06, lead[1], 2.2, -3.5, 0, 1] : ["WIDE", 0.5, 0.52, 1.1, 0, 0, 0.35]; // 선두가 결승선 근처가 아니면 빈 결승선 대신 선두를 잡는다
   }
   const [name, fx, fy, s, rot, tilt, spd] = shot;
   // 컷이 바뀌면 바로 그 자리로(방송 컷), 같은 컷이면 부드럽게 따라감
