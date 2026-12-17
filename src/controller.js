@@ -14,6 +14,7 @@ const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 const STEPS_MERIT = [["상 이름", "프로젝트 공로상 + 상 이름"], ["수상자", "프로젝트 이름 + 수상자 등장"], ["상 설명", "설명 타이틀 + 설명 · 축하"]];
 const STEPS_UPL = [["상 소개", "설명 · 상금"], ["후보", "후보 등장"], ["인용구", "인용구 · 마무리 문구"]];
 const STEPS_COVER = [["표지", "시상 앞 타이틀 화면"]];
+const STEPS_RANKING = [["무대", "시상식 무대 · 빈 시상대"], ["공개", "3 → 2 → 1등 시상대 · 전체 순위"]];
 const STEPS_LONG = [["상 이름", "N년 장기근속상"], ["수상자", "상금 · 수상자 · 축하"], ["설명", "설명 타이틀 · 설명"]];
 const STEPS_GIFT = [["선물", "번호를 눌러 열기"]];
 const STEPS_SPECIAL = [["애니메이션", "상 이름 · 마지막 장면 반복"], ["공개", "수상자 등장 · 이름 공개"], ["축하", "상 이름 · 수상자 · 축하"]];
@@ -21,7 +22,7 @@ const STEPS_CREDITS = [["상영", "시상 · SPECIAL THANKS · THANK YOU"], ["�
 // 공로상에 시작 애니메이션이 있으면 수상자는 애니메이션 속에 나오므로 '수상자' 단계를 건너뛴다(상 이름 → 상 설명)
 export const skipWho = (m) => !!(m && m.kind === "merit" && m.intro);
 const STEPS_MERIT_INTRO = [STEPS_MERIT[0], STEPS_MERIT[2]];
-export const stepsOf = (kind) => (kind === "upleaders" ? STEPS_UPL : kind === "cover" ? STEPS_COVER : kind === "gift" ? STEPS_GIFT : kind === "longsvc" ? STEPS_LONG : kind === "special" ? STEPS_SPECIAL : kind === "credits" ? STEPS_CREDITS : STEPS_MERIT);
+export const stepsOf = (kind) => (kind === "upleaders" ? STEPS_UPL : kind === "cover" ? STEPS_COVER : kind === "ranking" ? STEPS_RANKING : kind === "gift" ? STEPS_GIFT : kind === "longsvc" ? STEPS_LONG : kind === "special" ? STEPS_SPECIAL : kind === "credits" ? STEPS_CREDITS : STEPS_MERIT);
 const COVERS = ["프로젝트 공로상", "특별상", "장기근속상", "올해의 유플리더스", "휴식타임"];
 // 올해의 유플리더스 상 목록(상금 기본값). 설명은 행사 자료에 있는 루키만 미리 채움.
 export const UPL_AWARDS = [
@@ -253,7 +254,7 @@ export function mountController({ entries, dock = null }) {
     if (view === "score") return renderScore();
     if (view === "cho") return renderChoEdit();
     const m = show && menus.find((x) => x.sid === show.sid), pc = el.classList.contains("pc");
-    const tagOf = (k) => (k === "upleaders" ? ["u", "🏆"] : k === "cover" ? ["c", "📜"] : k === "gift" ? ["c", "🎁"] : k === "longsvc" ? ["c", "🎖"] : k === "special" ? ["", "⭐"] : k === "credits" ? ["c", "🎬"] : ["", "🏅"]);
+    const tagOf = (k) => (k === "upleaders" ? ["u", "🏆"] : k === "cover" ? ["c", "📜"] : k === "gift" ? ["c", "🎁"] : k === "longsvc" ? ["c", "🎖"] : k === "special" ? ["", "⭐"] : k === "credits" ? ["c", "🎬"] : k === "ranking" ? ["c", "🥇"] : ["", "🏅"]);
     const qst = quiz ? (quiz.phase === "end" ? "끝" : quiz.phase === "award" ? "점수" : quiz.phase === "ready" ? "대기" : `Q${quiz.idx + 1}`) : `${quizQs.length}문제`;
     const G = {
       quiz: () => `<div class="bi" data-tok="g:quiz">
@@ -477,8 +478,8 @@ export function mountController({ entries, dock = null }) {
       <div class="ctl-head"><b>${draft.sid ? "메뉴 수정" : "새 메뉴"}</b>${kbHint()}<button data-a="back">취소</button></div>
       <div class="ctl-body ed-b">
         <div class="ed"><div class="ed-l">
-        <div class="ktabs"><button data-a="kind" data-v="merit" class="m ${draft.kind === "merit" ? "on" : ""}">🏅 공로상</button><button data-a="kind" data-v="special" class="${draft.kind === "special" ? "on" : ""}">⭐ 특별상</button><button data-a="kind" data-v="upleaders" class="${draft.kind === "upleaders" ? "on" : ""}">🏆 유플리더스</button><button data-a="kind" data-v="cover" class="${draft.kind === "cover" ? "on" : ""}">📜 표지</button><button data-a="kind" data-v="longsvc" class="${draft.kind === "longsvc" ? "on" : ""}">🎖 장기근속</button><button data-a="kind" data-v="gift" class="${draft.kind === "gift" ? "on" : ""}">🎁 선물</button><button data-a="kind" data-v="credits" class="${draft.kind === "credits" ? "on" : ""}">🎬 엔딩</button></div>
-        ${draft.kind === "upleaders" ? uplFormHTML() : draft.kind === "cover" ? coverFormHTML() : draft.kind === "gift" ? giftFormHTML() : draft.kind === "longsvc" ? longFormHTML() : draft.kind === "special" ? specialFormHTML() : draft.kind === "credits" ? creditsFormHTML() : meritFormHTML()}
+        <div class="ktabs"><button data-a="kind" data-v="merit" class="m ${draft.kind === "merit" ? "on" : ""}">🏅 공로상</button><button data-a="kind" data-v="special" class="${draft.kind === "special" ? "on" : ""}">⭐ 특별상</button><button data-a="kind" data-v="upleaders" class="${draft.kind === "upleaders" ? "on" : ""}">🏆 유플리더스</button><button data-a="kind" data-v="cover" class="${draft.kind === "cover" ? "on" : ""}">📜 표지</button><button data-a="kind" data-v="longsvc" class="${draft.kind === "longsvc" ? "on" : ""}">🎖 장기근속</button><button data-a="kind" data-v="gift" class="${draft.kind === "gift" ? "on" : ""}">🎁 선물</button><button data-a="kind" data-v="credits" class="${draft.kind === "credits" ? "on" : ""}">🎬 엔딩</button><button data-a="kind" data-v="ranking" class="${draft.kind === "ranking" ? "on" : ""}">🥇 최종 순위</button></div>
+        ${draft.kind === "upleaders" ? uplFormHTML() : draft.kind === "cover" ? coverFormHTML() : draft.kind === "ranking" ? rankingFormHTML() : draft.kind === "gift" ? giftFormHTML() : draft.kind === "longsvc" ? longFormHTML() : draft.kind === "special" ? specialFormHTML() : draft.kind === "credits" ? creditsFormHTML() : meritFormHTML()}
         </div>${ppl ? `<div class="ed-r">${ppl}</div>` : ""}</div>
         <div class="msg">${esc(msg)}</div>
         <div class="cta-c">${draft.sid ? `<button class="ghost del" data-a="del" data-sid="${draft.sid}" ${busy ? "disabled" : ""}>🗑 삭제</button>` : ""}<button class="big" data-a="save" ${busy ? "disabled" : ""}>저장</button></div>
@@ -528,6 +529,13 @@ export function mountController({ entries, dock = null }) {
           <input type="text" class="gname" data-gs="name" value="${esc(sp.name)}" maxlength="30" placeholder="예) 아이패드 에어 11 (비우면 없음)"></div></div>
         <label class="gads"><input type="checkbox" data-f="ads" ${draft.ads === false ? "" : "checked"}> 📺 한 개씩 열 때 상품 광고 애니메이션(약 7초)</label>
         <label class="f">메뉴명<input type="text" data-f="name" maxlength="30" value="${esc(draft.name)}" placeholder="비우면 제목"></label>`;
+  }
+  // 🥇 최종 순위: 테이블 게임 점수로 자동(제목만 정한다)
+  function rankingFormHTML() {
+    return `
+        <p class="f" style="color:#9a90b0;font-size:13px;line-height:1.6">테이블 점수(게임 합계)로 순위가 자동으로 정해져요.<br>① 시상식 무대 + 빈 시상대 → ② 공개: 3·2·1등 테이블 팀원이 차례로 시상대에 오르고 4등부터는 아래 격자</p>
+        <label class="f">제목<input type="text" data-f="title" maxlength="40" value="${esc(draft.title)}" placeholder="최종 순위"></label>
+        <label class="f">메뉴명<input type="text" data-f="name" maxlength="30" value="${esc(draft.name)}" placeholder="비우면 자동"></label>`;
   }
   function coverFormHTML() {
     return `
@@ -707,7 +715,7 @@ export function mountController({ entries, dock = null }) {
     if (a === "qvoid") { if (!confirm("이번 문제를 무효로 할까요?\n이번 문제에서 탈락한 사람이 모두 다시 살아나요.")) return; return qctl("void"); }
     if (a === "qunvoid") { if (!confirm("무효를 취소할까요?\n이번 문제에서 틀린 사람은 다시 탈락해요.")) return; return qctl("unvoid"); }
     if (a === "qstop") return qctl("stop");
-    if (a === "kind") { draft.kind = b.dataset.v; if (draft.kind === "longsvc" && !draft.title) draft.title = "장기근속상"; if (draft.kind === "gift" && !draft.giftRows) draft.giftRows = [{ n: 1, name: "", src: "" }]; if (draft.kind === "credits" && !draft.title) draft.title = "1회차 CLEAR"; return renderEdit(); }
+    if (a === "kind") { draft.kind = b.dataset.v; if (draft.kind === "longsvc" && !draft.title) draft.title = "장기근속상"; if (draft.kind === "gift" && !draft.giftRows) draft.giftRows = [{ n: 1, name: "", src: "" }]; if (draft.kind === "credits" && !draft.title) draft.title = "1회차 CLEAR"; if (draft.kind === "ranking" && !draft.title) draft.title = "최종 순위"; return renderEdit(); }
     if (a === "gadd") { const rows = draft.giftRows; rows.push({ n: rows.reduce((m, r) => Math.max(m, +r.n || 0), 0) + 1, name: "", src: "" }); renderEdit(); el.querySelector(".ctl-body").scrollTop = 1e6; return; }
     if (a === "gdel") { draft.giftRows.splice(+b.dataset.i, 1); const sc = el.querySelector(".ctl-body").scrollTop; renderEdit(); el.querySelector(".ctl-body").scrollTop = sc; return; }
     if (a === "cover") { draft.title = b.dataset.v; const sc = el.querySelector(".ctl-body").scrollTop; renderEdit(); el.querySelector(".ctl-body").scrollTop = sc; return; }
@@ -753,6 +761,10 @@ export function mountController({ entries, dock = null }) {
       } else if (draft.kind === "credits") {
         if (!draft.title.trim()) draft.title = "1회차 CLEAR";
         if (!draft.name.trim()) draft.name = "엔딩 크레딧";
+        draft.people = [];
+      } else if (draft.kind === "ranking") {
+        if (!draft.title.trim()) draft.title = "최종 순위";
+        if (!draft.name.trim()) draft.name = draft.title.trim();
         draft.people = [];
       } else if (draft.kind === "cover") {
         if (!draft.title.trim()) { msg = "제목을 적거나 골라 주세요."; return renderEdit(); }

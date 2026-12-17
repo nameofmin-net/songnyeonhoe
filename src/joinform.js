@@ -756,6 +756,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
           h = `${chip("2026 UPPY AWARD")}<div class="aw-big">${esc(sh.title)}</div>${[lg, lg2].filter(Boolean).map((x) => `<div class="aw-mid">🎁 ${x.n}번 · ${esc(x.name)}</div>${x.v ? `<img class="aw-gimg" alt="" src="${src(x)}">` : ""}`).join("")}
             <div class="aw-tiles">${gs.map((g) => [g, Math.sin(sh.sid * 97.13 + g.n * 12.9898) * 43758.5453 % 1]).sort((a, b) => a[1] - b[1]).map(([g]) => `<div class="${op.has(g.n) ? "off" : ""}">${g.v ? `<img alt="" src="${src(g)}">` : `<span>🎁</span>`}<b>${esc(g.name)}</b></div>`).join("")}</div>`;
         } else if (sh.kind === "cover") h = `${chip("2026 UPPY AWARD")}<div class="aw-big">${esc(sh.title)}</div>`;
+        else if (sh.kind === "ranking") h = sh.step === 0 ? `${chip("2026 UPPY AWARD")}<div class="aw-big">${esc(sh.title)}</div><p>🏆 테이블 게임 점수<br>최종 등수를 곧 공개합니다!</p>` : mobRank(sh.title || "최종 순위", mobScores); // 공개: 우리 테이블 등수 + 전체 순위
         else if (sh.kind === "upleaders") {
           const c = [sh.winner, ...(sh.rivals || [])].filter((i) => i >= 0);
           h = sh.step === 0 ? `${chip("올해의 유플리더스")}<div class="aw-big">${esc(sh.title)}</div>${sh.desc ? `<p>${esc(sh.desc)}</p>` : ""}${sh.prizeOn && sh.prize ? `<div class="aw-prize">상금 : ${esc(sh.prize)}</div>` : ""}`

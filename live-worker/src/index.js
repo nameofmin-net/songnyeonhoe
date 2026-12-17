@@ -494,7 +494,7 @@ export class Room extends DurableObject {
         if (!name || !title) return json(req, { error: "name and title required" }, 400);
         // 종류별 추가 항목: 공로상(merit) / 올해의 유플리더스(upleaders)
         const ids = (v) => [...new Set((Array.isArray(v) ? v : []).map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n < MAX))];
-        const kind = ["upleaders", "cover", "gift", "longsvc", "special", "credits"].includes(body.kind) ? body.kind : "merit";
+        const kind = ["upleaders", "cover", "gift", "longsvc", "special", "credits", "ranking"].includes(body.kind) ? body.kind : "merit";
         const extra = { kind, prizeOn: !!body.prizeOn, prize: txt(body.prize, 24) };
         if (kind === "upleaders") {
           extra.award = txt(body.award, 20); extra.descTitle = String(body.descTitle ?? "").replace(/[ \t]+/g, " ").replace(/\n{2,}/g, "\n").trim().slice(0, 80); extra.desc = String(body.desc ?? "").slice(0, 300).trim(); extra.quote = String(body.quote ?? "").slice(0, 160).trim();
@@ -525,7 +525,7 @@ export class Room extends DurableObject {
           }
           extra.ads = body.ads !== false; // 📺 한 개씩 열 때 상품 광고
         } else if (kind === "longsvc") { extra.years = txt(body.years, 12); extra.prizeOn = !!txt(body.prize, 24); extra.descTitle = String(body.descTitle ?? "").replace(/[ \t]+/g, " ").replace(/\n{2,}/g, "\n").trim().slice(0, 80); extra.desc = String(body.desc ?? "").slice(0, 300).trim(); }
-        else if (kind === "cover" || kind === "credits") { /* 표지·엔딩 크레딧: 제목·작은 문구만 */ } else { extra.descTitle = String(body.descTitle ?? "").replace(/[ \t]+/g, " ").replace(/\n{2,}/g, "\n").trim().slice(0, 80); extra.desc = String(body.desc ?? "").slice(0, 300).trim(); extra.intro = txt(body.intro, 20); }
+        else if (kind === "cover" || kind === "credits" || kind === "ranking") { /* 표지·엔딩 크레딧·최종 순위: 제목·작은 문구만(순위는 점수에서) */ } else { extra.descTitle = String(body.descTitle ?? "").replace(/[ \t]+/g, " ").replace(/\n{2,}/g, "\n").trim().slice(0, 80); extra.desc = String(body.desc ?? "").slice(0, 300).trim(); extra.intro = txt(body.intro, 20); }
         const sid = Number(body.sid);
         if (sid > 0) this.ctx.storage.sql.exec("UPDATE menus SET name = ?, title = ?, sub = ?, people = ?, extra = ? WHERE sid = ?", name, title, sub, JSON.stringify(people), JSON.stringify(extra), sid);
         const newSid = sid > 0 ? sid : this.ctx.storage.sql.exec("INSERT INTO menus (name, title, sub, people, at, extra, ord) VALUES (?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(ord), 0) + 1 FROM menus)) RETURNING sid", name, title, sub, JSON.stringify(people), Date.now(), JSON.stringify(extra)).one().sid;
@@ -576,7 +576,7 @@ export class Room extends DurableObject {
           const m = this.menus().find((x) => x.sid === Number(body.sid));
           if (!m) return json(req, { error: "no menu" }, 404);
           if (!this.show) await this.stopOthers("show");
-          const maxStep = m.kind === "upleaders" ? 2 : m.kind === "longsvc" ? 2 : m.kind === "special" ? 2 : m.kind === "gift" ? (m.special ? 2 : 0) : m.kind === "cover" ? 0 : 2;
+          const maxStep = m.kind === "upleaders" ? 2 : m.kind === "longsvc" ? 2 : m.kind === "special" ? 2 : m.kind === "gift" ? (m.special ? 2 : 0) : m.kind === "cover" ? 0 : m.kind === "ranking" ? 1 : 2;
           this.show = { ...m, step: Math.min(maxStep, Math.max(0, step)), at: Date.now() };
           if (m.kind === "credits") this.show.awards = await this.creditAwards(); // ① 상영·② 타이틀·③ NEW GAME (maxStep 2)
         }

@@ -1630,6 +1630,7 @@ async function doShow(sh) {
   if (sh.kind === "upleaders") return doUpl(sh, isNew);
   if (sh.kind === "gift") return doGift(sh, isNew);
   if (sh.kind === "credits") return doCredits(sh, isNew);
+  if (sh.kind === "ranking") return doRanking(sh, isNew);
   if (sh.kind === "cover") {
     if (!isNew) return;
     showCur = { ...sh, step: 0 };
@@ -1679,6 +1680,60 @@ async function doShow(sh) {
   if (sh.step === 0 && prev > 0) setTimeout(() => coinBurst(showCard.querySelector(".up-i .sh-prize")), 400);
   if (sh.step === 0) { cancelAnimationFrame(walkRaf); walkRaf = 0; walkers = []; showCard.querySelectorAll(".pp").forEach((e) => { e.classList.remove("here"); e.style.transform = ""; }); }
   if (sh.step === 2) { sfx.fanfare(); sfx.applause(3); confettiRain(); for (const id of sh.people) people.find((p) => p.d.id === id)?.emote("party"); }
+}
+// ---------- 🥇 최종 순위: ① 시상식 무대 + 빈 시상대(물음표) → ② 공개: 3등 → 2등 → (두근두근) → 1등 테이블 팀원이 차례로 시상대에 뛰어오름, 4등부터는 아래 격자 ----------
+let rankT = [];
+function rankingRows() {
+  const byT = new Map();
+  // (?debug 미리보기만 window.__rkTables로 테이블 배정을 주입할 수 있다)
+  for (const [nm, t] of Object.entries((params.has("debug") && window.__rkTables) || allTables())) { const d = ALL.find((x) => x.name === nm && !x.gone && !x.guest); if (!d) continue; if (!byT.has(t)) byT.set(t, []); byT.get(t).push(d.id); }
+  for (const t of Object.keys(scoreSt)) if (!byT.has(t)) byT.set(t, []);
+  const rows = [...byT.entries()].map(([t, ids]) => ({ t, ids, pts: scoreSt[t] || 0 }));
+  rows.sort((a, b) => b.pts - a.pts || String(a.t).localeCompare(String(b.t), "ko", { numeric: true }));
+  rows.forEach((r, i) => (r.rank = i && r.pts === rows[i - 1].pts ? rows[i - 1].rank : i + 1)); // 동점은 같은 등수
+  return rows;
+}
+function rankingHTML(sh) {
+  const rows = rankingRows(), top = [rows[1], rows[0], rows[2]], short = (t) => tableLabel(t).replace(/\s*테이블$/, "");
+  const col = (r, place) => {
+    if (!r) return `<div class="rk-col p${place}"><div class="rk-team"></div><div class="rk-block"><em>${place}</em></div></div>`;
+    const ids = r.ids.slice(0, 10), back = ids.filter((_, i) => i % 2 === 1), front = ids.filter((_, i) => i % 2 === 0);
+    const av = (arr, row) => arr.map((id, i) => `<img class="rk-av ${row}" style="--i:${i};--n:${arr.length};--d:${(i * 0.09 + (row === "b" ? 0.05 : 0)).toFixed(2)}s" alt="" src="${avatarURL(id, 3)}">`).join("");
+    return `<div class="rk-col p${place}" data-pts="${r.pts}"><div class="rk-team">${place === 1 ? `<div class="rk-crown">👑</div>` : ""}${av(back, "b")}${av(front, "f")}</div>
+      <div class="rk-block"><em>${r.rank}</em><u>?</u><div class="rk-plate"><b>${esc(tableLabel(r.t))}</b><span><i>0</i>점</span></div></div></div>`;
+  };
+  return `<div class="rk"><div class="rk-head"><span class="chip">2026 UPPY AWARD</span><div class="rk-title">${esc(sh.title || "최종 순위")}</div><small>TABLE GAME · FINAL</small></div>
+    <div class="rk-pod">${col(top[0], 2)}${col(top[1], 1)}${col(top[2], 3)}</div>
+    <div class="rk-rest">${rows.slice(3).map((r, i) => `<div style="--d:${(i * 0.06).toFixed(2)}s"><b>${r.rank}위</b><span>${esc(short(r.t))}</span><i>${r.pts}<small>점</small></i></div>`).join("")}</div></div>`;
+}
+function rankCount(col, ms = 900) { const el = col?.querySelector(".rk-plate i"), to = +(col?.dataset.pts || 0); if (!el) return; const t0 = performance.now(); const f = (now) => { const u = Math.min(1, (now - t0) / ms); el.textContent = Math.round(to * (1 - (1 - u) ** 3)); if (u < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+function rankReveal(instant) {
+  rankT.forEach(clearTimeout); rankT = [];
+  const root = showCard.querySelector(".rk"); if (!root) return;
+  const at = (ms, f) => (instant ? f() : rankT.push(setTimeout(f, ms)));
+  const up = (place, big) => { const c = root.querySelector(`.rk-col.p${place}`); if (!c) return; c.classList.add("on"); rankCount(c, instant ? 1 : 900); if (!instant) { stageBg.pulse(big ? "#ffd84a" : "#2f5bff", big ? 2 : 1); sweep(); } };
+  root.classList.add("go");
+  at(300, () => { sfx.pop(); up(3); });
+  at(1900, () => { sfx.pop(); up(2); });
+  at(3300, () => { root.classList.add("tense"); sfx.drumroll(1.4); });
+  at(4900, () => { root.classList.remove("tense"); up(1, true); sfx.fanfare(); sfx.applause(3); confettiRain(); stageBg.setMood("party"); });
+  at(6200, () => root.classList.add("rest"));
+}
+async function doRanking(sh, isNew) {
+  if (isNew) {
+    showCur = { ...sh };
+    await closeCurtain();
+    stopRace(); cancelAnimationFrame(walkRaf); walkRaf = 0; walkers = []; rankT.forEach(clearTimeout); rankT = [];
+    showEl.classList.remove("up", "s1", "s2", "s3");
+    showCard.innerHTML = rankingHTML(sh); stepClass(0); showEl.classList.add("on", "mt"); startPix();
+    sfx.drumroll(0.5); await wait(450); openCurtain(); await wait(500);
+    if (sh.step > 0) rankReveal(true); else sfx.fanfare();
+    return;
+  }
+  const prev = showCur?.step || 0; showCur = { ...sh };
+  if ((sh.step || 0) === prev) return;
+  if (sh.step > 0) { showCard.innerHTML = rankingHTML(sh); rankReveal(false); } // 공개 순간의 점수로 다시 그린다
+  else { rankT.forEach(clearTimeout); rankT = []; showCard.innerHTML = rankingHTML(sh); stageBg.setMood("idle"); }
 }
 // ---------- 올해의 유플리더스: 오프닝 → 상 소개 → 레이스(막판 역전) → 축하 ----------
 function uplHTML(sh) {
@@ -2808,7 +2863,7 @@ if (ADMINPC) {
 }
 // ⏱ 게임 제한시간: OX(10초)·싱크로율·초성(20초) 문제를 푸는 동안 오른쪽 위에 타이머(10초 또는 절반 남으면 붉게)
 mountStageTimer(stage, () => quizSt.q || syncSt.s || choSt.c, raceNow);
-if (params.has("debug")) window.__plaza = { get people() { return people; }, styleOf, ride, explode: () => explodeTree(), leaveAll: () => { for (const id of [...present.keys()]) leave(id); }, show: (sh) => applyShow(sh), quiz: (q, v) => applyQuiz(q, v), vote: onVote, race: (r) => { applyRace(r); scoreVis(); }, sync: (q, v) => { applySync(q, v); scoreVis(); }, cho: (c) => { applyCho(c); scoreVis(); }, get qs() { return quizSt; }, ceremony: (on) => setCeremony(on), office: () => toggleOffice(), get ov() { return ovDbg; }, arrive: (id, m) => arrive(id, m || ""), emote: (m) => onEmote(m), out: (id) => kickOut(id), get present() { return present; } };
+if (params.has("debug")) window.__plaza = { get people() { return people; }, styleOf, ride, explode: () => explodeTree(), leaveAll: () => { for (const id of [...present.keys()]) leave(id); }, show: (sh) => applyShow(sh), quiz: (q, v) => applyQuiz(q, v), vote: onVote, race: (r) => { applyRace(r); scoreVis(); }, scores: (sc) => { scoreSt = sc || {}; renderScoreboard(); }, sync: (q, v) => { applySync(q, v); scoreVis(); }, cho: (c) => { applyCho(c); scoreVis(); }, get qs() { return quizSt; }, ceremony: (on) => setCeremony(on), office: () => toggleOffice(), get ov() { return ovDbg; }, arrive: (id, m) => arrive(id, m || ""), emote: (m) => onEmote(m), out: (id) => kickOut(id), get present() { return present; } };
 (document.fonts?.ready ?? Promise.resolve()).then(() => requestAnimationFrame(tick));
 
 // 입장 QR: 이미지 대신 캔버스에 직접 그린다(TV·크롬캐스트 브라우저 호환). q = 흰 여백 칸 수
