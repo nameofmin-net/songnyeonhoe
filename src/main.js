@@ -813,12 +813,25 @@ function chats() {
 }
 
 let last = performance.now();
+let hidAcc = 0, raceEl0 = null, choEl0 = null;
+// 시상 무대(#show.on)·달리기·초성 퀴즈 화면은 불투명해서 광장이 하나도 안 보인다
+function plazaHidden() {
+  raceEl0 ||= document.getElementById("raceView"); choEl0 ||= document.getElementById("choView");
+  return document.getElementById("show").classList.contains("on") || (raceEl0 && !raceEl0.hidden && !raceEl0.classList.contains("pre")) || (choEl0 && !choEl0.hidden && !choEl0.classList.contains("pre"));
+}
 // ?fps=30 처럼 주면 그 프레임 수로 제한(약한 기기·송출용)
 const FPS_CAP = Math.max(0, +params.get("fps") || (WATCH ? 30 : 0));
 function tick(nowMs) {
   if (FPS_CAP && nowMs - last < 1000 / FPS_CAP - 3) { requestAnimationFrame(tick); return; }
   const dt = Math.min(0.05, (nowMs - last) / 1000); last = nowMs;
   const now = nowMs / 1000;
+  // 광장이 완전히 가려진 동안(시상 무대·인트로·달리기·초성 퀴즈 화면): 그리기는 쉬고, 움직임만 0.1초마다 이어 간다
+  if (plazaHidden()) {
+    hidAcc += dt;
+    if (hidAcc >= 0.1) { const d = hidAcc / 2; hidAcc = 0; for (let k = 0; k < 2; k++) { for (const r of people) r.update(d, now); npcRide(d); } }
+    requestAnimationFrame(tick); return;
+  }
+  hidAcc = 0;
   for (const r of people) r.update(dt, now);
   npcRide(dt);
   chats();

@@ -19,6 +19,8 @@ const hsl = (h, s, l, a = 1) => `hsla(${Math.round(h)},${s}%,${l}%,${a.toFixed(3
 const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
 const ease = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
 
+const BG_CACHE = new Map();
+const NOOP_CTX = { fillRect() {}, set fillStyle(v) {}, get fillStyle() { return ""; } };
 export function createStage(cv, opts = {}) {
   const studio = opts.theme === "studio"; // 퀴즈쇼 스튜디오: 커튼·휘장이 남색
   const g = cv.getContext("2d");
@@ -37,7 +39,10 @@ export function createStage(cv, opts = {}) {
     const FT = Math.round(H * 0.74), LIP = Math.round(H * 0.865);
     const LX0 = Math.round(W * 0.15), LX1 = W - LX0, LY0 = TR + 9, LY1 = Math.round(H * 0.68);
     L = { CUR, VAL, TR, FT, LIP, LX0, LX1, LY0, LY1 };
-    const b = document.createElement("canvas"); b.width = W; b.height = H; const c = b.getContext("2d");
+    // 같은 크기·테마로 한 번 그린 배경은 저장해 두고 다시 쓴다(픽셀을 하나씩 찍는 작업이라 처음 한 번만 무겁다)
+    const key = `${opts.theme || "award"}|${W}x${H}`, cached = BG_CACHE.get(key);
+    const b = cached || document.createElement("canvas"); if (!cached) { b.width = W; b.height = H; }
+    const c = cached ? NOOP_CTX : b.getContext("2d");
     const px = (x, y, col) => { c.fillStyle = col; c.fillRect(x, y, 1, 1); };
     const dith = (x, y, v, cols) => { const n = cols.length - 1, f = clamp(v) * n, i = Math.floor(f), r = f - i; return cols[Math.min(n, i + (r > BAYER[(y & 3) * 4 + (x & 3)] ? 1 : 0))]; };
     // 뒷벽: 위가 더 어둡게, 4단 디더
@@ -115,7 +120,7 @@ export function createStage(cv, opts = {}) {
     for (let i = 0; i < np; i++) { const x = Math.round(tx0 + 14 + (tx1 - tx0 - 28) * i / (np - 1)); c.fillStyle = "#3a3d4c"; c.fillRect(x, TR + 8, 1, 2); c.fillStyle = "#1a1a22"; c.fillRect(x - 2, TR + 10, 5, 4); c.fillStyle = "#2c2c38"; c.fillRect(x - 2, TR + 10, 5, 1); pars.push({ x, y: TR + 13, col: ["#ff5a7a", "#ffd84a", "#3ad0ff", "#ffffff", "#2f5bff"][i % 5] }); }
     movers = [0.24, 0.41, 0.59, 0.76].map((f, i) => ({ x: Math.round(W * f), y: TR + 10, ph: i * 1.7, base: (f - 0.5) * 0.5, sp: 0.35 + (i % 2) * 0.12 }));
     for (const m of movers) { c.fillStyle = "#26262f"; c.fillRect(m.x - 3, TR + 8, 7, 2); c.fillStyle = "#1a1a22"; c.fillRect(m.x - 2, TR + 10, 5, 3); }
-    bg = b;
+    bg = b; BG_CACHE.set(key, b);
     // LED 픽셀 조각(가운데 글자 영역은 피해서) + 아이콘
     const inner = (x, y) => Math.abs(x - W / 2) < (LX1 - LX0) * 0.27 && Math.abs(y - (LY0 + LY1) / 2) < (LY1 - LY0) * 0.3;
     bits = [];
