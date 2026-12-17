@@ -3,7 +3,9 @@
 // 특별상 흐름(story): ① 상 이름(0~2.6초) → ② 메뉴 '문구'를 한 줄씩 장면에 맞춰(beats) → ③ reveal에 수상자 입장 + 수상자·상 이름 공개
 //   수상자는 reveal 전까지 화면에 나오지 않는다(문구의 '이분'이 누군지 맞혀 보는 재미).
 // captions: false → 문구는 띄우지 않고 '특별상'·상 이름을 위에 고정(사용자 요청 12/17). true로 바꾸면 beats마다 문구가 다시 나온다.
-const STORY = { titleOut: 2600, beats: [2900, 6300, 9700], reveal: 13100, captions: false };
+// hold: 이야기가 끝나는 시각. 그 뒤로는 마지막 장면이 반복되며 기다리고, 관리자가 ② 공개를 누르면(st.rv = 공개 시각) 수상자가 들어온다.
+const STORY = { titleOut: 2600, beats: [2900, 6300, 9700], hold: 13100, captions: false };
+const NOREV = { rv: Infinity };
 //
 // [도시 횡단 여행자상] commute
 //   새벽, 왼쪽 끝 집에 불이 켜진다 → 고가 선로의 열차가 강을 건너 도시를 가로질러 오른쪽 끝 회사에 도착(지나간 길은 금빛 점선)
@@ -140,9 +142,9 @@ export const SCENE_FUN = {
 
     return {
       story: STORY,
-      cast: { ground: GY, at: STORY.reveal, walk: 1800, from: "left", pose: "bow" },
+      cast: { ground: GY, walk: 1800, from: "left", pose: "bow" },
       title: { color: "#fff6dc", shadow: "#3a2050", glow: "#ffb07a88" },
-      back(g, ms) {
+      back(g, ms, st = NOREV) {
         const t = tod(ms), [top, mid, bot] = sky3(t);
         for (let y = 0; y < 88; y++) { const u = y / 88; const c0 = u < 0.6 ? top.map((v, i) => lerp(v, mid[i], u / 0.6)) : mid.map((v, i) => lerp(v, bot[i], (u - 0.6) / 0.4)); g.fillStyle = `rgb(${c0.map(Math.round).join(",")})`; g.fillRect(0, y, W, 1); }
         const sa = cl((0.5 - t) / 0.25);
@@ -170,10 +172,10 @@ export const SCENE_FUN = {
         // 출발 직전 기적 김(퐁퐁)
         for (let k = 0; k < 3; k++) { const a = (ms - (DEP - 700) - k * 180) / 700; if (a < 0 || a > 1) continue; g.globalAlpha = 0.7 * (1 - a); disc(g, "#ffffff", tx - 3 - a * 3, TR - 10 - a * 9, 1.5 + a * 2); g.globalAlpha = 1; }
       },
-      front(g, ms) {
+      front(g, ms, st = NOREV) {
         // 거리 계기판(빨리 감기부터): [지구본] 0 → 20,000KM, 지구본 고리 반 바퀴
         if (ms < Y0 - 250) return;
-        const a = ease((ms - Y0 + 250) / 300) * (1 - ease((ms - STORY.reveal + 200) / 400)), bx = 48, by = 46, bw = 96, bh = 16;
+        const a = ease((ms - Y0 + 250) / 300) * (1 - ease((ms - st.rv) / 400)), bx = 48, by = 46, bw = 96, bh = 16;
         if (a <= 0) return;
         g.globalAlpha = a;
         px(g, "#14122a", bx, by + 1, bw, bh - 2); px(g, "#14122a", bx + 1, by, bw - 2, bh);
@@ -185,6 +187,8 @@ export const SCENE_FUN = {
         text(g, s, bx + bw - 14 - sw, by + 3, flash ? "#ffffff" : "#ffd84a", 2);
         text(g, "KM", bx + bw - 11, by + 8, "#c8c4f0");
         g.globalAlpha = 1;
+        // 기다리는 동안(반복): 지구본 고리를 따라 빛 한 점이 돌고, 테두리가 천천히 숨 쉰다
+        if (done && ms > Y1 + 900 && a > 0.9) { const u = ((ms - Y1) / 1500) % 1, an = Math.PI + u * Math.PI; px(g, "#ffffff", bx + 11 + Math.cos(an) * 7.5 - 1, by + 9 + Math.sin(an) * 7.5 - 1, 2, 2); if (Math.sin(ms / 400) > 0.6) { g.globalAlpha = 0.5; px(g, "#fff6c0", bx + 1, by, bw - 2, 1); px(g, "#fff6c0", bx + 1, by + bh - 1, bw - 2, 1); g.globalAlpha = 1; } }
         if (done && ms < Y1 + 900 && a > 0.9) { const f = (ms - Y1) / 900; for (let k = 0; k < 10; k++) { const an = (k / 10) * Math.PI * 2; px(g, k % 2 ? "#ffd84a" : "#ffffff", bx + bw / 2 + Math.cos(an) * (bw / 2 + 4) * (0.6 + f * 0.6), by + bh / 2 + Math.sin(an) * (bh + 4) * (0.6 + f * 0.6)); } }
       },
       // 여행 가방: 걸을 땐 뒤에서 끌려오고, 서면 옆에 세운다
@@ -216,7 +220,7 @@ export const SCENE_FUN = {
     const KS = ["joy", "fun", "sad", "angry"], AV = ["#5ab4ff", "#ff9a5a", "#c08aff", "#5ae08a"];
     for (let k = 0; k < 12; k++) rows.push(k % 2 ? R(9900 + k * 160, true, k % 4 === 1 ? "party" : "pat") : R(9900 + k * 160, false, KS[(k / 2) % 4], AV[(k / 2 + 1) % 4]));
     const FACE_T = { fun: 2900, angry: 4300, joy: 6500, sad: 8000 };
-    const BADGE0 = 9900, BADGE = 10900, CROWN = 11500, BURST = 12800;
+    const BADGE0 = 9900, BADGE = 10900, CROWN = 11500; // 큰 하트(BURST)는 공개 순간(st.rv)
     const rowsAt = (ms) => rows.filter((r) => r.t <= ms).length;
     const target = (n) => Math.max(0, n * ROWH + 3 - CH);
     const scrollAt = (ms) => {
@@ -229,7 +233,7 @@ export const SCENE_FUN = {
     // 답장마다 하트 4개가 창 밖으로 날아오름
     const rnd = seeded(77), hearts = [];
     rows.forEach((r, k) => { if (!r.me) return; for (let j = 0; j < (r.t > 9800 ? 2 : 4); j++) hearts.push({ t0: r.t + j * 70, x: WX + WW - 30 + rnd() * 16, y: rowY(k, r.t + 200), vx: (rnd() - 0.3) * 0.012, c: j % 2 ? "#ff7aa8" : "#ff4a6a" }); });
-    for (let j = 0; j < 26; j++) { const an = (j / 26) * Math.PI * 2; hearts.push({ t0: BURST + rnd() * 120, x: 96, y: 66, vx: Math.cos(an) * 0.045, vy: Math.sin(an) * 0.03 - 0.012, c: j % 3 ? "#ff7aa8" : "#ffd84a", burst: true }); }
+    for (let j = 0; j < 26; j++) { const an = (j / 26) * Math.PI * 2; hearts.push({ t0: 0, dt: rnd() * 120, x: 96, y: 66, vx: Math.cos(an) * 0.045, vy: Math.sin(an) * 0.03 - 0.012, c: j % 3 ? "#ff7aa8" : "#ffd84a", burst: true }); }
     const bubble = (g, x, y, w, fill, line) => { px(g, line, x + 1, y, w - 2, 1); px(g, line, x + 1, y + 7, w - 2, 1); px(g, line, x, y + 1, 1, 6); px(g, line, x + w - 1, y + 1, 1, 6); px(g, fill, x + 1, y + 1, w - 2, 6); };
     const avatar = (g, x, y, bg, me) => {
       px(g, me ? "#ffd84a" : "#2a2440", x - 1, y - 1, 8, 8); px(g, bg, x, y, 6, 6);
@@ -262,10 +266,11 @@ export const SCENE_FUN = {
     px(wg, "#1c1430", 0, 92, W, H - 92); px(wg, "#3a2a58", 0, 92, W, 1); px(wg, "#2a1f45", 0, 93, W, 1);
 
     return {
-      story: STORY,
-      cast: { ground: GY, at: STORY.reveal, walk: 900, enter: "pop", origin: { x: 96, y: 70 }, pose: "cheer" },
+      story: { ...STORY, castDelay: 350 }, // 큰 하트가 터진 뒤 튀어나옴
+      cast: { ground: GY, walk: 900, enter: "pop", origin: { x: 96, y: 70 }, pose: "cheer" },
       title: { color: "#fff0f6", shadow: "#5a1a3a", glow: "#ff7ab088" },
-      back(g, ms) {
+      back(g, ms, st = NOREV) {
+        const BURST = st.rv;
         g.drawImage(wall, 0, 0);
         // 옆의 희로애락 얼굴
         Object.entries(FACE_T).forEach(([kind, t0]) => { if (ms < t0) return; const e = { kind }; const [cx, cy] = FACES[kind], s = ease((ms - t0) / 260); g.globalAlpha = s; face(g, e.kind, cx, cy + Math.sin(ms / 400 + cx) * 1.5 + (1 - s) * 6, ms); g.globalAlpha = 1; });
@@ -300,15 +305,19 @@ export const SCENE_FUN = {
           px(g, "#ff3a5a", bx + 1, by, 22, 9); px(g, "#ff3a5a", bx, by + 1, 24, 7); text(g, n, bx + 3 + (n.length < 4 ? 2 : 0), by + 2, "#ffffff");
         }
         // 마지막: 창이 분홍빛으로 번쩍 → 큰 하트
-        if (ms >= BURST - 200) {
-          const f = cl((ms - BURST + 200) / 200), fade = cl((ms - BURST) / 700);
-          g.globalAlpha = 0.5 * f * (1 - fade) + 0.25 * fade; px(g, ms < BURST + 600 ? "#ffb0d0" : "#1c1430", WX, CY0, WW, CH + 1); g.globalAlpha = 1;
-          if (ms >= BURST && ms < BURST + 700) { const u = (ms - BURST) / 700; g.globalAlpha = 1 - u; bmp(g, HEART7, 96 - 3.5 * (2 + u * 4), 64 - 3 * (2 + u * 4), "#ff4a7a", Math.round(2 + u * 4)); g.globalAlpha = 1; }
+        if (ms >= BURST) {
+          const f = cl((ms - BURST) / 150), fade = cl((ms - BURST - 150) / 700);
+          g.globalAlpha = 0.5 * f * (1 - fade) + 0.25 * fade; px(g, ms < BURST + 750 ? "#ffb0d0" : "#1c1430", WX, CY0, WW, CH + 1); g.globalAlpha = 1;
+          if (ms < BURST + 700) { const u = (ms - BURST) / 700; g.globalAlpha = 1 - u; bmp(g, HEART7, 96 - 3.5 * (2 + u * 4), 64 - 3 * (2 + u * 4), "#ff4a7a", Math.round(2 + u * 4)); g.globalAlpha = 1; }
         }
       },
-      front(g, ms) {
+      front(g, ms, st = NOREV) {
+        // 기다리는 동안(반복): 대화창에서 하트가 끊임없이 피어오른다
+        if (ms > 12000) for (let j = 0; j < 6; j++) { const u = ((ms - 12000) / 1700 + j / 6) % 1; g.globalAlpha = (1 - u) * cl((ms - 12000) / 600) * 0.9; bmp(g, ["101", "111", "010"], WX + WW - 26 + Math.sin(j * 2.3) * 16 + Math.sin(ms / 300 + j) * 2, WY + 8 - u * 30, j % 2 ? "#ff7aa8" : "#ff4a6a"); }
+        g.globalAlpha = 1;
         for (const h of hearts) {
-          if (ms < h.t0) continue; const age = ms - h.t0, life = h.burst ? 1300 : 1100; if (age > life) continue;
+          const t0 = h.burst ? st.rv + h.dt : h.t0;
+          if (ms < t0) continue; const age = ms - t0, life = h.burst ? 1300 : 1100; if (age > life) continue;
           g.globalAlpha = 1 - age / life;
           const x = h.x + age * h.vx, y = h.y + age * (h.vy ?? -0.028);
           bmp(g, ["101", "111", "010"], x, y, h.c);
@@ -322,11 +331,13 @@ export const SCENE_FUN = {
   firepower() {
     const GY = 92, FX = 104, TX = 168; // 땅, 불꽃 자리(=수상자 자리), 온도계
     // 문구1(추위가 못 오는 이유): 한파 구름이 몰려옴 / 문구2(이분이 계셨기 때문): 불꽃이 커져 한파를 쫓아냄 / 문구3(식지 않는 열정·화): 💢 퐁퐁, 눈사람 녹고 MAX
-    const IN0 = 3000, IN1 = 4600, SPARK = 6400, BIG = 7300, BLAST = 8300, HIT = 8500, FLEE1 = 9500, MAXT = 12000, APPEAR = STORY.reveal;
+    const IN0 = 3000, IN1 = 4600, SPARK = 6400, BIG = 7300, BLAST = 8300, HIT = 8500, FLEE1 = 9500, MAXT = 12000; // 불꽃이 줄며 수상자가 나오는 때는 공개 순간(st.rv)
+    const FH = 46, FLARE = 58; // 불꽃 높이(평소·불덩이 쏠 때)
     const rnd = seeded(53);
     const flakes = Array.from({ length: 80 }, () => [rnd() * W, rnd() * H, 0.012 + rnd() * 0.018, rnd()]);
     const steam = Array.from({ length: 34 }, (_, k) => ({ t0: BIG - 300 + k * 45, x: FX - 22 + (rnd() - 0.5) * 8, y: 60 + rnd() * 18, r: 1.5 + rnd() * 2 }));
-    const veins = Array.from({ length: 13 }, (_, k) => [7500 + k * 420, (k % 2 ? 1 : -1) * (12 + (k * 5) % 6), -18 - (k * 7) % 16]);
+    // 💢: 불꽃이 커진 뒤로 0.42초마다 하나씩 끝없이(기다리는 동안에도)
+    const vein = (k) => [7500 + k * 420, (k % 2 ? 1 : -1) * (17 + (k * 5) % 7), -22 - (k * 7) % 22];
     // 마을(한 번만): 집 몇 채 + 창불, 눈 덮인 땅
     const [town, t] = mk(W, H);
     const houses = [[6, 22, 16], [30, 18, 12], [52, 20, 18], [136, 16, 12], [176, 20, 16]]; // x, w, h
@@ -371,20 +382,26 @@ export const SCENE_FUN = {
       }
       for (let k = 0; k < 4; k++) { const a = (ms / 400 + k * 0.27) % 1, sx = x + Math.sin(k * 7 + ms / 300) * base * 0.8, sy = ground - fh * (0.75 + a * 0.6); g.globalAlpha = 1 - a; px(g, k % 2 ? "#ffd84a" : "#ff8a1e", sx, sy); }
       g.globalAlpha = 1;
-      if (face && fh > 18) { // 화난 얼굴
-        const ey = Math.round(ground - fh * 0.42), d = "#5a0a0a";
-        px(g, "#ffffff", x - 5, ey, 3, 3); px(g, "#ffffff", x + 3, ey, 3, 3); px(g, d, x - 4, ey + 1, 2, 2); px(g, d, x + 3, ey + 1, 2, 2);
-        px(g, d, x - 6, ey - 3, 2, 1); px(g, d, x - 4, ey - 2, 2, 1); px(g, d, x - 2, ey - 1, 1, 1); px(g, d, x + 6, ey - 3, 2, 1); px(g, d, x + 4, ey - 2, 2, 1); px(g, d, x + 3, ey - 1, 1, 1);
-        px(g, d, x - 3, ey + 5, 7, 2); px(g, "#ffffff", x - 2, ey + 5, 1, 1); px(g, "#ffffff", x + 2, ey + 5, 1, 1);
+      if (face && fh > 18) { // 화난 얼굴(불꽃이 크면 얼굴도 크게)
+        const ey = Math.round(ground - fh * 0.4), d = "#5a0a0a", b = fh > 34;
+        if (b) {
+          px(g, "#ffffff", x - 8, ey, 5, 5); px(g, "#ffffff", x + 4, ey, 5, 5); px(g, d, x - 6, ey + 2, 3, 3); px(g, d, x + 4, ey + 2, 3, 3);
+          for (let k = 0; k < 4; k++) { px(g, d, x - 10 + k * 2, ey - 5 + k, 2, 1); px(g, d, x + 9 - k * 2, ey - 5 + k, 2, 1); }
+          px(g, d, x - 5, ey + 8, 11, 3); for (let k = 0; k < 4; k++) px(g, "#ffffff", x - 4 + k * 3, ey + 8, 1, 1);
+        } else {
+          px(g, "#ffffff", x - 5, ey, 3, 3); px(g, "#ffffff", x + 3, ey, 3, 3); px(g, d, x - 4, ey + 1, 2, 2); px(g, d, x + 3, ey + 1, 2, 2);
+          px(g, d, x - 6, ey - 3, 2, 1); px(g, d, x - 4, ey - 2, 2, 1); px(g, d, x - 2, ey - 1, 1, 1); px(g, d, x + 6, ey - 3, 2, 1); px(g, d, x + 4, ey - 2, 2, 1); px(g, d, x + 3, ey - 1, 1, 1);
+          px(g, d, x - 3, ey + 5, 7, 2); px(g, "#ffffff", x - 2, ey + 5, 1, 1); px(g, "#ffffff", x + 2, ey + 5, 1, 1);
+        }
       }
     };
-    const fhAt = (ms) => {
+    const fhAt = (ms, rv = Infinity) => {
       if (ms < SPARK) return 0;
-      if (ms < BIG) return lerp(3, 30, ease((ms - SPARK) / (BIG - SPARK))) * (ms - SPARK < 250 ? (ms - SPARK) / 250 : 1);
-      if (ms < BLAST) return 30;
-      if (ms < HIT + 200) return lerp(30, 40, Math.sin(cl((ms - BLAST) / (HIT + 200 - BLAST)) * Math.PI));
-      if (ms < APPEAR) return 30;
-      return lerp(30, 0, ease((ms - APPEAR) / 500));
+      if (ms < BIG) return lerp(3, FH, ease((ms - SPARK) / (BIG - SPARK))) * (ms - SPARK < 250 ? (ms - SPARK) / 250 : 1);
+      if (ms < BLAST) return FH;
+      if (ms < HIT + 200) return lerp(FH, FLARE, Math.sin(cl((ms - BLAST) / (HIT + 200 - BLAST)) * Math.PI));
+      if (ms < rv) return FH + Math.sin(ms / 700) * 2; // 기다리는 동안 크게 숨 쉼
+      return lerp(FH, 0, ease((ms - rv) / 500));
     };
     const cloudPos = (ms) => {
       if (ms < IN1) return [lerp(-34, 50, ease((ms - IN0) / (IN1 - IN0))), 60, 1, 0];
@@ -396,16 +413,16 @@ export const SCENE_FUN = {
 
     return {
       story: STORY,
-      cast: { ground: GY, at: APPEAR, walk: 1100, enter: "beam", color: "255,150,60", cx: FX, pose: "cheer" },
+      cast: { ground: GY, walk: 1100, enter: "beam", color: "255,150,60", cx: FX, pose: "cheer" },
       title: { color: "#fff0d0", shadow: "#5a1a0a", glow: "#ff7a2a88" },
-      back(g, ms) {
+      back(g, ms, st = NOREV) {
         const wm = warm(ms);
         for (let y = 0; y < GY; y++) { const u = y / GY, a = u < 0.6 ? 0 : 1, f = u < 0.6 ? u / 0.6 : (u - 0.6) / 0.4; const c0 = SKYC[a].map((v, i) => lerp(v, SKYC[a + 1][i], f)), c1 = SKYW[a].map((v, i) => lerp(v, SKYW[a + 1][i], f)); g.fillStyle = mixc(c0, c1, wm); g.fillRect(0, y, W, 1); }
         g.drawImage(town, 0, 0);
         // 지붕 눈: 따뜻해지면 얇아지고 고드름에서 물방울
         for (const [x, y, w] of roofs) { const th = Math.round(lerp(3, 0, wm)); if (th) px(g, "#eef4ff", x, y - th + 1, w, th); for (let k = 2; k < w - 1; k += 4) { const ic = Math.round(lerp(3, 0, wm)); if (ic) px(g, "#cfe6ff", x + k, y + 1, 1, ic); else if (wm < 1.01 && (Math.floor(ms / 200) + k) % 5 === 0) px(g, "#9fd0ff", x + k, y + 2 + (Math.floor(ms / 60) % 4), 1, 1); } }
         // 땅: 눈밭(따뜻해지면 젖은 흙이 드러남)
-        for (let y = GY; y < H; y++) for (let x = 0; x < W; x += 1) { const melt = cl((wm * 130 - Math.abs(x - FX) - (y - GY) * 0.5) / 18); g.fillStyle = bay(x, y) < melt ? (y === GY ? "#6a4a3a" : "#4a3428") : y === GY ? "#ffffff" : "#dfe8f8"; g.fillRect(x, y, 1, 1); }
+        for (let y = GY; y < H; y++) for (let x = 0; x < W; x += 1) { const melt = cl((wm * 130 - Math.abs(x - FX) - (y - GY) * 0.5) / 5); g.fillStyle = bay(x, y) < melt ? (y === GY ? "#6a4a3a" : "#4a3428") : y === GY ? "#ffffff" : "#dfe8f8"; g.fillRect(x, y, 1, 1); }
         // 눈사람(오른쪽): 따뜻해지면 땀 → 주저앉음
         const sm = ease((ms - 9800) / 2000), sx = 140, s1 = 5 * (1 - sm * 0.3), s2 = 3.5 * (1 - sm * 0.45), sq = 1 - sm * 0.45;
         px(g, "#cfe6ff", sx - 6 - sm * 4, GY - 1, 13 + sm * 8, 1);
@@ -419,7 +436,7 @@ export const SCENE_FUN = {
         if (ms > IN0 && ms < HIT) for (let k = 0; k < 7; k++) {
           const x0 = cx + 18, len = FX - 8 - x0; if (len < 8) break;
           const x = x0 + ((ms * 0.09 + k * 17) % len), y = cy - 6 + k * 3 + Math.sin(ms / 120 + k) * 1;
-          const nearHeat = fhAt(ms) > 12 && x > FX - 26;
+          const nearHeat = fhAt(ms) > 12 && x > FX - 32;
           g.globalAlpha = nearHeat ? 0.25 : 0.75; px(g, "#e8f6ff", x, y, 6, 1); if (k % 2) px(g, "#ffffff", x + 7, y - 1, 1, 1); g.globalAlpha = 1;
         }
         if (ms > IN0) cloud(g, cx, cy, cs, hit, ms);
@@ -427,21 +444,23 @@ export const SCENE_FUN = {
         for (const s of steam) { if (ms < s.t0) continue; const a = (ms - s.t0) / 900; if (a > 1 || s.t0 > HIT + 400) continue; g.globalAlpha = 0.55 * (1 - a); disc(g, "#f0f4ff", s.x + a * 4, s.y - a * 12, s.r + a * 2.5); }
         g.globalAlpha = 1;
         // 불꽃(화난 얼굴) + 열기 아지랑이
-        const fh = fhAt(ms);
+        const fh = fhAt(ms, st.rv);
         if (fh > 10) { g.globalAlpha = 0.22; for (let k = 0; k < 3; k++) for (let i = 0; i < 14; i++) px(g, "#ffd0a0", FX - 8 + k * 8 + Math.sin(ms / 100 + i * 0.8 + k) * 1.5, GY - fh - 2 - i, 1, 1); g.globalAlpha = 1; }
-        g.save(); g.beginPath(); g.rect(0, 0, W, GY); g.clip(); g.globalAlpha = 0.25 * cl(fh / 20); disc(g, "#ff8a3a", FX, GY - 2, 12); g.globalAlpha = 1; g.restore();
+        g.save(); g.beginPath(); g.rect(0, 0, W, GY); g.clip(); g.globalAlpha = 0.25 * cl(fh / 20); disc(g, "#ff8a3a", FX, GY - 2, 18); g.globalAlpha = 1; g.restore();
         flame(g, FX, GY, fh, ms, true);
         // 불덩이 한 방(불꽃 → 구름)
-        if (ms >= BLAST && ms < HIT) { const f = (ms - BLAST) / (HIT - BLAST), bx = lerp(FX - 6, 58, f), by = lerp(GY - 22, 60, f) - Math.sin(f * Math.PI) * 8; for (let k = 1; k <= 4; k++) { g.globalAlpha = 0.5 - k * 0.1; disc(g, "#ff8a1e", lerp(bx, FX, k * 0.06), by + k * 0.5, 3 - k * 0.5); } g.globalAlpha = 1; disc(g, "#ff6a1e", bx, by, 4); disc(g, "#ffd84a", bx, by, 2.5); }
+        if (ms >= BLAST && ms < HIT) { const f = (ms - BLAST) / (HIT - BLAST), bx = lerp(FX - 8, 58, f), by = lerp(GY - 30, 60, f) - Math.sin(f * Math.PI) * 8; for (let k = 1; k <= 4; k++) { g.globalAlpha = 0.5 - k * 0.1; disc(g, "#ff8a1e", lerp(bx, FX, k * 0.06), by + k * 0.5, 3 - k * 0.5); } g.globalAlpha = 1; disc(g, "#ff6a1e", bx, by, 4); disc(g, "#ffd84a", bx, by, 2.5); }
         if (ms >= HIT && ms < HIT + 250) { const f = (ms - HIT) / 250; g.globalAlpha = 1 - f; disc(g, "#fff6d0", 54, 60, 6 + f * 10); g.globalAlpha = 1; }
         // 💢 (불꽃 둘레에 퐁퐁)
-        for (const [t0, dx, dy] of veins) { const a = ms - t0; if (a < 0 || a > 520 || fh < 10) continue; const k = a < 90 ? 3 : 2; bmp(g, VEIN, FX + dx - 2.5 * k, GY + dy - 2.5 * k, a % 160 < 100 ? "#ff2a2a" : "#ff8a6a", k); }
+        const kv = Math.floor((ms - 7500) / 420);
+        for (const [t0, dx, dy] of [kv - 1, kv].filter((k) => k >= 0).map(vein)) { const a = ms - t0; if (a < 0 || a > 520 || fh < 10) continue; const k = a < 90 ? 3 : 2; bmp(g, VEIN, FX + dx - 2.5 * k, GY + dy - 2.5 * k, a % 160 < 100 ? "#ff2a2a" : "#ff8a6a", k); }
         // 온도계: 파랑 → 빨강, 꼭대기 MAX
         const lv = ms < BIG ? lerp(78, 84, ease((ms - 3000) / 2500)) : lerp(84, 51, ease((ms - BIG) / (MAXT - BIG))), mc = mixc([90, 160, 255], [255, 50, 40], wm);
         px(g, "#2a2a40", TX - 3, 48, 7, 38); px(g, "#eef2ff", TX - 2, 49, 5, 36); disc(g, "#2a2a40", TX + 0.5, 88, 5); disc(g, "#eef2ff", TX + 0.5, 88, 4);
         disc(g, mc, TX + 0.5, 88, 3); g.fillStyle = mc; g.fillRect(TX - 1, Math.round(lv), 3, 88 - Math.round(lv));
         for (let y = 52; y < 84; y += 5) px(g, "#8a8aa8", TX + 3, y, 2, 1);
-        if (ms >= MAXT) { const on = Math.floor((ms - MAXT) / 160) % 2 === 0 || ms > MAXT + 1300; text(g, "MAX", TX - 34, 50, on ? "#ffd84a" : "#ff6a3a", 2); if (ms < MAXT + 500) for (let k = 0; k < 6; k++) { const an = -Math.PI / 2 + (k - 2.5) * 0.45, r = 3 + (ms - MAXT) / 50; px(g, "#ffd84a", TX + Math.cos(an) * r, 48 + Math.sin(an) * r); } }
+        // MAX: 처음엔 빠르게, 그 뒤로는(기다리는 동안) 가끔 깜빡
+        if (ms >= MAXT) { const on = ms < MAXT + 1300 ? Math.floor((ms - MAXT) / 160) % 2 === 0 : (ms - MAXT) % 1800 > 240; text(g, "MAX", TX - 34, 50, on ? "#ffd84a" : "#ff6a3a", 2); if (ms < MAXT + 500) for (let k = 0; k < 6; k++) { const an = -Math.PI / 2 + (k - 2.5) * 0.45, r = 3 + (ms - MAXT) / 50; px(g, "#ffd84a", TX + Math.cos(an) * r, 48 + Math.sin(an) * r); } }
       },
       front(g, ms) {
         // 눈(따뜻해지면 빗방울 → 그침)

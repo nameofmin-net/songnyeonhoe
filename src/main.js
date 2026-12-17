@@ -22,7 +22,7 @@ import { mountStadium } from "./stadium.js";
 import { mountStageTimer } from "./gametimer.js";
 import { sfx, setSound, soundOn, savedPref, setTrack, setMusic } from "./audio.js";
 import { mountController } from "./controller.js";
-import { playIntro, closeIntro, INTROS } from "./intros.js";
+import { playIntro, closeIntro, revealIntro, INTROS } from "./intros.js";
 import { startPixmoji, fillPixText } from "./pixmoji.js";
 import { createGiftMaster } from "./giftmaster.js";
 import { allTables, tableLabel, raceNow, adminKey, API, ALL, MAX, sortedByName, avatarURL, mountEntry, connectLive, sendJoin, sendCheers, resetAll, styleOf, chatItemHTML } from "./joinform.js";
@@ -1277,7 +1277,7 @@ function fillShow(sh) {
   const fit = (t, max, w) => Math.min(max, w / Math.max(1, [...String(t)].length)).toFixed(2) + "cqw";
   const pplHTML = `<div class="ppl">${sh.people.filter((id) => ALL[id]).map((id) => `<div class="pp" data-id="${id}"><div class="bub"></div><div class="emo"></div><canvas width="${SW}" height="${SH}"></canvas><b>${esc(ALL[id].name)}${ALL[id].rank ? `<small>${ALL[id].rank}</small>` : ""}</b></div>`).join("")}</div>`;
   if (sh.kind === "special") {
-    // ⭐ 특별상: ① 애니메이션(상 이름 → 문구 → 수상자 공개, 애니메이션이 없으면 상 이름 상자) ② 상 이름 + 수상자 + 축하
+    // ⭐ 특별상: mm-0 상 이름 상자(애니메이션이 없을 때) / mm-1 상 이름 + 수상자(② 공개·③ 축하에서, 애니메이션이 걷힌 뒤)
     showCard.innerHTML = `
     <div class="mm mm-0"><div class="chips"><span class="chip">특별상</span></div><div class="lk"><div class="lk-big">${esc(sh.title)}</div></div></div>
     <div class="mm mm-1"><div class="chips"><span class="chip">특별상</span></div><div class="mm-proj" style="font-size:${fit(sh.title, 6, 80)}">${esc(sh.title)}</div>${pplHTML}</div>`;
@@ -1426,6 +1426,20 @@ async function doShow(sh) {
     if (sh.step > 0) await wait(900);
     else return;
   }
+  // ⭐ 특별상: ① 애니메이션(마지막 장면 반복) → ② 공개(그 장면 안으로 수상자 입장·이름) → ③ 축하(무대 + 수상자 + 꽃가루)
+  if (sh.kind === "special") {
+    const introOn = !!document.querySelector(".intro.on"), prev = showCur.step ?? 0;
+    showCur = sh;
+    if (sh.step === prev && !isNew) return;
+    if (introOn && sh.step === 1) { revealIntro(true); sfx.drumroll(0.8); setTimeout(() => { sfx.fanfare(); sfx.applause(3); }, 1000); return; }
+    if (introOn && sh.step === 0) { revealIntro(false); return; }
+    if (introOn) { stageBg.powerOn(120); closeIntro(); }
+    stepClass(sh.step === 0 ? 0 : 1);
+    if (sh.step === 0) { cancelAnimationFrame(walkRaf); walkRaf = 0; walkers = []; return; }
+    if (!walkers.length) { sfx.drumroll(0.7); await wait(80); startWalkers(); }
+    if (sh.step === 2 && prev < 2) setTimeout(() => { sfx.fanfare(); sfx.applause(3); confettiRain(); stageBg.setMood("party"); stageBg.pulse("#ffd84a", 2); for (const id of sh.people) people.find((p) => p.d.id === id)?.emote("party"); }, 600);
+    return;
+  }
   // 인트로가 걷히면: 잠깐 어두워진 무대에 조명이 차례로 다시 켜진다
   if (sh.step > 0) { if (document.querySelector(".intro.on")) stageBg.powerOn(120); closeIntro(); }
   const prev = showCur.step ?? 0;
@@ -1433,7 +1447,7 @@ async function doShow(sh) {
   if (sh.step === prev && !isNew) return;
   stepClass(sh.step);
   // 수상자 등장은 ② 단계에서만(애니메이션이 있는 공로상은 ①에서 바로 ③으로 건너뛴다)
-  if (sh.step === 1 && prev < 1) { sfx.drumroll(0.7); await wait(80); startWalkers(); if (sh.kind === "longsvc" || sh.kind === "special") { if (sh.kind === "longsvc") setTimeout(() => coinBurst(showCard.querySelector(".ls-prize")), 600); setTimeout(() => { sfx.fanfare(); sfx.applause(3); confettiRain(); stageBg.setMood("party"); stageBg.pulse("#39ff7a", 2); for (const id of sh.people) people.find((p) => p.d.id === id)?.emote("party"); }, 1400); } }
+  if (sh.step === 1 && prev < 1) { sfx.drumroll(0.7); await wait(80); startWalkers(); if (sh.kind === "longsvc") { setTimeout(() => coinBurst(showCard.querySelector(".ls-prize")), 600); setTimeout(() => { sfx.fanfare(); sfx.applause(3); confettiRain(); stageBg.setMood("party"); stageBg.pulse("#39ff7a", 2); for (const id of sh.people) people.find((p) => p.d.id === id)?.emote("party"); }, 1400); } }
   if (sh.step === 0 && prev > 0) setTimeout(() => coinBurst(showCard.querySelector(".up-i .sh-prize")), 400);
   if (sh.step === 0) { cancelAnimationFrame(walkRaf); walkRaf = 0; walkers = []; showCard.querySelectorAll(".pp").forEach((e) => { e.classList.remove("here"); e.style.transform = ""; }); }
   if (sh.step === 2) { sfx.fanfare(); sfx.applause(3); confettiRain(); for (const id of sh.people) people.find((p) => p.d.id === id)?.emote("party"); }

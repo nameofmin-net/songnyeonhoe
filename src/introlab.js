@@ -1,6 +1,6 @@
 // 공로상 인트로 미리보기 페이지(introlab.html): 서버 연결 없이 인트로만 골라 재생한다.
 //   ?k=hammer 로 바로 재생, &cap 이면 메뉴 없이 화면만(캡처용)
-import { INTROS } from "./intros.js";
+import { INTROS, revealIntro } from "./intros.js";
 import { ALL } from "./joinform.js";
 
 const qs = new URLSearchParams(location.search);
@@ -20,7 +20,8 @@ function play(k) {
   const people = pv.names.map(idOf).filter((i) => i >= 0);
   INTROS[k].play(host, { title: pv.title, sub: pv.sub, people, desc: pv.desc }, Promise.resolve());
 }
-nav.innerHTML = `<b>공로상 인트로</b>${list.map(([k, v]) => `<button data-k="${k}">${v.preview.no}. ${v.preview.title}<small>${v.preview.names.length}명</small></button>`).join("")}<button class="again">↻ 다시</button>`;
-nav.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; play(b.dataset.k || cur); });
-addEventListener("keydown", (e) => { if (e.key === "r" || e.key === " ") play(cur); });
+nav.innerHTML = `<b>공로상 인트로</b>${list.map(([k, v]) => `<button data-k="${k}">${v.preview.no}. ${v.preview.title}<small>${v.preview.names.length}명</small></button>`).join("")}<button class="again">↻ 다시</button><button class="rev">⭐ 공개</button>`;
+window.__reveal = (on = true) => revealIntro(on);
+nav.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; if (b.classList.contains("rev")) return void revealIntro(true); play(b.dataset.k || cur); });
+addEventListener("keydown", (e) => { if (e.key === "r" || e.key === " ") play(cur); if (e.key === "Enter") revealIntro(true); });
 document.fonts.ready.then(() => play(cur));

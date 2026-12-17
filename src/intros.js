@@ -111,15 +111,16 @@ export function storyCard(el, sh, opts = {}) {
   };
   const beats = opts.beats || [], caps = beats.map((_, i) => brk((i < beats.length - 1 ? lines[i] : lines.slice(i).join(" ")) || ""));
   const who = (sh?.people || []).filter((id) => ALL[id]).map((id) => `${ALL[id].name}${ALL[id].rank ? " " + ALL[id].rank : ""}`).join(" · ");
-  const T_OUT = opts.titleOut ?? 2600, CARD = opts.card ?? (opts.reveal ?? 99999) + 500;
+  const T_OUT = opts.titleOut ?? 2600, CARD = () => (opts.rv ? opts.rv() : opts.reveal ?? 99999) + (opts.cardDelay ?? 500);
   const CAP = opts.captions !== false;
-  const keyAt = (ms) => { if (ms >= CARD) return "r"; if (!CAP || ms < T_OUT) return "t"; let k = ""; beats.forEach((b, i) => { if (ms >= b && caps[i]) k = "c" + i; }); return k; };
+  const keyAt = (ms) => { if (ms >= CARD()) return "r"; if (!CAP || ms < T_OUT) return "t"; let k = ""; beats.forEach((b, i) => { if (ms >= b && caps[i]) k = "c" + i; }); return k; };
   const full = `<span class="pj">${chip}</span><span class="aw">${aw}</span>${who ? `<span class="wn">${esc(who)}</span>` : ""}`;
   const html = (k) => (k === "t" ? (CAP ? `<span class="pj">${chip}</span><span class="aw">${aw}</span>` : full) : k === "r" ? full : k ? esc(caps[+k.slice(1)]) : "");
   let cur = null, swap = 0;
   return (ms) => {
     const k = keyAt(ms); if (k === cur) return;
     if (!CAP && k === "r" && cur === "t") { cur = k; tx.classList.add("t3"); return; } // 상 이름은 그대로, 수상자 줄만
+    if (!CAP && k === "t" && cur === "r") { cur = k; tx.classList.remove("t3"); return; } // 공개 되돌리기
     const first = cur === null; cur = k; clearTimeout(swap);
     tx.classList.remove("on", "t2");
     swap = setTimeout(() => {
@@ -144,7 +145,8 @@ export function storyCard(el, sh, opts = {}) {
 // 캔버스는 object-fit: cover라 시상 영역이 16:9보다 좁으면 좌우가 잘린다 → 실제 보이는 폭(visW) 안에 배치
 export const ENTERS = ["walk", "run", "march", "hop", "drop", "chute", "rise", "beam", "sand", "pop", "door"];
 export function castWalk(el, host, sh, opts = {}) {
-  const GY = opts.ground ?? 84, AT = opts.at ?? 0, WALKD = opts.walk ?? 1500, CX = opts.cx ?? 96, STG = opts.stagger ?? 6;
+  let AT = opts.at ?? 0; // 특별상은 공개 버튼을 누를 때 정해진다(setAt)
+  const GY = opts.ground ?? 84, WALKD = opts.walk ?? 1500, CX = opts.cx ?? 96, STG = opts.stagger ?? 6;
   const ENTER = ENTERS.includes(opts.enter) ? opts.enter : "walk";
   const from = ENTER === "march" ? (opts.from === "right" ? "right" : "left") : opts.from || "sides";
   const OX = opts.origin?.x ?? CX, OY = opts.origin?.y ?? GY - 20;
@@ -206,10 +208,11 @@ export function castWalk(el, host, sh, opts = {}) {
   return {
     n, offX, visW,
     // 모두 서서 이름표까지 뜨는 데 걸리는 시간(인트로 길이 계산용)
-    end: AT + endT + 300 + 90 * n,
+    get end() { return AT + endT + 300 + 90 * n; },
+    setAt(v) { AT = v; },
     draw(g, ms) {
       for (const w of wk) {
-        const t = ms - AT - w.delay, r = Math.min(1, Math.max(0, t / w.dur)); if (t <= 0) continue;
+        const t = ms - AT - w.delay, r = Math.min(1, Math.max(0, t / w.dur)); if (t <= 0) { if (w.el.classList.contains("on")) w.el.classList.remove("on"); continue; }
         const gy = GY + w.y, stand = r >= 1 ? t - w.dur : -1, flip = !w.fromL;
         const sx = w.fromL ? offX - SW - 4 : W - offX + 4;
         let x = w.x, foot = gy, lift = 0;
@@ -544,19 +547,26 @@ export function defineIntro(spec) {
         const el = overlay(host), cv = el.querySelector("canvas"), g = cv.getContext("2d");
         g.imageSmoothingEnabled = false;
         const scene = SCENES[spec.scene]({ W, H });
-        const cast = castWalk(el, host, sh, { ...scene.cast, ...spec.cast, prop: scene.prop });
+        // ⭐ 특별상(story): 마지막 장면(story.hold)에 머물며 반복하다가, 관리자가 '공개'를 누르면(revealIntro) 그때 수상자가 들어온다
+        const story = scene.story, st = { rv: Infinity }; // rv: 공개 시각(인트로 시계)
+        const cast = castWalk(el, host, sh, { ...scene.cast, ...spec.cast, prop: scene.prop, ...(story ? { at: Infinity } : {}) });
         // 장면에 story(특별상 흐름)가 있으면 상 이름 → 장면 문구 → 수상자 공개, 없으면 공로상 타이틀
-        const title = scene.story ? storyCard(el, sh, { ...scene.title, ...spec.title, ...scene.story, fallback: spec.fallbackTitle, lines: spec.preview?.desc })
+        const title = scene.story ? storyCard(el, sh, { ...scene.title, ...spec.title, ...scene.story, rv: () => st.rv, fallback: spec.fallbackTitle, lines: spec.preview?.desc })
           : titleCard(el, sh, { ...scene.title, ...spec.title, fallback: spec.fallbackTitle });
-        const DUR = spec.dur ?? scene.dur ?? cast.end;
-        let fin = false, T0 = Infinity; // start가 끝나야 시계가 돈다(그 전엔 첫 장면에 멈춤)
+        const durOf = () => spec.dur ?? scene.dur ?? cast.end;
+        let fin = false, T0 = Infinity, last = 0; // start가 끝나야 시계가 돈다(그 전엔 첫 장면에 멈춤)
+        if (story) current = {
+          // 일찍 눌러도 이야기가 끝난(hold) 뒤에 공개한다
+          reveal() { if (st.rv !== Infinity) return; st.rv = Math.max(last, story.hold ?? 0); cast.setAt(st.rv + (story.castDelay ?? 0)); fin = false; },
+          unreveal() { st.rv = Infinity; cast.setAt(Infinity); },
+        };
         Promise.resolve(start).then(() => { T0 = performance.now(); });
         const frame = (now) => {
-          const ms = Math.min(Math.max(0, now - T0), DUR + 100000);
+          const DUR = durOf(), ms = Math.min(Math.max(0, now - T0), DUR + 100000); last = ms;
           if (now >= T0) title(ms);
-          scene.back(g, ms);
+          scene.back(g, ms, st);
           cast.draw(g, ms);
-          scene.front?.(g, ms);
+          scene.front?.(g, ms, st);
           // 끝나면 마지막 장면을 그대로 고정(움직이는 장식은 계속). 다음 단계에서 closeIntro()로 걷는다.
           if (ms >= DUR && !fin) { fin = true; done(); }
           if (el.isConnected) requestAnimationFrame(frame);
@@ -611,7 +621,12 @@ export const INTROS = {
   // 템플릿 예시: 장면만 바꾸고 타이틀·수상자 등장은 그대로
   sunrise: defineIntro({ label: "새해 첫 해 — 해돋이 (예시)", scene: "sunrise", fallbackTitle: "새해 첫 해처럼" }),
 };
+// 지금 재생 중인 특별상 인트로(공개 대기)
+let current = null;
+/** ⭐ 특별상: 마지막 장면에서 기다리는 인트로에 수상자를 공개한다(false면 되돌림). 공개할 인트로가 없으면 false */
+export function revealIntro(on = true) { if (!current || !document.querySelector(".intro.on")) return false; on ? current.reveal() : current.unreveal(); return true; }
 export function closeIntro() {
+  current = null;
   document.querySelectorAll(".intro").forEach((el) => { el.classList.remove("on"); setTimeout(() => el.remove(), 380); });
 }
 export const playIntro = (key, sh, start, host = document.querySelector("#show")) => (INTROS[key] ? INTROS[key].play(host, sh, start) : Promise.resolve());
