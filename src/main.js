@@ -2400,6 +2400,9 @@ function quizAward(q) {
 }
 const rkN = (i) => `${i + 1}<small>등</small>`; // 순위판 등수 표기: '1등'(등은 작게)
 // 게임 마무리 공통: 현재 테이블 등수. 게임 전 등수에서 지금 등수로 줄이 움직이고 점수가 올라간다
+// 등수판 걷기: 드럼롤 뒤 곧 뜰 등수판까지 취소 — 다시 달리기(대기·카운트다운)로 돌아올 때 지난 결과판이 남아 있던 문제
+var rankTimer = 0;
+function clearRanking() { clearTimeout(rankTimer); rankTimer = 0; stage.querySelectorAll(".syncpop.rank").forEach((e) => e.remove()); }
 function showRanking(title, before, after) {
   const ts = [...new Set([...Object.values(allTables()), ...Object.keys(after), ...Object.keys(before)])].filter(Boolean);
   const order = (sc) => [...ts].sort((a, b) => (sc[b] || 0) - (sc[a] || 0) || a.localeCompare(b, "ko", { numeric: true }));
@@ -2417,7 +2420,8 @@ function showRanking(title, before, after) {
     return `<div class="rk-row${r0 < 3 ? " big" : " cell"}" data-t="${esc(t)}" data-to="${r1}" data-v0="${before[t] || 0}" data-v1="${after[t] || 0}" style="left:${x}%;top:${y}cqh;width:${w}%;height:${h}cqh">
       <b class="rk-n">${rkN(r0)}</b><span class="rk-t"><span class="lg">${esc(tableLabel(t))}</span><span class="sh">${esc(/^\d+$/.test(t) ? t + "번" : String(t).replace(/\s*테이블$/, ""))}</span></span>${gain ? `<i class="rk-g">+${gain}</i>` : ""}<em class="rk-d ${d > 0 ? "up" : d < 0 ? "dn" : ""}">${d > 0 ? `▲${d}` : d < 0 ? `▼${-d}` : ""}</em><strong class="rk-v">${before[t] || 0}</strong></div>`; }).join("");
   sfx.drumroll(1.2);
-  setTimeout(() => {
+  clearTimeout(rankTimer);
+  rankTimer = setTimeout(() => {
     stage.querySelectorAll(".syncpop.rank").forEach((e) => e.remove());
     const box = syncPop(`<div class="rk-box"><small>${esc(title)}</small><div class="rk-h">현재 테이블 등수</div><div class="rk-list" style="height:${listH}cqh;--ch:${CH};--cw:${(CW * 0.772).toFixed(2)}">${rows}</div></div>`, 600000, "rank");
     setTimeout(() => {
@@ -2451,7 +2455,7 @@ function applyRace(r) {
   el.style.setProperty("--dust", `url(${DUST_URL})`);
   raceSt.r = r && r.on ? r : null;
   clearInterval(raceSt.tick);
-  if (!raceSt.r) { stage.querySelectorAll(".syncpop.rank").forEach((e) => e.remove()); if (was) onLeave(() => { if (raceSt.r) return; el.hidden = true; el.innerHTML = ""; setTrack("carol"); }); return; }
+  if (!raceSt.r) { clearRanking(); if (was) onLeave(() => { if (raceSt.r) return; el.hidden = true; el.innerHTML = ""; setTrack("carol"); }); return; }
   if (!was) { setTrack("quiz"); el.classList.add("pre"); transit("race", () => el.classList.remove("pre")); }
   const lanes = raceLanes();
   // 2.5D 경기장: 위는 관중석, 아래로 갈수록 넓어지는 원근 트랙(SVG 1000×560 좌표)
@@ -2487,6 +2491,7 @@ function applyRace(r) {
   });
   const cd = el.querySelector(".rv-cd"), tm = el.querySelector(".rv-time"), end = el.querySelector(".rv-end");
   end.hidden = r2.phase !== "end";
+  if (r2.phase !== "end" || !r2.showRank) clearRanking(); // 결과판은 끝난 판에서 '등수' 누를 때만 — 다시 달리면 걷는다
   if (r2.phase !== "run") el.classList.remove("running");
   if (r2.phase === "ready") { tm.textContent = "출발 대기"; cd.textContent = ""; return; }
   if (r2.phase === "end") {
