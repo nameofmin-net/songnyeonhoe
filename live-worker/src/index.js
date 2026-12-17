@@ -379,7 +379,7 @@ export class Room extends DurableObject {
         const ask = (idx, out) => { this.votes = new Map(); this.quiz = { on: true, idx, total: n, phase: "ask", q: this.quizQs[idx].q, out, startScores: this.quiz?.startScores || { ...this.scores }, at: Date.now(), endAt: Date.now() + QUIZ_T, dur: QUIZ_T }; };
         if (act === "start") { if (!n) return json(req, { error: "no questions" }, 400); await this.stopOthers("quiz"); this.votes = new Map(); this.quiz = { on: true, idx: -1, total: n, phase: "ready", q: "", out: [], startScores: { ...this.scores }, at: Date.now() }; }
         else if (act === "reveal" && this.quiz) { const qq = this.quizQs[this.quiz.idx]; const c = { O: 0, X: 0 }; for (const v of this.votes.values()) c[v]++; const ans = qq ? qq.a : "O", out = new Set(this.quiz.out || []); for (const [k, v] of this.votes) if (v !== ans) out.add(k);
-          for (const a of this.list()) if (!this.votes.has(a.id)) out.add(a.id); /* 입력 안 한 사람도 탈락 */ this.quiz = { ...this.quiz, phase: "reveal", a: ans, exp: qq?.exp || "", counts: c, out: [...out] }; }
+          for (const a of this.list()) if (!this.votes.has(a.id)) out.add(a.id); /* 입력 안 한 사람도 탈락 */ /* 전원 탈락이면 그 문제는 무효: 아무도 탈락시키지 않는다(첫 문제에서 다 틀려도 준비한 문제가 이어지게) */ const prev = new Set(this.quiz.out || []), live = this.list().filter((a) => !prev.has(a.id)), vd = live.length > 0 && live.every((a) => out.has(a.id)); this.quiz = { ...this.quiz, phase: "reveal", a: ans, exp: qq?.exp || "", counts: c, out: vd ? [...prev] : [...out], void: vd }; }
         else if (act === "next" && this.quiz && this.quiz.phase === "ready") ask(0, []);
         else if (act === "next" && this.quiz) {
           if (this.quiz.phase === "award") this.quiz = { ...this.quiz, phase: "end" }; // ② 등수
