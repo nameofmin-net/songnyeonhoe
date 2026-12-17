@@ -264,11 +264,14 @@ export class Room extends DurableObject {
       if (!c || c.phase !== "ask" || (c.endAt && Date.now() > c.endAt + LATE)) return json(req, { error: "closed" }, 409);
       if (!this.ctx.storage.sql.exec("SELECT id FROM att WHERE id = ?", id).toArray().length) return json(req, { error: "not joined" }, 403);
       if ((c.solved || []).some((x) => x.id === id)) return json(req, { ok: true, already: true });
+      // 테이블마다 한 번만: 같은 테이블의 누가 이미 맞혔으면 그 테이블 사람은 더 못 낸다(테이블 없는 손님은 각자)
+      const t = this.tableOfId(id, this.guestNames()) || String(body.table || "").slice(0, 10), mate = t && (c.solved || []).find((x) => x.t === t);
+      if (mate) return json(req, { ok: false, tableDone: true, by: mate.id });
       const norm = (t) => String(t ?? "").replace(/[\s.,!?~·]/g, "").toLowerCase();
       if (!norm(body.text) || norm(body.text) !== norm(c.answer)) return json(req, { ok: false });
       const now = Date.now(), lim = (this.lastChat.get("c" + id) || 0); this.lastChat.set("c" + id, now);
       // 1~5번째로 맞힌 사람의 테이블에 CHO_PTS(+300·+250·+200·+150·+100) (서버가 테이블을 직접 찾음)
-      const rank = (c.solved || []).length, t = this.tableOfId(id, this.guestNames()) || String(body.table || "").slice(0, 10), pts = t ? CHO_PTS[rank] || 0 : 0;
+      const rank = (c.solved || []).length, pts = t ? CHO_PTS[rank] || 0 : 0;
       if (pts) { this.scores[t] = (this.scores[t] || 0) + pts; await this.ctx.storage.put("scores", this.scores); this.broadcast({ type: "scores", scores: this.scores }); }
       const solved = [...(c.solved || []), { id, t, at: now - c.at, pts }];
       this.cho = { ...c, solved }; await this.ctx.storage.put("cho", this.cho);

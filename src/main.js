@@ -2113,7 +2113,7 @@ function applyCho(c) {
   const box = el.querySelector(".cv-in");
   const k = choSt.c, sv = k.solved || [], lad = k.pts || []; // lad: 등수별 점수표(서버가 보냄, 1등 +300 … 5등 +100)
   const head = `<div class="cv-head"><small>INITIAL QUIZ</small><b>🔤 초성 퀴즈</b>${k.idx >= 0 ? `<span>Q${k.idx + 1} / ${k.total}</span>` : ""}</div>`;
-  if (k.phase === "ready") { box.innerHTML = `${head}<div class="cv-mid"><div class="cv-tiles">${[..."ㅊㅅㅋㅈ"].map((c) => `<i>${c}</i>`).join("")}</div><p>초성을 보고 폰에 정답을 입력하세요!<br>먼저 맞힌 ${lad.length ? `${lad.length}명의 테이블에 점수` : "순서대로 기록돼요"}</p>${lad.length ? `<div class="cv-lad">${lad.map((p, i) => `<span><b>${i + 1}등</b><u class="cv-pts">+${p}</u></span>`).join("")}</div>` : ""}</div>`; return; }
+  if (k.phase === "ready") { box.innerHTML = `${head}<div class="cv-mid"><div class="cv-tiles">${[..."ㅊㅅㅋㅈ"].map((c) => `<i>${c}</i>`).join("")}</div><p>초성을 보고 폰에 정답을 입력하세요!<br>먼저 맞힌 ${lad.length ? `${lad.length}개 테이블에 점수` : "순서대로 기록돼요"} · 테이블마다 한 번만</p>${lad.length ? `<div class="cv-lad">${lad.map((p, i) => `<span><b>${i + 1}등</b><u class="cv-pts">+${p}</u></span>`).join("")}</div>` : ""}</div>`; return; }
   if (k.phase === "end") { box.innerHTML = `${head}<div class="cv-mid"><div class="cv-ans">초성 퀴즈 끝!</div></div>`; if (!stage.querySelector(".syncpop.rank")) showRanking("초성 퀴즈 결과", k.startScores || {}, { ...(k.endScores || scoreSt) }); return; }
   const newQ = el.dataset.q !== String(k.idx) || el.dataset.p !== k.phase;
   el.dataset.q = String(k.idx); el.dataset.p = k.phase;

@@ -866,7 +866,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
       renderRace();
       // 🔤 초성 퀴즈: 초성을 보고 정답 입력 → 맞히면 몇 등인지(+점수). 아래엔 광장과 같은 실시간 정답자 명단
       const cbox = root.querySelector(".mob-cho");
-      let choKey = "", choMsg = "", choSeen = 0;
+      let choKey = "", choMsg = "", choSeen = 0, choDone = ""; // choDone: 서버가 '우리 테이블은 이미 맞힘'이라고 답한 문제(방송이 늦게 와도 바로 막음)
       // 실시간 정답자: 1~5등 점수 칸(문제 푸는 중엔 빈 칸도 '?'로 보여 남은 보상을 알림) + 내가 그 밖이면 내 줄 + 나머지 수
       const choLive = (c) => {
         const sv = c.solved || [], lad = c.pts || [], n = Math.max(c.phase === "ask" ? lad.length : 0, Math.min(sv.length, 5)), mi = sv.findIndex((x) => x.id === id);
@@ -880,10 +880,12 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
         const c = choState; mob.classList.toggle("choing", !!c); cbox.hidden = !c;
         if (!c) { choKey = ""; return; }
         const key = c.phase + c.idx, sv = c.solved || [], lad = c.pts || [], mine = sv.findIndex((x) => x.id === id), my = sv[mine];
+        // 테이블마다 한 번만: 같은 테이블 사람이 이미 맞혔으면 내 입력은 막고 누가 몇 등으로 맞혔는지 보여 준다
+        const myT = tableOf(id), mi2 = !my && myT ? sv.findIndex((x) => x.t === myT) : -1, mate = mi2 >= 0 ? sv[mi2] : null, tdone = !my && (mate || choDone === "ask" + c.idx);
         // 입력 중엔 입력칸(키보드·쓰던 글자)은 그대로 두고 정답자 명단만 바꾼다
-        if (c.phase === "ask" && key === choKey && mine < 0 && cbox.querySelector("input")) { const lv = cbox.querySelector(".ch-live"); if (lv) lv.innerHTML = choLive(c); return; }
+        if (c.phase === "ask" && key === choKey && mine < 0 && !tdone && cbox.querySelector("input")) { const lv = cbox.querySelector(".ch-live"); if (lv) lv.innerHTML = choLive(c); return; }
         if (key !== choKey) { choMsg = ""; if (!key.startsWith("reveal")) choSeen = 0; } choKey = key;
-        if (c.phase === "ready") { cbox.innerHTML = `<div class="sy-in"><div class="sy-n">INITIAL QUIZ</div><div class="sy-q">🔤 초성 퀴즈</div><p>초성을 보고 정답을 입력해요.<br><b>먼저 맞힌 ${lad.length ? `${lad.length}명` : "순서"}</b>${lad.length ? "의 테이블에 점수!" : "대로 기록돼요!"}</p>${lad.length ? `<div class="ch-lad">${lad.map((p, i) => `<span><b>${i + 1}등</b>+${p}</span>`).join("")}</div>` : ""}</div>`; return; }
+        if (c.phase === "ready") { cbox.innerHTML = `<div class="sy-in"><div class="sy-n">INITIAL QUIZ</div><div class="sy-q">🔤 초성 퀴즈</div><p>초성을 보고 정답을 입력해요.<br><b>먼저 맞힌 ${lad.length ? `${lad.length}명` : "순서"}</b>${lad.length ? "의 테이블에 점수!" : "대로 기록돼요!"}<br>한 테이블은 한 명만 — 누가 맞히면 그 테이블은 끝!</p>${lad.length ? `<div class="ch-lad">${lad.map((p, i) => `<span><b>${i + 1}등</b>+${p}</span>`).join("")}</div>` : ""}</div>`; return; }
         if (c.phase === "end") { cbox.innerHTML = mobRank("INITIAL QUIZ RESULT", c.startScores || {}); return; }
         const tiles = `<div class="ch-tiles">${[...(c.cho || "")].map((ch) => ch === " " ? `<i class="sp"></i>` : `<i>${esc(ch)}</i>`).join("")}</div>`;
         const live = `<div class="ch-live">${choLive(c)}</div>`;
@@ -891,13 +893,14 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
         const myRes = my ? `<div class="ch-rank">${mine + 1}<small>등</small>${my.pts ? `<u>+${my.pts}점</u>` : ""}</div>${my.pts ? `<div class="ch-win">${esc(tableLabel(my.t))} 점수에 더했어요</div>` : `<div class="sy-st">${lad.length && mine >= lad.length ? `점수는 ${lad.length}등까지예요` : my.t ? "" : "테이블이 없어 점수는 없어요"}</div>`}` : "";
         if (c.phase === "reveal") { cbox.innerHTML = `<div class="sy-in"><div class="sy-n">Q${c.idx + 1} / ${c.total}</div>${tiles}<div class="sy-q">정답: ${esc(c.answer || "")}</div>${my ? myRes : `<div class="sy-st">다음 문제를 기다려요</div>`}${live}</div>`; return; }
         if (my) { cbox.innerHTML = `<div class="sy-in">${timerTag(c.endAt, c.dur)}<div class="sy-n">Q${c.idx + 1} / ${c.total}</div>${tiles}<div class="sy-q">정답! 🎉</div>${myRes}${live}</div>`; return; }
+        if (tdone) { cbox.innerHTML = `<div class="sy-in">${timerTag(c.endAt, c.dur)}<div class="sy-n">Q${c.idx + 1} / ${c.total}</div>${tiles}<div class="sy-q">이미 정답을 맞췄어요! 🎉</div><div class="ch-win">${esc(tableLabel(myT))}${mate ? ` · ${esc(ALL[mate.id]?.name || "")}님이 ${mi2 + 1}등${mate.pts ? ` +${mate.pts}점` : ""}` : ""}</div><div class="sy-st">한 테이블은 한 번만 맞힐 수 있어요</div>${live}</div>`; return; }
         cbox.innerHTML = `<div class="sy-in">${timerTag(c.endAt, c.dur)}<div class="sy-n">Q${c.idx + 1} / ${c.total}</div>${tiles}${c.hint ? `<p>💡 ${esc(c.hint)}</p>` : ""}
           <form class="ch-form"><input type="text" autocomplete="off" enterkeyhint="send" placeholder="정답 입력"><button class="btn">제출</button></form><div class="sy-st">${esc(choMsg)}</div>${live}</div>`;
         const f = cbox.querySelector("form"), inp = f.querySelector("input");
         f.addEventListener("submit", async (e) => {
           e.preventDefault(); const v = inp.value.trim(); if (!v) return;
           const st = (t) => { if (inp.isConnected) cbox.querySelector(".sy-st").textContent = t; }; // 그새 화면이 바뀌었으면(정답 공개 등) 건드리지 않음
-          try { const r = await sendChoAnswer(id, v, tableOf(id)); if (r.ok) { choMsg = ""; st("⭕ 정답!"); return; } choMsg = "❌ 땡! 다시 해 봐요"; if (!inp.isConnected) return; inp.value = ""; inp.focus(); st(choMsg); inp.classList.remove("ng"); void inp.offsetWidth; inp.classList.add("ng"); }
+          try { const r = await sendChoAnswer(id, v, tableOf(id)); if (r.ok) { choMsg = ""; st("⭕ 정답!"); return; } if (r.tableDone) { choDone = "ask" + c.idx; renderCho(); return; } choMsg = "❌ 땡! 다시 해 봐요"; if (!inp.isConnected) return; inp.value = ""; inp.focus(); st(choMsg); inp.classList.remove("ng"); void inp.offsetWidth; inp.classList.add("ng"); }
           catch (err) { st(err.message === "closed" ? "⏱ 시간이 끝났어요" : "전송에 실패했어요"); }
         });
       };
