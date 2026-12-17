@@ -770,6 +770,11 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
           h = sh.step === 0 ? `${chip("특별상")}<div class="aw-big">${esc(sh.title)}</div>` // ① 수상자는 아직 비밀
             : sh.step === 1 ? `${chip("특별상")}<div class="aw-big">${esc(sh.title)}</div>${names(sh.people || [])}`
             : `${chip("특별상")}<div class="aw-big">${esc(sh.title)}</div>${names(sh.people || [])}${sh.desc ? `<p>${esc(sh.desc)}</p>` : ""}<div class="aw-cg">CONGRATULATIONS!</div>`;
+        } else if (sh.kind === "credits") {
+          // 🎬 엔딩 크레딧: ① 상영(내 캐릭터·이름) ② 타이틀(NEW GAME 잠금 해제) ③ 새 게임 타이틀
+          h = sh.step === 0 ? `${chip("ENDING CREDITS")}<div class="aw-big">${esc(sh.title || "1회차 CLEAR")}</div><p>🎬 올해 함께한 사람들 이름이<br>스크린에 올라가요.</p>${me !== null && ALL[me] ? names([me]) : ""}`
+            : sh.step === 1 ? `${chip("U PLEAT · 1회차")}<div class="aw-mid" style="color:#6a6488;text-shadow:none">CONTINUE</div><div class="aw-big"><i style="display:inline-block;width:.42em;height:.55em;margin-right:.25em;background:#ffd84a;clip-path:polygon(0 0,100% 50%,0 100%)"></i>NEW GAME</div><p>🔓 NEW GAME 잠금 해제</p>`
+            : `${chip("NEW GAME")}<div class="aw-big">${esc(sh.sub || "2027")}</div><div class="aw-mid">U PLEAT · 2회차</div><div class="aw-cg">PRESS START${sh.sub ? " · 2027" : ""}</div>`;
         } else {
           h = sh.step === 0 ? `${chip("프로젝트 공로상")}<div class="aw-big">${esc(sh.title)}</div>`
             : sh.step === 1 ? `${chip(sh.title)}${sh.sub ? `<div class="aw-mid">${esc(sh.sub)}</div>` : ""}${names(sh.people || [])}`

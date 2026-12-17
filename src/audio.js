@@ -239,6 +239,7 @@ function scheduleQuiz() {
   nextT += total + spb;
 }
 function scheduleSong() {
+  if (track === "ending") return scheduleEnding();
   if (track === "award") return scheduleAward();
   if (track === "quiz") return scheduleQuiz();
   const song = SONGS[songIx % SONGS.length]; songIx++;
@@ -255,4 +256,24 @@ function scheduleSong() {
   // 징글벨엔 방울 소리
   if (song.bells) for (let s = nextT; s < nextT + total; s += spb) { const src = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain(); src.buffer = noiseBuf; fl.type = "bandpass"; fl.frequency.value = 7000; fl.Q.value = 6; g.gain.setValueAtTime(0.18, s); g.gain.exponentialRampToValueAtTime(0.0001, s + 0.08); src.connect(fl); fl.connect(g); g.connect(bgmBus); src.start(s); src.stop(s + 0.1); }
   nextT += total + spb * 2; // 곡 사이 잠깐 쉼
+}
+// 🎬 엔딩 크레딧 BGM: 올드 랭 사인(전래곡, 퍼블릭 도메인)을 느린 오르골풍 8비트로 — 멜로디 + 화음 패드 + 베이스
+const ENDING = { bpm: 80,
+  mel: "G4 1 C5 1.5 C5 .5 C5 1 E5 1 D5 1.5 C5 .5 D5 1 E5 1 C5 1.5 C5 .5 E5 1 G5 1 A5 3 A5 1 G5 1.5 E5 .5 E5 1 C5 1 D5 1.5 C5 .5 D5 1 E5 1 C5 1.5 A4 .5 A4 1 G4 1 C5 3 A5 1 G5 1.5 E5 .5 E5 1 C5 1 D5 1.5 C5 .5 D5 1 A5 1 G5 1.5 E5 .5 E5 1 G5 1 A5 3 C6 1 G5 1.5 E5 .5 E5 1 C5 1 D5 1.5 C5 .5 D5 1 E5 1 C5 1.5 A4 .5 A4 1 G4 1 C5 3",
+  // 마디마다 화음(못갖춘마디 한 박 뒤부터). "F/G" = 앞 두 박 F, 뒤 두 박 G
+  chords: "C G C F C G F/G C C G C F C G F/G C" };
+ENDING.notes = parse(ENDING.mel);
+const TRI = { C: ["C3", "E3", "G3"], F: ["F2", "A2", "C3"], G: ["G2", "B2", "D3"] };
+function scheduleEnding() {
+  const spb = 60 / ENDING.bpm; let t = nextT;
+  for (const [n, b] of ENDING.notes) { const f = hz(midi(n)); voice(f, t, b * spb * 1.15, "square", 0.12, 2200); voice(f * 2, t, Math.min(0.45, b * spb), "sine", 0.05, 6000); t += b * spb; }
+  ENDING.chords.split(" ").forEach((c, i) => {
+    const s0 = nextT + spb + i * 4 * spb;
+    c.split("/").forEach((k, j, all) => {
+      const s = s0 + j * (4 / all.length) * spb, d = (4 / all.length) * spb;
+      for (const n of TRI[k]) voice(hz(midi(n)) * 2, s, d * 0.98, "triangle", 0.045, 1600);
+      voice(hz(midi(TRI[k][0]) - 12), s, d * 0.9, "triangle", 0.26, 800);
+    });
+  });
+  nextT = t; // 마지막 마디(C5 3박) 넷째 박이 다음 바퀴 못갖춘마디(G4)
 }
