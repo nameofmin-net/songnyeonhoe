@@ -312,14 +312,15 @@ button:disabled { opacity: .45; filter: grayscale(.6); cursor: default; }
 .rc-time { font-size: 30px; color: #ffd84a; min-height: 1.2em; } .rc-time.cd { font-size: 72px; color: #fff; }
 .rc-tap { width: min(78vw, 320px); aspect-ratio: 1; border-radius: 50%; font: inherit; color: #1c1624; background: #ffd84a; border: 6px solid #fff3b0; box-shadow: 0 10px 0 #8a6a10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; touch-action: manipulation; cursor: pointer; }
 .rc-tap span { font-size: 40px; } .rc-tap b { font-size: 30px; font-weight: normal; }
-.rc-tap.hit { animation: rcHit .12s ease-out; } @keyframes rcHit { 50% { transform: translateY(8px) scale(.96); box-shadow: 0 2px 0 #8a6a10; } }
 .rc-tap.wait, .rc-tap:disabled { opacity: .35; }
 .rc-feet { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; } .rc-feet.wait .rc-foot { opacity: .35; }
 .rc-foot { width: 100%; aspect-ratio: 3 / 4; border-radius: 28px; flex-direction: column; gap: 6px; touch-action: none; user-select: none; -webkit-user-select: none; }
 .rc-foot .ft { width: 42%; fill: #1c1624; } .rc-foot.l .ft { transform: scaleX(-1); } /* 그림은 오른발(엄지가 왼쪽) → 왼발은 뒤집기 */ .rc-foot b { font-size: 20px; }
-.rc-foot.next { border-color: #fff; box-shadow: 0 10px 0 #8a6a10, 0 0 0 4px #5ae08a; }
-.rc-foot.off { opacity: .3; filter: grayscale(1); box-shadow: 0 4px 0 #8a6a10; transform: translateY(6px); } /* 반대 발을 누르고 있는 동안 잠김 */
-.rc-foot.miss { animation: rcMiss .25s; } @keyframes rcMiss { 25% { transform: translateX(-6px); background: #ff8a8a; } 75% { transform: translateX(6px); } }
+/* 발 버튼은 애니메이션·전환 없이 상태만 즉시 바뀐다(연타 속도보다 연출이 길면 눌림이 안 보임). 공통 버튼의 .down/:active/.pressed 연출도 끈다 */
+.mob-race .rc-foot, .mob-race .rc-foot.down, .mob-race .rc-foot:active, .mob-race .rc-foot.pressed { transition: none !important; animation: none !important; transform: none; filter: none; box-shadow: 0 10px 0 #8a6a10 !important; }
+.mob-race .rc-foot.next { border-color: #fff; box-shadow: 0 10px 0 #8a6a10, 0 0 0 4px #5ae08a !important; }
+.mob-race .rc-foot.on { transform: translateY(8px); background: #ffe680; box-shadow: 0 2px 0 #8a6a10 !important; } /* 손가락이 닿아 있는 동안 */
+.mob-race .rc-foot.off { opacity: .3; filter: grayscale(1); } /* 반대 발을 누르고 있는 동안 잠김 */
 .rc-big { font-size: 64px; color: #ffd84a; display: flex; flex-direction: column; } .rc-big small { font-size: 15px; color: #c9e0d0; }
 .rc-rank { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 6px; }
 .rc-rank li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #13281c; font-size: 16px; } .rc-rank li.me { outline: 2px solid #ffd84a; }
@@ -806,17 +807,16 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
         const held = new Map(); // pointerId → "L"/"R"
         const isHeld = (s) => [...held.values()].includes(s);
         const paint = () => feet.forEach((f) => { const s = f.dataset.f, other = s === "L" ? "R" : "L";
-          f.classList.toggle("off", isHeld(other)); f.classList.toggle("next", !!lastFoot && s !== lastFoot && !isHeld(other)); });
-        const shake = (f) => { f.classList.remove("miss"); void f.offsetWidth; f.classList.add("miss"); };
+          f.classList.toggle("on", isHeld(s)); f.classList.toggle("off", isHeld(other)); f.classList.toggle("next", !!lastFoot && s !== lastFoot && !isHeld(s) && !isHeld(other)); });
         const release = (e) => { if (held.delete(e.pointerId)) paint(); };
         for (const f of feet) f.addEventListener("pointerdown", (e) => {
           e.preventDefault(); const s = f.dataset.f, other = s === "L" ? "R" : "L";
           if (isHeld(other)) return; // 반대 발을 아직 누르고 있음 → 잠김(흔들지도 않음)
           held.set(e.pointerId, s); try { f.releasePointerCapture?.(e.pointerId); } catch {} paint();
           const t = raceNow(); if (t < r.startAt || t > r.endAt) return;
-          if (s === lastFoot) { shake(f); return; }
+          if (s === lastFoot) return; // 같은 발 연속은 안 쳐짐(누른 모양만 보임)
           const now = performance.now(); if (now - lastAt < STEP_GAP) return; // 거의 동시에 들어온 터치
-          lastFoot = s; lastAt = now; taps++; f.classList.remove("hit"); void f.offsetWidth; f.classList.add("hit"); paint();
+          lastFoot = s; lastAt = now; taps++; paint();
         });
         // 손을 뗀 곳이 버튼 밖이어도 풀리도록 문서 전체에서 받는다(다음 화면을 그리면 held도 새로 만들어짐)
         raceAbort = new AbortController(); const sig = { signal: raceAbort.signal };
