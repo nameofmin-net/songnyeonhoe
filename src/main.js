@@ -1424,6 +1424,14 @@ function puffDust(w, n, x) {
     host.appendChild(d); setTimeout(() => d.remove(), 650);
   }
 }
+// 말풍선 자리 잡기: 무대 양끝을 넘으면 안쪽으로 밀어 넣고, 이미 떠 있는 다른 말풍선과 겹치면 false(띄우지 않음)
+function bubFits(w, text) {
+  const b = w.bub; b.textContent = text; b.style.marginLeft = "";
+  const s = showEl.getBoundingClientRect(), pad = s.width * 0.01; let r = b.getBoundingClientRect();
+  const dx = r.left < s.left + pad ? s.left + pad - r.left : r.right > s.right - pad ? s.right - pad - r.right : 0;
+  if (dx) { b.style.marginLeft = dx.toFixed(1) + "px"; r = b.getBoundingClientRect(); }
+  return !walkers.some((o) => { if (o === w || !o.bub.classList.contains("on")) return false; const q = o.bub.getBoundingClientRect(); return r.left < q.right + pad && q.left < r.right + pad && r.top < q.bottom && q.top < r.bottom; });
+}
 // 수상자들이 저마다 다른 동작으로 들어와 자기 자리(일정한 간격)에 서고, 기뻐하며 대사·이모티콘을 반복한다
 function startWalkers(quiet = false, say = HAPPY, emo = HAPPY_EMO) {
   const cardR = showCard.getBoundingClientRect(), topY = showEl.getBoundingClientRect().top;
@@ -1459,9 +1467,9 @@ function startWalkers(quiet = false, say = HAPPY, emo = HAPPY_EMO) {
         w.next -= dt;
         const party = showEl.classList.contains("s2");
         if (w.next <= 0 && !(quiet && !w.el.classList.contains("win"))) {
-          // 후보 화면은 말풍선을 한 번에 하나만(옆 사람과 겹치지 않게)
+          // 후보 화면은 말풍선을 한 번에 하나만. 그 밖에도 이미 떠 있는 옆 말풍선과 겹치면 이번엔 이모티콘으로
           const busy = say === CAND && walkers.some((o) => o !== w && o.bub.classList.contains("on"));
-          if (!busy && Math.random() < 0.5) { w.bub.textContent = choose(say); w.bub.classList.add("on"); clearTimeout(w.bt); w.bt = setTimeout(() => w.bub.classList.remove("on"), 1800); }
+          if (!busy && Math.random() < 0.5 && bubFits(w, choose(say))) { w.bub.classList.add("on"); clearTimeout(w.bt); w.bt = setTimeout(() => w.bub.classList.remove("on"), 1800); }
           else { w.emo.textContent = choose(emo); w.emo.classList.remove("on"); void w.emo.offsetWidth; w.emo.classList.add("on"); }
           w.next = party ? 0.9 + Math.random() * 1.2 : 2.2 + Math.random() * 2.8;
         }
@@ -1578,10 +1586,11 @@ async function doShow(sh) {
 function uplHTML(sh) {
   const cands = [sh.winner, ...(sh.rivals || [])].filter((id) => ALL[id]); // 고른 순서 그대로
   // ① 상 소개(어떤 사람에게 주는 상인지) ② 후보 등장 ③ 상 이름 + 상 설명 타이틀(+상금)
+  // ③ 설명 타이틀은 공로상처럼 두 줄까지(fitDt, 최대 4.9cqw) — 긴 문구가 네 줄로 꺾이며 설명을 맨 앞 조명 줄까지 밀어내지 않게
   return `<div class="up-p up-i"><div class="chips"><span class="chip">올해의 유플리더스</span></div><div class="lk"><div class="lk-big">${esc(sh.title)}</div></div>${sh.desc ? `<p class="mm-desc up-why${sh.desc.length > 200 ? " long" : ""}">${esc(sh.desc)}</p>` : ""}${sh.prizeOn && sh.prize ? `<div class="sh-prize">상금 : ${esc(sh.prize)}</div>` : ""}</div>
-    <div class="up-p up-0"><div class="up-top">올해의 유플리더스</div><div class="up-big">${esc(sh.title)}</div><div class="up-hu">후보</div><div class="ppl up-c">${cands.map((id) => `<div class="pp" data-id="${id}"><div class="bub"></div><div class="emo"></div><canvas width="${SW}" height="${SH}"></canvas><b>${esc(ALL[id].name)}${ALL[id].rank ? `<small>${ALL[id].rank}</small>` : ""}</b></div>`).join("")}</div></div>
+    <div class="up-p up-0"><div class="up-top">올해의 유플리더스</div><div class="up-big">${esc(sh.title)}</div><div class="up-hu">후보</div><div class="ppl up-c${cands.length > 6 ? " many" : ""}">${cands.map((id) => `<div class="pp" data-id="${id}"><div class="bub"></div><div class="emo"></div><canvas width="${SW}" height="${SH}"></canvas><b>${esc(ALL[id].name)}${ALL[id].rank ? `<small>${ALL[id].rank}</small>` : ""}</b></div>`).join("")}</div></div>
     <div class="up-p up-1"><div class="chips"><span class="chip">${esc(sh.title)}</span></div>
-      ${sh.descTitle ? `<div class="mm-dt dt-fix">${esc(sh.descTitle)}</div>` : ""}${sh.quote ? `<p class="mm-desc">${esc(sh.quote)}</p>` : ""}</div>`;
+      ${sh.descTitle ? `<div class="mm-dt dt-fix" style="font-size:${fitDt(sh.descTitle, 4.9)}">${esc(sh.descTitle)}</div>` : ""}${sh.quote ? `<p class="mm-desc">${esc(sh.quote)}</p>` : ""}</div>`;
 }
 // 후보들이 걸어 나와 줄지어 서면 → 스포트라이트가 사람들 사이를 오가다 수상자에서 멈춤 → 나머지 퇴장, 수상자 확대
 let spotRaf = 0;
@@ -1718,9 +1727,9 @@ const giftMix = (sid, gs) => gs.map((g) => [g, Math.sin(sid * 97.13 + g.n * 12.9
 function giftHTML(sh) {
   const gs = (sh.gifts || []).filter((g) => typeof g === "object"), op = new Set(sh.opened || []), N = gs.length;
   const cols = Math.min(8, Math.max(3, Math.ceil(Math.sqrt(N * 1.9))));
-  // 정사각형 틀 안에 선물(사진 + 이름), 번호는 모서리 배지. 열린 선물은 흐리게
+  // 정사각형 틀 안에 선물(사진 + 이름), 번호는 모서리 배지. 열린 선물은 흐리게. 세 줄 이상이면 무대 아래 끝에 닿지 않게 줄당 높이를 조금 줄인다
   return `<div class="mm mm-0 gift"><div class="chips"><span class="chip">2026 UPPY AWARD</span></div><div class="g-title">${esc(sh.title)}</div>
-    <div class="g-tiles" style="grid-template-columns:repeat(${cols},1fr);--gt:min(${Math.min(15, 88 / cols - 1.2).toFixed(2)}cqw, ${(72 / Math.ceil(N / cols) - 2.4).toFixed(2)}cqh)">${giftMix(sh.sid, gs).map((g) => `<div class="g-tile${op.has(g.n) ? " off" : ""}">${g.v ? `<img alt="" src="${giftSrc(sh.sid, g)}">` : `<span class="g-ph"><img alt="" src="${giftBoxURL}"></span>`}<b>${esc(g.name)}</b></div>`).join("")}</div></div>
+    <div class="g-tiles" style="grid-template-columns:repeat(${cols},1fr);--gt:min(${Math.min(15, 88 / cols - 1.2).toFixed(2)}cqw, ${(66 / Math.ceil(N / cols) - 2.4).toFixed(2)}cqh)">${giftMix(sh.sid, gs).map((g) => `<div class="g-tile${op.has(g.n) ? " off" : ""}">${g.v ? `<img alt="" src="${giftSrc(sh.sid, g)}">` : `<span class="g-ph"><img alt="" src="${giftBoxURL}"></span>`}<b>${esc(g.name)}</b></div>`).join("")}</div></div>
     <div class="g-pop" hidden></div>`;
 }
 async function doGift(sh, isNew) {
@@ -1778,7 +1787,8 @@ async function doUpl(sh, isNew) {
     await closeCurtain();
     stopRace(); cancelAnimationFrame(walkRaf); walkRaf = 0; walkers = [];
     showEl.classList.remove("s0", "s1", "s2", "s3", "mt"); showEl.classList.add("up", "on"); startPix();
-    showCard.style.setProperty("--ph", "16cqh"); showCard.style.setProperty("--pf", "1.6cqw");
+    // 후보가 7명 이상이면 한 줄에 들어가게 사람도 작게
+    showCard.style.setProperty("--ph", [sh.winner, ...(sh.rivals || [])].filter((id) => ALL[id]).length > 6 ? "13cqh" : "16cqh"); showCard.style.setProperty("--pf", "1.6cqw");
     showCard.innerHTML = uplHTML(sh); stepClass(0);
     sfx.drumroll(0.5); await wait(450);
     openCurtain(); await wait(300); sfx.fanfare(); setTimeout(() => coinBurst(showCard.querySelector(".up-i .sh-prize")), 900);
