@@ -64,7 +64,6 @@ const CSS = `
 #show .ty-p img { height: calc(var(--u) * 10); image-rendering: pixelated; animation: tyHop 1.4s infinite; }
 #show .ty-p:nth-child(2) img { animation-delay: .35s; } #show .ty-p:nth-child(3) img { animation-delay: .7s; } #show .ty-p:nth-child(4) img { animation-delay: 1.05s; }
 #show .ty-p b { font-size: calc(var(--u) * 3.8); font-weight: 800; margin-top: calc(var(--u) * .8); }
-#show .ty-p small { font-size: calc(var(--u) * 2.2); color: #9ab0ff; }
 #show .ty-msg { font-size: calc(var(--u) * 3); line-height: 1.5; color: #e2e8ff; text-align: center; }
 #show .ty-msg b { display: block; margin-top: calc(var(--u) * .6); font-size: calc(var(--u) * 5); font-weight: 900; color: #fff; text-shadow: calc(var(--u) * .5) calc(var(--u) * .5) 0 #0029d2; }
 #show .ty-msg b i { font-style: normal; color: #ff3fb4; }
@@ -128,7 +127,7 @@ const nm = (id) => `<span class="cr-nm">${esc(ALL[id].name)}</span>`; // 수상�
 // ⭐ SPECIAL THANKS: 송년회를 준비한 경영전략실(조직도 순)
 function thanksHTML() {
   const ps = STAFF.filter((p) => p.div === THANKS_DIV); if (!ps.length) return "";
-  const pl = ps.map((p) => { const id = idOf.get(p.name); return `<div class="ty-p">${id != null ? `<img alt="" src="${avatarURL(id, 3)}">` : ""}<b>${esc(p.name)}</b><small>${esc(p.title)}</small></div>`; }).join("");
+  const pl = ps.map((p) => { const id = idOf.get(p.name); return `<div class="ty-p">${id != null ? `<img alt="" src="${avatarURL(id, 3)}">` : ""}<b>${esc(p.name)}</b></div>`; }).join("");
   return `<section class="cr-full cr-ty"><div class="ty-box">${'<i class="ty-sp"></i>'.repeat(6)}<span class="ty-kick">★ SPECIAL THANKS ★</span>
     <div class="ty-lead">오늘의 모든 스테이지를 준비해 준</div><div class="ty-big">${esc(THANKS_DIV)}</div><div class="ty-party">${pl}</div>
     <div class="ty-msg">덕분에 우리 모두 1회차를 웃으며 클리어했습니다<b>고맙습니다 <i>♥</i></b></div></div></section>`;

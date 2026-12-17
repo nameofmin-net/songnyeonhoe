@@ -531,7 +531,7 @@ export function mountController({ entries, dock = null }) {
   // 🎬 엔딩 크레딧: 수상자·전 직원 이름은 자동(시상 메뉴·명단에서). 첫 화면 제목과 마지막 새 게임 타이틀만 정한다
   function creditsFormHTML() {
     return `
-        <p class="f" style="margin:0;font-size:13px;line-height:1.6;color:#9a90b0">① 상영: 시상(등록된 상·수상자) → 함께한 사람들(전 직원) → THANK YOU 순서로 약 90초 동안 올라가요.<br>② 타이틀: NEW GAME 자물쇠가 풀려요. ③ NEW GAME: 대표님이 누르는 순간 → 새 게임 타이틀.</p>
+        <p class="f" style="margin:0;font-size:13px;line-height:1.6;color:#9a90b0">① 상영: 시상(등록된 상·수상자) → SPECIAL THANKS(경영전략실) → THANK YOU 순서로 올라가요.<br>② 타이틀: NEW GAME 자물쇠가 풀려요. ③ NEW GAME: 대표님이 누르는 순간 → 새 게임 타이틀.</p>
         <label class="f">첫 화면 제목<input type="text" data-f="title" maxlength="40" value="${esc(draft.title)}" placeholder="1회차 CLEAR"></label>
         <label class="f">새 게임 타이틀 <small style="color:#7a7090">③ 마지막 화면 큰 글씨. 비우면 2027</small><input type="text" data-f="sub" maxlength="24" value="${esc(draft.sub)}" placeholder="예) AX GAME CHANGER"></label>
         <label class="f">메뉴명<input type="text" data-f="name" maxlength="30" value="${esc(draft.name)}" placeholder="비우면 엔딩 크레딧"></label>`;
