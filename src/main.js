@@ -2035,7 +2035,7 @@ function placeQuiz(r) {
 function quizVoidShow(restore) {
   if (!quizOn() || quizSt.q.phase !== "reveal") return;
   stage.querySelectorAll(".syncpop.qvoid").forEach((e) => e.remove());
-  syncPop(`<div class="sa-box" style="--c:#ffd84a"><small>${restore ? "운영진 판정" : "전원 오답!"}</small><div class="sa-ans">이번 문제는 무효</div><small>모두 살아남았어요 · 다음 문제로!</small></div>`, 3600, "ans qvoid");
+  syncPop(`<div class="sa-box" style="--c:#ffd84a"><small>🚫 운영진 판정</small><div class="sa-ans">무효!</div><small>이번 문제는 무효 · 탈락한 사람 모두 부활!</small></div>`, 3600, "ans qvoid");
   sfx.boom(); setTimeout(() => sfx.fanfare(), 500);
   if (restore) { quizSt.laser = null; for (const r of people) { if (r.d.npc || (quizSt.q.out || []).includes(r.d.id)) continue; if (r.zapped) { r.zapped = false; r.x = W / 2 + (Math.random() - 0.5) * 80; r.y = H - 20; } placeQuiz(r); } }
   for (const r of people) if (!r.d.npc && !r.zapped && !(quizSt.q.out || []).includes(r.d.id) && Math.random() < 0.5) r.sayG(choose(["휴~ 살았다", "무효다!", "살았다아", restore ? "돌아왔다!" : "다 틀렸어?!"]), 2);
@@ -2172,7 +2172,7 @@ function renderQuizBar() {
   const c = { O: 0, X: 0 }; Object.values(quizSt.votes).forEach((v) => c[v]++);
   if (q.phase === "end") { el.innerHTML = `<b>🏁 OX 퀴즈 끝!</b><span>모두 수고했어요</span>`; return; }
   if (q.phase === "ready") { el.innerHTML = `<small>OX QUIZ</small><b>곧 시작합니다!</b><span>휴대폰을 준비해 주세요 📱</span>`; return; }
-  el.innerHTML = `<small>Q${q.idx + 1}${q.total ? ` / ${q.total}` : ""}</small><b>${esc(q.q)}</b>${q.phase === "reveal" && quizSt.hl ? `<i class="ans ${q.a === "O" ? "o" : "x"}">정답 ${q.a === "O" ? "⭕" : "❌"}</i>` : ""}<span>⭕ ${c.O} · ❌ ${c.X}</span>${q.phase === "reveal" && quizSt.hl && q.void ? `<em class="qvoid">전원 오답 → 이번 문제 무효 · 모두 생존</em>` : ""}${q.phase === "reveal" && quizSt.hl && q.exp ? `<p class="qexp">${esc(q.exp)}</p>` : ""}`;
+  el.innerHTML = `<small>Q${q.idx + 1}${q.total ? ` / ${q.total}` : ""}</small><b>${esc(q.q)}</b>${q.phase === "reveal" && quizSt.hl ? `<i class="ans ${q.a === "O" ? "o" : "x"}">정답 ${q.a === "O" ? "⭕" : "❌"}</i>` : ""}<span>⭕ ${c.O} · ❌ ${c.X}</span>${q.phase === "reveal" && quizSt.hl && q.void ? `<em class="qvoid">🚫 이번 문제 무효 · 모두 생존</em>` : ""}${q.phase === "reveal" && quizSt.hl && q.exp ? `<p class="qexp">${esc(q.exp)}</p>` : ""}`;
 }
 
 // ---------- 🔤 초성 퀴즈: 큰 초성 타일 + 맞힌 순서(테이블·이름) ----------
