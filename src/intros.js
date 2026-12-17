@@ -19,6 +19,7 @@ import { AWARD_SCENES } from "./awardscenes.js";
 import { AWARD_SCENES_2 } from "./awardscenes2.js";
 import { SCENE_FARTRIP } from "./scene_fartrip.js";
 import { SCENE_BRIDGEHEAD } from "./scene_bridgehead.js";
+import { SCENE_BACKSTAGE } from "./scene_backstage.js";
 import { SCENE_FUN } from "./scene_fun.js";
 
 // 모든 장면은 192×108 픽셀 캔버스에 그린다(화면에 꽉 차게 pixelated로 키움)
@@ -537,6 +538,7 @@ export const SCENES = {
   // v3 엑셀: 10 가장 먼 출장 · 15 교두보를 세운 사람들(U NAD)
   ...SCENE_FARTRIP,
   ...SCENE_BRIDGEHEAD,
+  ...SCENE_BACKSTAGE,
   ...SCENE_FUN,
 };
 const hexRGB = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
@@ -616,6 +618,8 @@ export const INTROS = {
     preview: { no: 15, title: "교두보를 세운 사람들", sub: "U NAD", names: ["박진우", "정승훈", "임형조"] } }),
   thaw: defineIntro({ label: "16 언 땅을 깨우는 햇살 — 눈 녹고 새싹·숲", scene: "thaw", cast: { enter: "rise" }, fallbackTitle: "언 땅을 깨우는 햇살",
     preview: { no: 16, title: "언 땅을 깨우는 햇살", sub: "SAFE U Div.", names: ["한아름", "김홍규", "정승일", "조용준", "오정훈", "이동현", "최유림", "김해욱", "이강록", "이정환", "김주리", "김지현", "염정호", "김양희", "유준하"] } }),
+  backstage: defineIntro({ label: "17 무대 뒤의 조명 — 무대를 비추던 조명이 돌아서 무대 뒤를", scene: "backstage", cast: { enter: "beam", color: "255,230,180", pose: "bow" }, fallbackTitle: "무대 뒤의 조명",
+    preview: { no: 17, title: "무대 뒤의 조명", sub: "경영전략실", names: ["장아나", "김도연", "김민지", "최준서"] } }),
   // ⭐ 특별상: 상 이름 → 메뉴 '문구'를 한 줄씩 장면에 맞춰 → 마지막에 수상자·상 이름 공개(장면의 story)
   commute: defineIntro({ kind: "special", label: "⭐ 도시 횡단 여행자상 — 매일 아침 도시를 가로지르는 출근 여행", scene: "commute", fallbackTitle: "도시 횡단 여행자상",
     preview: { no: 17, title: "도시 횡단 여행자상", sub: "특별상", names: ["최정욱"], desc: "이분의 하루는 출근이 아니라 여행으로 시작됩니다.\n매일 아침 도시 하나를 가로질러 회사에 도착하셨습니다.\n1년 동안 오간 거리를 더하면, 지구 반 바퀴쯤은 돌고 계실 겁니다." } }),
