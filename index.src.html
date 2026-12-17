@@ -348,10 +348,10 @@
   .cv-pts { text-decoration: none; color: #1c1624; background: #5ae08a; padding: 0 .4cqw; font-size: .85em; }
   #stage:has(.syncpop.ans) #quizBar, #stage:has(.syncpop.ans) #syncBar, #stage:has(.syncpop.rank) #syncBar, #stage:has(.syncpop.rank) #choView, #stage:has(.syncpop.rank) #raceView, #stage:has(.syncpop.rank) #quizBar { visibility: hidden; }
   .syncpop.rank { background: #0b0a1aee; animation: none; justify-content: flex-start; padding-top: 4cqh; }
-  .rk-box { width: 72cqw; display: flex; flex-direction: column; align-items: center; gap: 1cqh; }
+  .rk-box { width: 82cqw; display: flex; flex-direction: column; align-items: center; gap: 1cqh; }
   .rk-box > small { font-size: 1.8cqw; letter-spacing: .06em; color: #ff8ad8; } .rk-h { font-size: 3.4cqw; color: #fff; margin-bottom: 1cqh; }
   .rk-list { position: relative; width: 100%; }
-  .rk-row { position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: 1.2cqw; padding: 0 1.4cqw; box-sizing: border-box; border-bottom: .25cqh solid #0b0a1a; background: #1c1630; font-size: 2cqw; color: #d6defc; transition: top 1s cubic-bezier(.5,0,.2,1), height 1s cubic-bezier(.5,0,.2,1), font-size 1s, background .4s; font-size: 1.5cqw; color: #9a90b0; background: #15101f; }
+  .rk-row { position: absolute; display: flex; align-items: center; gap: 1.2cqw; padding: 0 1.4cqw; box-sizing: border-box; border-bottom: .25cqh solid #0b0a1a; background: #1c1630; font-size: 2cqw; color: #d6defc; transition: top 1s cubic-bezier(.5,0,.2,1), left 1s cubic-bezier(.5,0,.2,1), width 1s cubic-bezier(.5,0,.2,1), height 1s cubic-bezier(.5,0,.2,1), font-size 1s, background .4s; font-size: 1.5cqw; color: #9a90b0; background: #15101f; }
   .rk-row.go { z-index: 1; } .rk-row.first { background: #3a2a10; box-shadow: inset 0 0 0 .3cqw #ffd84a; }
   .rk-row.big { font-size: 4cqw; color: #fff; background: #241c3c; border-bottom-width: .6cqh; }
   .rk-row.big .rk-n { width: 6cqw; font-size: 5cqw; } .rk-row.big .rk-v { width: 12cqw; font-size: 4.4cqw; } .rk-row.big .rk-g, .rk-row.big .rk-d { font-size: 2.2cqw; width: auto; }
@@ -359,6 +359,17 @@
   .rk-row.r2 { box-shadow: inset 0 0 0 .3cqw #d6defc; } .rk-row.r3 { box-shadow: inset 0 0 0 .3cqw #d08a4a; }
   .rk-row .pxe { height: 1em; width: auto; vertical-align: -.1em; }
   .rk-n { width: 2.6cqw; color: #ffd84a; font-weight: normal; } .rk-t { flex: 1; color: #fff; }
+  /* 4등부터: 격자 칸. 윗줄 [등수][테이블][▲▼], 아랫줄 [+점수][현재 점수 크게]. 글자 크기는 칸 높이(--ch)에 맞춘다 */
+  /* 윗줄은 위에, 점수 줄은 아래에 붙인다. 글자는 두 줄(1.05em + 1.5em)과 위아래 여백이 칸 높이 안에 들어가는 크기까지만 키운다 */
+  .rk-row.cell { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; align-content: space-between; align-items: center; gap: 0 .9cqw; /* 줄 간격 0: 기본 .rk-row의 gap(가로 폭 기준)이 넓은 화면에서 점수를 밀어내던 문제 */ padding: .7cqh 1.2cqw; border-bottom: 0; overflow: hidden;
+    background: #1c1630; box-shadow: inset 0 0 0 .25cqw #3a3260; color: #fff; font-size: min(calc((var(--ch) - 2) * .36cqh), calc(var(--cw) * .13cqw)); line-height: 1.05; }
+  .rk-row .sh, .rk-row.cell .lg { display: none; } .rk-row.cell .sh { display: inline; } /* 칸에서는 '12번'처럼 짧게 */
+  .rk-row.cell .rk-n { grid-area: 1 / 1; width: auto; min-width: 1.2em; }
+  .rk-row.cell .rk-t { grid-area: 1 / 2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rk-row.cell .rk-d { grid-area: 1 / 3; width: auto; font-size: .7em; }
+  /* 아랫줄 두 칸은 가운데 칸(1fr)에 걸쳐 놓아 윗줄 테이블 이름 폭을 빼앗지 않는다 */
+  .rk-row.cell .rk-g { grid-area: 2 / 1 / 3 / 3; justify-self: start; font-size: .7em; }
+  .rk-row.cell .rk-v { grid-area: 2 / 2 / 3 / 4; justify-self: end; width: auto; font-size: 1.5em; color: #ffd84a; line-height: .95; }
   .rk-g { font-style: normal; font-size: 1.5cqw; color: #1c1624; background: #5ae08a; padding: 0 .5cqw; }
   .rk-row .rk-d { font-style: normal; width: 3.4cqw; font-size: 1.5cqw; opacity: 0; transition: opacity .3s .9s; } .rk-row.go .rk-d { opacity: 1; }
   .rk-d.up { color: #5ae08a; } .rk-d.dn { color: #ff6a7a; }

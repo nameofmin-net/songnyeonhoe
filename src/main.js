@@ -2000,22 +2000,28 @@ function quizAward(q) {
 function showRanking(title, before, after) {
   const ts = [...new Set([...Object.values(allTables()), ...Object.keys(after), ...Object.keys(before)])].filter(Boolean);
   const order = (sc) => [...ts].sort((a, b) => (sc[b] || 0) - (sc[a] || 0) || a.localeCompare(b, "ko", { numeric: true }));
-  const o0 = order(before), o1 = order(after), BIG = 11, SM = 3.4, GAP = 1.6; // 1~3등은 크게, 4등부터 작게(cqh)
-  const Y = (r) => (r < 3 ? r * BIG : 3 * BIG + GAP + (r - 3) * SM), Hh = (r) => (r < 3 ? BIG : SM);
+  const o0 = order(before), o1 = order(after);
+  // 1~3등: 가로로 긴 큰 줄 · 4등부터: 격자 칸(테이블 이름 위, 점수 크게 아래). 가로는 %, 세로는 cqh
+  const n = ts.length, rest = Math.max(0, n - 3), BIG = 11, GAP = 2, GV = 1.4, GH = 1.4;
+  const C = rest <= 3 ? 3 : rest <= 12 ? 4 : rest <= 20 ? 5 : 6, ROWS = Math.ceil(rest / C);
+  const CH = ROWS ? Math.min(11, Math.max(6, (42 - (ROWS - 1) * GV) / ROWS)) : 0, CW = (100 - (C - 1) * GH) / C;
+  const pos = (r) => (r < 3 ? [0, r * BIG, 100, BIG] : [((r - 3) % C) * (CW + GH), 3 * BIG + GAP + Math.floor((r - 3) / C) * (CH + GV), CW, CH]);
+  const place = (el, r) => { const [x, y, w, h] = pos(r); el.style.left = x + "%"; el.style.top = y + "cqh"; el.style.width = w + "%"; el.style.height = h + "cqh"; };
+  const listH = rest ? 3 * BIG + GAP + ROWS * CH + (ROWS - 1) * GV : n * BIG;
   const rk = (o, t) => o.indexOf(t);
-  const rows = ts.map((t) => { const r0 = rk(o0, t), r1 = rk(o1, t), d = r0 - r1, gain = (after[t] || 0) - (before[t] || 0);
-    return `<div class="rk-row${r0 < 3 ? " big" : ""}" data-t="${esc(t)}" data-to="${r1}" data-v0="${before[t] || 0}" data-v1="${after[t] || 0}" style="top:${Y(r0)}cqh;height:${Hh(r0)}cqh">
-      <b class="rk-n">${r0 + 1}</b><span class="rk-t">${esc(tableLabel(t))}</span>${gain ? `<i class="rk-g">+${gain}</i>` : ""}<em class="rk-d ${d > 0 ? "up" : d < 0 ? "dn" : ""}">${d > 0 ? `▲${d}` : d < 0 ? `▼${-d}` : ""}</em><strong class="rk-v">${before[t] || 0}</strong></div>`; }).join("");
+  const rows = ts.map((t) => { const r0 = rk(o0, t), r1 = rk(o1, t), d = r0 - r1, gain = (after[t] || 0) - (before[t] || 0), [x, y, w, h] = pos(r0);
+    return `<div class="rk-row${r0 < 3 ? " big" : " cell"}" data-t="${esc(t)}" data-to="${r1}" data-v0="${before[t] || 0}" data-v1="${after[t] || 0}" style="left:${x}%;top:${y}cqh;width:${w}%;height:${h}cqh">
+      <b class="rk-n">${r0 + 1}</b><span class="rk-t"><span class="lg">${esc(tableLabel(t))}</span><span class="sh">${esc(/^\d+$/.test(t) ? t + "번" : String(t).replace(/\s*테이블$/, ""))}</span></span>${gain ? `<i class="rk-g">+${gain}</i>` : ""}<em class="rk-d ${d > 0 ? "up" : d < 0 ? "dn" : ""}">${d > 0 ? `▲${d}` : d < 0 ? `▼${-d}` : ""}</em><strong class="rk-v">${before[t] || 0}</strong></div>`; }).join("");
   sfx.drumroll(1.2);
   setTimeout(() => {
     stage.querySelectorAll(".syncpop.rank").forEach((e) => e.remove());
-    const box = syncPop(`<div class="rk-box"><small>${esc(title)}</small><div class="rk-h">현재 테이블 등수</div><div class="rk-list" style="height:${Y(ts.length - 1) + SM}cqh">${rows}</div></div>`, 600000, "rank");
+    const box = syncPop(`<div class="rk-box"><small>${esc(title)}</small><div class="rk-h">현재 테이블 등수</div><div class="rk-list" style="height:${listH}cqh;--ch:${CH};--cw:${(CW * 0.772).toFixed(2)}">${rows}</div></div>`, 600000, "rank");
     setTimeout(() => {
       let moved = false;
       box.querySelectorAll(".rk-row").forEach((el) => {
         const to = +el.dataset.to, v0 = +el.dataset.v0, v1 = +el.dataset.v1;
-        if (parseFloat(el.style.top) !== Y(to)) moved = true;
-        el.style.top = Y(to) + "cqh"; el.style.height = Hh(to) + "cqh"; el.classList.toggle("big", to < 3); el.classList.toggle("r1", to === 0); el.classList.toggle("r2", to === 1); el.classList.toggle("r3", to === 2); el.classList.add("go"); el.querySelector(".rk-n").textContent = to + 1;
+        if (rk(o0, el.dataset.t) !== to) moved = true;
+        place(el, to); el.classList.toggle("big", to < 3); el.classList.toggle("cell", to >= 3); el.classList.toggle("r1", to === 0); el.classList.toggle("r2", to === 1); el.classList.toggle("r3", to === 2); el.classList.add("go"); el.querySelector(".rk-n").textContent = to + 1;
         if (to === 0 && v1 > 0) el.classList.add("first");
         const st = performance.now(), num = el.querySelector(".rk-v");
         const tick = (now) => { const k = Math.min(1, (now - st) / 900); num.textContent = Math.round(v0 + (v1 - v0) * k); if (k < 1) requestAnimationFrame(tick); };
@@ -2276,5 +2282,11 @@ if (params.has("transdemo")) setTimeout(() => {
   setTimeout(() => { applyQuiz(null, {}); applySync({ on: true, idx: -1, total: 1, phase: "ready", q: "", opts: [] }, {}); scoreVis(); }, 7000);
   setTimeout(() => { applySync(null, {}); scoreVis(); }, 13000);
 }, 2000);
+// 미리보기: ?rankdemo=12 — 게임 결과 순위판만(테이블 수 지정, 서버·점수 영향 없음). 게임 전 점수 → 몇 테이블이 점수를 얻어 순위가 바뀐다
+if (params.has("rankdemo")) setTimeout(() => {
+  const n = Math.max(1, Math.min(30, +params.get("rankdemo") || 12)), before = {}, after = {};
+  for (let i = 1; i <= n; i++) { before[i] = ((i * 37) % 9) * 100; after[i] = before[i] + (i % 3 === 0 ? 300 : i % 4 === 0 ? 100 : 0); }
+  showRanking("OX 퀴즈 결과", before, after);
+}, 1500);
 // 미리보기: ?racedemo — 달리기 결과 화면(평균 걸음 수)만
 if (params.has("racedemo")) setTimeout(() => { const ts = [...new Set(Object.values(allTables()))].slice(0, 6); const n = Date.now(); const totals = {}, players = {}; ts.forEach((t, i) => { players[t] = 4 + (i % 4); totals[t] = Math.round(players[t] * (150 - i * 12)); }); applyRace({ on: true, phase: "end", dur: 20000, startAt: n - 25000, endAt: n - 4000, totals, players, gain: { [ts[0]]: 300, [ts[1]]: 200, [ts[2]]: 100 } }); scoreVis(); }, 2500);
