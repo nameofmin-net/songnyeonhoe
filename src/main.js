@@ -15,7 +15,8 @@ import { drawSpecial, floatOf } from "./special.js";
 import { createCurtain } from "./curtain.js";
 import { QR } from "./qrdata.js";
 import { buildOfficeBg, officeLayout } from "./office.js";
-import { buildQuizBg, drawDoll, WALL, O_ZONE, X_ZONE, setQuizW } from "./quiz.js";
+import { dollSprite } from "./doll.js";
+import { buildQuizBg, WALL, O_ZONE, X_ZONE, setQuizW } from "./quiz.js";
 import { createStage } from "./stagebg.js";
 import { mountStadium } from "./stadium.js";
 import { sfx, setSound, soundOn, savedPref, setTrack, setMusic } from "./audio.js";
@@ -1753,39 +1754,32 @@ function applyQuiz(q, votes) {
   renderQuizBar();
 }
 // ---------- 광장 영희: 40×78로 그린 뒤 DOLL_K배로 키워 찍는다 ----------
-const DOLL_K = 1.6, dollF = createFrame(40, 78), dollP = painterFor(dollF);
+const DOLL_K = 1.6;
+// 고개 돌리기: 뒤(0) ↔ 정면(1)을 0.36초에 걸쳐 4단계로 돌아본다. 숨쉬기 2초 주기
+let dollTurn = 0, dollLastT = 0;
 function drawBigDoll(cx, footY, front, eyes, t) {
-  dollF.color.fill(0); dollF.light.fill(0);
-  drawDoll(dollP, 20, 77, front, false, t);
-  const Wd = Math.round(40 * DOLL_K), Hd = Math.round(78 * DOLL_K), x0 = Math.round(cx - Wd / 2), y0 = Math.round(footY - 77 * DOLL_K), Cc = frame.color;
-  for (let y = 0; y < Hd; y++) {
+  const dt = Math.min(0.1, Math.max(0, t - dollLastT)); dollLastT = t;
+  dollTurn = front ? Math.min(1, dollTurn + dt / 0.36) : Math.max(0, dollTurn - dt / 0.36);
+  const turn = Math.round(dollTurn * 3), sp = dollSprite(turn, eyes && turn === 3, Math.floor(t / 1) % 2);
+  const x0 = Math.round(cx - sp.w / 2), y0 = Math.round(footY - 77 * DOLL_K), Cc = frame.color;
+  // 모래 위 그림자(가운데 진하게)
+  const p = painterFor(frame);
+  for (let i = -30; i <= 30; i++) for (let k = 0; k < 4; k++) { const a = 0.32 * (1 - Math.abs(i) / 32) * (1 - k / 4); if (a > 0) p.blendPx(cx + i, Math.round(footY) + 1 + k - 1, 0xff1a120c, a); }
+  for (let y = 0; y < sp.h; y++) {
     const sy = y0 + y; if (sy < 0 || sy >= H) continue;
-    const ry = Math.min(77, Math.floor(y / DOLL_K)) * 40;
-    for (let x = 0; x < Wd; x++) {
-      const c = dollF.color[ry + Math.min(39, Math.floor(x / DOLL_K))]; if (!c) continue;
-      const sx = x0 + x; if (sx >= 0 && sx < W) Cc[sy * W + sx] = c;
-    }
+    for (let x = 0; x < sp.w; x++) { const c = sp.buf[y * sp.w + x]; if (!c) continue; const sx = x0 + x; if (sx >= 0 && sx < W) Cc[sy * W + sx] = c; }
   }
-  if (front) { // 눈(빨간 눈이면 빛나게)은 키운 크기에 맞춰 다시 찍는다
-    const p = painterFor(frame), ec = eyes ? C("#ff2a2a") : C("#1c1624");
-    for (const ex of [-5.5, 5.5]) {
-      const X = cx + ex * DOLL_K, Y = footY - (76 - 16.5) * DOLL_K;
-      p.ellipse(X, Y, 2.1 * DOLL_K * 0.6, 2.2 * DOLL_K * 0.6, ec);
-      if (eyes) p.light(X, Y, C("#ff3030"), 1.4);
-    }
-  }
+  if (eyes && turn === 3) for (const ex of [-5.5, 5.5]) p.light(cx + ex * DOLL_K, footY - (76 - 16.5) * DOLL_K, C("#ff3030"), 1.4);
 }
 // ---------- 영희 필살기 컷인 ----------
 let dollFaceURL = null;
 // 컷인 얼굴 = 광장 영희(빨간 눈)의 머리 부분을 그대로 잘라 크게
 function dollFace() {
   if (dollFaceURL) return dollFaceURL;
-  const f = createFrame(40, 78), p = painterFor(f);
-  drawDoll(p, 20, 77, true, true, 0);
-  const X0 = 3, Y0 = 0, w = 34, h = 31;
+  const sp = dollSprite(3, true, 0), X0 = 4, Y0 = 0, w = 56, h = 50;
   const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
   const g = cv.getContext("2d"), img = g.createImageData(w, h), buf = new Uint32Array(img.data.buffer);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) buf[y * w + x] = f.color[(Y0 + y) * 40 + X0 + x];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) buf[y * w + x] = sp.buf[(Y0 + y) * sp.w + X0 + x];
   g.putImageData(img, 0, 0);
   return (dollFaceURL = cv.toDataURL());
 }
