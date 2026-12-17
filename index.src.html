@@ -12,15 +12,17 @@
   body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 8px 12px; overflow: hidden; }
   .row { display: flex; gap: 12px; align-items: stretch; justify-content: center; max-width: 100%; }
   #stage { position: relative; flex: none; box-shadow: 0 0 0 3px #1c1624, 0 0 0 6px var(--line), 0 20px 60px #000a; }
-  /* OX 퀴즈 문제 띠 */
-  #quizBar { position: absolute; left: 2cqw; top: 2.5cqh; z-index: 4; display: flex; flex-direction: column; align-items: center; gap: .6cqh; padding: 1.2cqh 3cqw; background: #f6ead0; color: #1c1624; border: .4cqw solid #1c1624; box-shadow: 0 .6cqh 0 #1c1624; max-width: 34cqw; text-align: center; pointer-events: none; }
+  /* OX 퀴즈 문제 띠: 왼쪽 하늘(인형 왼쪽)에만. 16:9에서 긴 문제+해설이어도 O 원(무대 높이 48%~) 위에서 끝나게
+     폭은 인형 왼쪽 끝(50cqw - 인형 반폭 약 9cqh)까지, 정답이 나오면 문제 글자는 줄이고 정답·해설에 자리를 준다 */
+  #quizBar { position: absolute; left: 2cqw; top: 2.5cqh; z-index: 4; display: flex; flex-direction: column; align-items: center; gap: .6cqh; padding: 1.2cqh 2cqw; background: #f6ead0; color: #1c1624; border: .4cqw solid #1c1624; box-shadow: 0 .6cqh 0 #1c1624; max-width: min(40cqw, calc(46cqw - 9cqh)); text-align: center; pointer-events: none; }
   #quizBar[hidden] { display: none; }
   #quizBar small { font-size: 1.5cqw; color: #c8327a; letter-spacing: .06em; }
-  #quizBar b { font-size: 2.6cqw; line-height: 1.35; word-break: keep-all; }
+  #quizBar b { font-size: 2.2cqw; line-height: 1.3; word-break: keep-all; text-wrap: balance; transition: font-size .3s; }
+  #quizBar:has(.ans) b { font-size: 1.6cqw; }
   #quizBar span { font-size: 1.5cqw; color: #6a5a4a; }
-  #quizBar .ans { font-style: normal; font-size: 3.6cqw; font-weight: bold; animation: callPop .5s cubic-bezier(.22,1,.36,1); }
+  #quizBar .ans { font-style: normal; font-size: 3cqw; line-height: 1.1; font-weight: bold; animation: callPop .5s cubic-bezier(.22,1,.36,1); }
   #quizBar .ans.o { color: #2f6ad8; } #quizBar .ans.x { color: #d83a3a; }
-  #quizBar .qexp { margin: .4cqh 0 0; max-width: 62cqw; font-size: 1.5cqw; line-height: 1.5; color: #4a3a2a; word-break: keep-all; text-wrap: balance; }
+  #quizBar .qexp { margin: .4cqh 0 0; font-size: 1.35cqw; line-height: 1.45; color: #4a3a2a; word-break: keep-all; text-wrap: balance; }
   @keyframes callPop { from { transform: scale(1.6); opacity: 0; } to { transform: none; opacity: 1; } }
   /* 시상식 무대: 빨간 커튼 */
   #stage { container-type: size; background: #0b0a1a; }
@@ -357,6 +359,7 @@
   .rv-board { position: absolute; left: 38%; width: 24%; top: 1.1%; height: 7.9%; display: flex; align-items: center; justify-content: center; gap: 1.2cqw; }
   .rv-board small { font-size: 1.3cqw; letter-spacing: .14em; color: #9ad8ff; } .rv-time { font-size: 2.6cqw; color: #ffd84a; }
   .rv-runners { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+  .rv-lab { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; } /* 레인 번호는 사람보다 위 */
   #raceView .rv-cd { z-index: 5; } #raceView .rv-end { z-index: 6; }
   .rv-run { position: absolute; transform: translate(-50%, -100%); transition: left .8s linear; height: calc(13cqh * var(--s)); }
   .rv-run img { height: 100%; image-rendering: pixelated; animation: rvBob .26s steps(2) infinite; filter: drop-shadow(0 .4cqh 0 #0007); }
@@ -403,18 +406,19 @@
   .rk-list { position: relative; width: 100%; }
   .rk-row { position: absolute; display: flex; align-items: center; gap: 1.2cqw; padding: 0 1.4cqw; box-sizing: border-box; border-bottom: .25cqh solid #0b0a1a; background: #1c1630; font-size: 2cqw; color: #d6defc; transition: top 1s cubic-bezier(.5,0,.2,1), left 1s cubic-bezier(.5,0,.2,1), width 1s cubic-bezier(.5,0,.2,1), height 1s cubic-bezier(.5,0,.2,1), font-size 1s, background .4s; font-size: 1.5cqw; color: #9a90b0; background: #15101f; }
   .rk-row.go { z-index: 1; } .rk-row.first { background: #3a2a10; box-shadow: inset 0 0 0 .3cqw #ffd84a; }
-  .rk-row.big { font-size: 4cqw; color: #fff; background: #241c3c; border-bottom-width: .6cqh; }
-  .rk-row.big .rk-n { width: 6cqw; font-size: 5cqw; } .rk-row.big .rk-v { width: 12cqw; font-size: 4.4cqw; } .rk-row.big .rk-g, .rk-row.big .rk-d { font-size: 2.2cqw; width: auto; }
+  /* 1~3등 큰 줄: 글자는 줄 높이(11cqh)의 절반 남짓만 — 예전엔 등수 숫자(5cqw)가 줄 높이를 거의 채워 윗테두리에 닿았다. 양옆도 넉넉히 */
+  .rk-row.big { font-size: min(6cqh, 3.6cqw); color: #fff; background: #241c3c; border-bottom-width: .6cqh; padding: 0 2.6cqw; gap: 1.6cqw; }
+  .rk-row.big .rk-n { width: 1.9em; font-size: 1.1em; } .rk-row.big .rk-v { width: auto; min-width: 3.2em; font-size: 1.1em; } .rk-row.big .rk-g, .rk-row.big .rk-d { font-size: 2.2cqw; width: auto; }
   .rk-row.r1 { background: #4a3510; box-shadow: inset 0 0 0 .4cqw #ffd84a; }
   .rk-row.r2 { box-shadow: inset 0 0 0 .3cqw #d6defc; } .rk-row.r3 { box-shadow: inset 0 0 0 .3cqw #d08a4a; }
   .rk-row .pxe { height: 1em; width: auto; vertical-align: -.1em; }
-  .rk-n { width: 2.6cqw; color: #ffd84a; font-weight: normal; } .rk-t { flex: 1; color: #fff; }
+  .rk-n { width: 2.6cqw; color: #ffd84a; font-weight: normal; white-space: nowrap; } .rk-row .rk-n small { font-size: .5em; margin-left: .1em; color: inherit; letter-spacing: 0; text-shadow: none; } /* '1등': 등은 작게(.syncpop small 글자 스타일은 안 물려받게) */ .rk-t { flex: 1; color: #fff; }
   /* 4등부터: 격자 칸. 윗줄 [등수][테이블][▲▼], 아랫줄 [+점수][현재 점수 크게]. 글자 크기는 칸 높이(--ch)에 맞춘다 */
   /* 윗줄은 위에, 점수 줄은 아래에 붙인다. 글자는 두 줄(1.05em + 1.5em)과 위아래 여백이 칸 높이 안에 들어가는 크기까지만 키운다 */
-  .rk-row.cell { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; align-content: space-between; align-items: center; gap: 0 .9cqw; /* 줄 간격 0: 기본 .rk-row의 gap(가로 폭 기준)이 넓은 화면에서 점수를 밀어내던 문제 */ padding: .7cqh 1.2cqw; border-bottom: 0; overflow: hidden;
-    background: #1c1630; box-shadow: inset 0 0 0 .25cqw #3a3260; color: #fff; font-size: min(calc((var(--ch) - 2) * .36cqh), calc(var(--cw) * .13cqw)); line-height: 1.05; }
+  .rk-row.cell { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; align-content: space-between; align-items: center; gap: 0 .9cqw; /* 줄 간격 0: 기본 .rk-row의 gap(가로 폭 기준)이 넓은 화면에서 점수를 밀어내던 문제 */ padding: 1cqh 1.5cqw; border-bottom: 0; overflow: hidden;
+    background: #1c1630; box-shadow: inset 0 0 0 .25cqw #3a3260; color: #fff; font-size: min(calc((var(--ch) - 2.6) * .38cqh), calc(var(--cw) * .12cqw)); line-height: 1.05; } /* 위아래 여백 1cqh씩 + 두 줄(약 2.5em)이 칸 높이 안에 */
   .rk-row .sh, .rk-row.cell .lg { display: none; } .rk-row.cell .sh { display: inline; } /* 칸에서는 '12번'처럼 짧게 */
-  .rk-row.cell .rk-n { grid-area: 1 / 1; width: auto; min-width: 1.2em; }
+  .rk-row.cell .rk-n { grid-area: 1 / 1; width: auto; min-width: 1.6em; }
   .rk-row.cell .rk-t { grid-area: 1 / 2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .rk-row.cell .rk-d { grid-area: 1 / 3; width: auto; font-size: .7em; }
   /* 아랫줄 두 칸은 가운데 칸(1fr)에 걸쳐 놓아 윗줄 테이블 이름 폭을 빼앗지 않는다 */

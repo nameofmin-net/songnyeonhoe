@@ -325,6 +325,8 @@ class Resident {
   get busy() { return this.state === "chat" || this.state === "ride" || this.fx.some((f) => f.loop); }
   // prio 1 = 사람이 직접 한 말(채팅·입장 인사·이모티콘), 0 = 저절로 나오는 잡담(자리가 없으면 생략됨 — drawOverlay)
   say(text, dur, prio = 0) { const now = performance.now() / 1000; this.speech = { text, until: now + (dur ?? 2.4 + text.length * 0.09), at: now, prio }; }
+  // 게임 대사: 게임 중엔 바로 옆(말풍선 크기만큼)에 말풍선이 떠 있으면 건너뛴다 — 무리 속 말풍선끼리 겹쳐 글자가 안 읽히던 문제. 채팅·입장 한마디는 say 그대로
+  sayG(text, dur) { if (gameLines() && people.some((q) => q !== this && q.speech && Math.abs(q.x - this.x) < 180 / S && Math.abs(q.y - this.y) < 50 / S)) return false; this.say(text, dur); return true; }
   pop(kind) { this.icon = { kind: kind ?? choose(ICON_KEYS), t: 0, dur: rnd(1.8, 2.8) }; }
   play(mod, loop, dur) {
     const fx = createFx(mod, { x: Math.round(this.x), y: Math.round(this.y), actor: this.actor, seed: this.d.id * 7 + Math.floor(Math.random() * 99) });
@@ -333,8 +335,8 @@ class Resident {
   react() {
     const r = Math.random();
     if (this.state === "ride") { this.say(choose(this.d.rideLines || this.d.lines || LINES)); return; }
-    if (this.d.npc && r < 0.6) { this.say(choose(gameLines() || this.d.lines)); if (Math.random() < 0.4) this.play(confetti, false); this.hop = 0.7; return; }
-    if (gameLines() && !this.d.npc) { if (r < 0.2) this.say(choose(gameLines())); return; } // 게임 중엔 대사만(이모지·이펙트 X)
+    if (this.d.npc && r < 0.6) { this.sayG(choose(gameLines() || this.d.lines)); if (Math.random() < 0.4) this.play(confetti, false); this.hop = 0.7; return; }
+    if (gameLines() && !this.d.npc) { if (r < 0.2) this.sayG(choose(gameLines())); return; } // 게임 중엔 대사만(이모지·이펙트 X)
     if (r < 0.34) { const g = gameLines(); this.say(g ? choose(g) : this.message && Math.random() < 0.35 ? this.message : choose(LINES)); }
     else if (r < 0.62) this.pop();
     else if (r < 0.74) { this.play(exclamation, false); }
@@ -419,7 +421,7 @@ class Resident {
       }
       if (!blocked(nx, ny) || blocked(this.x, this.y)) { this.x = nx; this.y = ny; } else { this.state = "idle"; this.timer = rnd(0.3, 1); }
       if (Math.abs(vx) > Math.abs(vy) * 0.9) { this.dir = 2; this.flip = vx < 0; } else this.dir = vy > 0 ? 0 : 1;
-      if (Math.random() < dt * (this.d.npc ? 0.09 : 0.04)) this.say(choose(gameLines() || this.d.lines || LINES));
+      if (Math.random() < dt * (this.d.npc ? 0.09 : 0.04)) this.sayG(choose(gameLines() || this.d.lines || LINES));
     } else if (this.state === "chat") {
       if ((this.timer -= dt) <= 0) { this.state = "idle"; this.timer = rnd(0.5, 1.5); }
     } else {
@@ -476,8 +478,9 @@ class Resident {
     if (this.dance > 0) return;
     if (this.timer > 0) { this.timer -= dt; return; }
     this.state = s.stand ? "idle" : "sit"; this.dir = s.face ?? 1; this.flip = !!s.flip;
-    const lines = this.d.name === CEO_NAME ? CEO_LINES : this.d.npc ? this.d.lines : gameLines() || SIT_LINES;
-    if (Math.random() < dt * (this.d.name === CEO_NAME ? 0.12 : this.d.npc ? 0.05 : 0.012)) this.say(choose(lines), 3.2);
+    // 게임 중엔 대표님도 게임 대사(예전엔 싱크로율 무리 속에서도 '시상식을 시작하겠습니다'를 자주 말했다)
+    const g = gameLines(), ceo = this.d.name === CEO_NAME && !g, lines = ceo ? CEO_LINES : this.d.npc ? this.d.lines : g || SIT_LINES;
+    if (Math.random() < dt * (ceo ? 0.12 : this.d.npc ? 0.05 : 0.012)) this.sayG(choose(lines), 3.2);
   }
   /** 복장이 바뀌면 스프라이트·이펙트용 실루엣을 다시 만든다 */
   setStyle(st) {
@@ -659,8 +662,8 @@ function drawOverlay() {
   // 왼쪽 아래 QR 배지가 떠 있으면 그 높이의 글자는 배지 오른쪽으로 비켜 선다
   const qr = qrVis ? QRB : null, minX = (y) => (qr && y > qr.y0 * S ? qr.x1 * S + 4 : 4);
 
-  // 현수막(퀴즈 운동장·싱크로율 스튜디오에선 숨김 — 문제 띠 뒤로 비쳐 보임)
-  if (!quizVis && !officeOn && !(syncSt.vis && syncSt.scene)) {
+  // 현수막(퀴즈 운동장·싱크로율 화면에선 숨김 — 싱크로율 질문판·정답판 뒤로 비쳐 글자가 겹쳐 보였다)
+  if (!quizVis && !officeOn && !syncSt.vis) {
     const cx = CX * S, cy = 30 * S;
     c.font = `bold ${big}px Galmuri14, "Apple SD Gothic Neo", sans-serif`;
     const t = "🎉 2026 U PLEAT 송년회 🎉", tw = c.measureText(t).width + 24;
@@ -1915,7 +1918,8 @@ const QUIZ_LINES = ["이거 O 아니야?", "X 같은데…", "무궁화 꽃이�
 function spotIn(zone) { for (let i = 0; i < 40; i++) { const a = Math.random() * 6.28, d = Math.sqrt(Math.random()) * (zone.r - 14); const x = zone.x + Math.cos(a) * d, y = zone.y + Math.sin(a) * d * 0.8; if (y > WALL + 20 && y < H - 8) return { x, y }; } return { x: zone.x, y: zone.y }; }
 function middleSpot() { return { x: W / 2 + (Math.random() - 0.5) * 70, y: WALL + 34 + Math.random() * (H - WALL - 48) }; }
 function placeQuiz(r) {
-  if (r.d.npc) { r.seat = { x: r.d.id === -1 ? CX - 60 : CX + 60, y: WALL + 22, stand: true, face: 0 }; return; }
+  // 산타·루돌프는 인형 오른쪽에 나란히(왼쪽 자리는 문제판 바로 밑이라 말풍선이 판 뒤로 숨었다)
+  if (r.d.npc) { r.seat = { x: r.d.id === -1 ? CX + 52 : CX + 98, y: WALL + 22, stand: true, face: 0 }; return; }
   const v = quizSt.votes[r.d.id];
   if (!v) { r.seat = null; if (r.state === "sit") r.state = "idle"; r.timer = Math.random() * 1.5; return; } // 안 고른 사람은 운동장을 자유롭게 돌아다님
   const s = v === "O" ? spotIn(O_ZONE) : spotIn(X_ZONE);
@@ -1934,7 +1938,7 @@ function applyQuiz(q, votes) {
         // 담장 위(운동장 밖)에 있던 사람은 전환되는 순간 운동장 안으로 내린다
         if (r.y < WALL + 20) { r.y = WALL + 22 + Math.random() * 40; r.x = Math.max(20, Math.min(W - 20, r.x)); } }
       // 인형이 떨어진 뒤: 모두 어리둥절 → 잠시 뒤 준비 광장(가운데)으로
-      setTimeout(() => { if (!quizOn()) return; for (const r of people) { r.dir = 0; r.state = "idle"; r.timer = 3; r.play(FX.confused, true, 2.2); if (Math.random() < 0.45) r.say(choose(["뭐야?!", "저게 뭐야…", "어디야 여기?", "헉 인형이…", "???"]), 2); } }, 1500);
+      setTimeout(() => { if (!quizOn()) return; for (const r of people) { r.dir = 0; r.state = "idle"; r.timer = 3; r.play(FX.confused, true, 2.2); if (Math.random() < 0.45) r.sayG(choose(["뭐야?!", "저게 뭐야…", "어디야 여기?", "헉 인형이…", "???"]), 2); } }, 1500);
       setTimeout(() => { if (!quizOn()) return; for (const r of people) placeQuiz(r); }, 3900); setTimeout(() => { if (quizOn()) $("#quizBar").hidden = false; }, 900); }
     else {
       // 나갈 땐 트랜지션 없이: 다음 게임·시상의 시작 트랜지션(커튼)이 덮을 때, 없으면 잠시 뒤 바로 전환
@@ -1971,7 +1975,7 @@ function applyQuiz(q, votes) {
         if (r.d.npc) continue;
         const v = quizSt.votes[r.d.id];
         if ((quizSt.q.out || []).includes(r.d.id) && !v && r.zapped) continue; // 이미 탈락한 사람
-        if (v === Qn.a) continue; else { losers.push(r); r.say(v ? "헉…!" : "앗 안 골랐다…", 2); }
+        if (v === Qn.a) continue; else { losers.push(r); r.sayG(v ? "헉…!" : "앗 안 골랐다…", 2); }
       }
       { const Z = Qn.a === "O" ? O_ZONE : X_ZONE; let pick = null, bd = 1e9; for (const r of people) { if (r.d.npc || quizSt.votes[r.d.id] !== Qn.a) continue; const d = Math.hypot(r.x - Z.x, r.y - Z.y); if (d < bd) { bd = d; pick = r; } } pick?.emote("party"); } // 폭죽은 정답 쪽 한 번만
       if (!losers.length) sfx.fanfare();
@@ -1993,7 +1997,7 @@ function applyQuiz(q, votes) {
         let k = Math.random() * opts.reduce((a, o) => a + o.w, 0), ex = opts[0];
         for (const o of opts) { if ((k -= o.w) <= 0) { ex = o; break; } }
         r.seat = { x: ex.x, y: ex.y, stand: true, fast: true, flee: true }; r.timer = 0; r.state = "walk"; r.fx = r.fx.filter((f) => !f.loop);
-        r.speed = Math.max(r.speed, 26); r.say(choose(["도망쳐!!", "살려줘요", "으아아악", "엄마!!"]), 1.6);
+        r.speed = Math.max(r.speed, 26); r.sayG(choose(["도망쳐!!", "살려줘요", "으아아악", "엄마!!"]), 1.6);
       }), D + 500);
     }, 2300);
   }
@@ -2041,7 +2045,7 @@ function dollCutIn() {
 function onVote(m) {
   if (!quizOn() || m.idx !== quizSt.q.idx) return;
   quizSt.votes[m.id] = m.pick;
-  const r = people.find((p) => p.d.id === m.id); if (r) { placeQuiz(r); if (Math.random() < 0.4) r.say(choose(QUIZ_LINES), 2); }
+  const r = people.find((p) => p.d.id === m.id); if (r) { placeQuiz(r); if (Math.random() < 0.4) r.sayG(choose(QUIZ_LINES), 2); }
   renderQuizBar();
 }
 function renderQuizBar() {
@@ -2109,7 +2113,8 @@ function renderScoreboard() {
 // 0.7초 안에 아무것도 시작하지 않으면(그냥 끝낸 경우) 트랜지션 없이 바로 처리.
 let leaves = [], leaveT = 0;
 function onLeave(fn) { leaves.push(fn); clearTimeout(leaveT); leaveT = setTimeout(flushLeaves, 700); }
-function flushLeaves() { clearTimeout(leaveT); const f = leaves; leaves = []; f.forEach((x) => x()); }
+// 게임에서 광장으로 돌아올 땐 인사 수다 대기시간을 흩어 둔다: 게임 중 모두 쿨이 끝나 있어서, 무리 지어 있던 사람들이 한꺼번에 인사해 말풍선이 겹겹이 쌓였다
+function flushLeaves() { clearTimeout(leaveT); const f = leaves; leaves = []; f.forEach((x) => x()); if (f.length && !gameLines()) for (const r of people) r.chatCool = Math.max(r.chatCool, rnd(6, 30)); }
 function transit(kind, swap) {
   const el = document.createElement("div"); el.className = "trans " + kind;
   el.innerHTML = kind === "sync" ? `<div class="tb"></div><div class="tb b2"></div><b data-t="SYNC TEST">SYNC TEST</b>` : kind === "cho" ? `<div class="tt">${"ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ".split("").map((c, i) => `<i style="animation-delay:${(i % 7) * 0.04}s">${c}</i>`).join("")}</div><b>초성 퀴즈</b>` : `<div class="tc"></div><b>READY?</b>`;
@@ -2149,8 +2154,12 @@ function drawSyncLights(now) {
 function syncBand() {
   const Z = syncSt.scene.zones, y1 = Math.min(...Z.map((z) => z.y - z.ry)) - 12;
   const bar = $("#syncBar"), wr = cv.getBoundingClientRect(), k = wr.height / H;
-  const bb = bar && !bar.hidden && k > 0 && !bar.querySelector(".sy-rules") ? (bar.getBoundingClientRect().bottom - wr.top) / k : 70; // 룰 설명 중엔 기본값
-  return { x0: 16, x1: W - 16, y0: Math.min(y1 - 36, Math.max(FLOOR_TOP + 30, bb + 34)), y1 };
+  const bb = bar && !bar.hidden && k > 0 ? (bar.getBoundingClientRect().bottom - wr.top) / k : 70;
+  // 룰 설명 중(아직 아무도 안 고름): 큰 룰 판 뒤로 숨지 않게 판 아래~원 위까지 넓게 선다(질문이 나오면 위쪽 띠로)
+  if (k > 0 && !bar.hidden && bar.querySelector(".sy-rules")) return { x0: 16, x1: W - 16, y0: Math.min(H - 90, bb + 50), y1: H - 26 };
+  // 맨 윗줄: 발 y에서 머리(27)+한 줄 말풍선(작은 화면 기준 약 21)만큼 판 아래로 내려 말풍선이 질문판 뒤로 숨지 않게.
+  // 단 질문이 세 줄이라 띠가 64보다 얇아지면 무리 간격(이름표 겹침)을 먼저 지킨다(예전처럼 판 아래 34까지)
+  return { x0: 16, x1: W - 16, y0: Math.min(y1 - 36, Math.max(FLOOR_TOP + 30, bb + 34, Math.min(bb + 50, y1 - 64))), y1 };
 }
 // 무리 자리: 엇갈린 격자(이름표·얼굴이 서로 덜 가리게). 사람이 많으면 띠를 꽉 채우고, 적으면 가운데에 옹기종기
 function syncCrowd() {
@@ -2190,8 +2199,9 @@ setInterval(() => {
   }
 }, 250);
 // 공개: 원 안엔 해바라기 배치로 고르게. 원이 차면 남는 사람은 그 원 뒤(위쪽, 무리가 비운 자리)에 줄지어 선다
+const syncCap = (z) => Math.max(4, Math.floor((Math.PI * z.rx * z.ry * 0.9) / 180)); // 원 안에 설 수 있는 사람 수
 function syncZoneSpots(z, n, gap) {
-  const cap = Math.max(4, Math.floor((Math.PI * z.rx * z.ry * 0.9) / 180)), m = Math.min(n, cap), R = Math.max(0.35, Math.min(0.95, Math.sqrt((m * 180) / (Math.PI * z.rx * z.ry))));
+  const cap = syncCap(z), m = Math.min(n, cap), R = Math.max(0.35, Math.min(0.95, Math.sqrt((m * 180) / (Math.PI * z.rx * z.ry))));
   const out = Array.from({ length: m }, (_, j) => { const rr = Math.sqrt((j + 0.5) / m) * R, a = j * 2.39996; return { x: z.x + Math.cos(a) * rr * z.rx, y: z.y + Math.sin(a) * rr * z.ry * (Math.sin(a) > 0 ? 0.85 : 1) }; });
   const per = Math.max(2, Math.floor((gap - 8) / 20)), top = FLOOR_TOP + 30;
   for (let j = 0; out.length < n; j++) { const row = Math.floor(j / per), col = j % per, y = z.y - z.ry - 6 - row * 13; out.push({ x: z.x + (col - (per - 1) / 2) * 20 + (row % 2 ? 10 : 0) + rnd(-2, 2), y: Math.max(top, y) + rnd(-1.5, 1.5) }); }
@@ -2209,9 +2219,14 @@ function syncToZones() {
       const wait = rnd(0, 0.6);
       r.seat = { x: p.x, y: p.y, stand: true, face: 0, fast: true, land: true, v: Math.hypot(p.x - r.x, p.y - r.y) / (1.9 - wait) };
       r.state = "idle"; r.timer = wait; r.hop = 0.35;
-      if (Math.random() < 0.06) r.say(choose(["가자!", "여기다!", "우르르~", "나 믿지?", "같이 가요!"]), 1.6);
+      if (Math.random() < 0.06) r.sayG(choose(["가자!", "여기다!", "우르르~", "나 믿지?", "같이 가요!"]), 1.6);
     });
   });
+  // 안 고른 사람·산타·루돌프: 위쪽 무리 자리에 남으면 정답판에 가려진다 → 원 바로 위 두 줄로(사람이 넘쳐 뒷줄이 생기는 원 위는 비움)
+  const b = syncBand(), full = Z.filter((z, i) => people.filter((r) => syncSt.votes[r.d.id] === i).length > syncCap(z));
+  const rest = people.filter((r) => !r.zapped && r.state !== "ride" && (r.d.npc || syncSt.votes[r.d.id] === undefined)).sort((a, c) => a.x - c.x), spots = [];
+  for (const y of [b.y1 - 2, b.y1 - 15]) for (let x = b.x0 + 10; x <= b.x1 - 10; x += 22) if (!full.some((z) => Math.abs(x - z.x) < z.rx)) spots.push({ x: x + (y < b.y1 - 2 ? 11 : 0), y });
+  rest.forEach((r) => { let k = -1, bd = 1e9; spots.forEach((p, j) => { const d = Math.abs(p.x - r.x) + (p.y < b.y1 - 2 ? 40 : 0); if (d < bd) { bd = d; k = j; } }); if (k >= 0) crowdSeat(r, spots.splice(k, 1)[0]); });
 }
 // 게임이 끝나 광장으로 돌아갈 때, 스튜디오에선 안 보이던 소품(트리·벤치 등) 자리에 서 있었으면 가까운 빈 곳으로
 function syncUnstick(r) {
@@ -2238,7 +2253,7 @@ function onSvote(m) {
   if (!syncOn() || m.idx !== syncSt.s.idx) return;
   syncSt.votes[m.id] = m.pick;
   // 고르면 제자리에서 폴짝(무엇을 골랐는지는 공개 전까지 안 보임)
-  const r = people.find((p) => p.d.id === m.id); if (r) { r.hop = 0.5; if (Math.random() < 0.35) r.say(choose(["이거지!", "다들 이거 고르겠지?", "눈빛 교환", "믿는다…", "당연히 이거"]), 1.8); }
+  const r = people.find((p) => p.d.id === m.id); if (r) { r.hop = 0.5; if (Math.random() < 0.35) r.sayG(choose(["이거지!", "다들 이거 고르겠지?", "눈빛 교환", "믿는다…", "당연히 이거"]), 1.8); }
   renderSyncBar();
 }
 function renderSyncBar() {
@@ -2307,8 +2322,8 @@ function syncReveal(s) {
     const box = syncPop(`<div class="sa-box"><small>${head}</small>${B.length ? `<div class="sa-anss">${B.map((i) => `<div class="sa-ans" style="--c:${SYNC_COLORS[i]}"><span>${esc(s.opts?.[i] || "")}</span></div>`).join("")}</div>` : ""}<div class="sa-rows">${rows}</div></div>`, 60000, "ans");
     fitSyncAns(box);
     sfx.fanfare();
-    const said = {}; // 말풍선은 다른 답 구역마다 2명만
-    for (const r of people) { const v = syncSt.votes[r.d.id]; if (v === undefined || B.includes(v)) continue; r.play(FX.confused, true, 2); if ((said[v] = (said[v] || 0) + 1) <= 2) r.say(choose(["헉 나만?", "아니 왜…", "배신이야", "다음엔 맞춘다"]), 2); }
+    const said = {}; // 말풍선은 다른 답 구역마다 2명만(바로 옆에 말풍선이 있으면 다른 사람이)
+    for (const r of people) { const v = syncSt.votes[r.d.id]; if (v === undefined || B.includes(v)) continue; r.play(FX.confused, true, 2); if ((said[v] || 0) < 2 && r.sayG(choose(["헉 나만?", "아니 왜…", "배신이야", "다음엔 맞춘다"]), 2)) said[v] = (said[v] || 0) + 1; }
     // 폭죽은 정답 구역마다 한가운데 사람 한 명에게서 한 번만
     for (const i of B) { const z = syncSt.scene.zones[i]; let pick = null, bd = 1e9; for (const r of people) { if (syncSt.votes[r.d.id] !== i) continue; const d = Math.hypot(r.x - z.x, r.y - z.y); if (d < bd) { bd = d; pick = r; } } pick?.emote("party"); }
   }, 3000);
@@ -2351,6 +2366,7 @@ function quizAward(q) {
   stage.querySelectorAll(".syncpop.ans").forEach((e) => e.remove());
   syncPop(`<div class="sa-box" style="--c:#ffd84a"><small>끝까지 살아남은 테이블 · ${keys.length}팀</small><div class="sa-ans">생존 +100</div><div class="sa-rows">${rows || `<div class="sa-row"><span>살아남은 테이블이 없어요</span></div>`}</div></div>`, 600000, "ans");
 }
+const rkN = (i) => `${i + 1}<small>등</small>`; // 순위판 등수 표기: '1등'(등은 작게)
 // 게임 마무리 공통: 현재 테이블 등수. 게임 전 등수에서 지금 등수로 줄이 움직이고 점수가 올라간다
 function showRanking(title, before, after) {
   const ts = [...new Set([...Object.values(allTables()), ...Object.keys(after), ...Object.keys(before)])].filter(Boolean);
@@ -2359,14 +2375,15 @@ function showRanking(title, before, after) {
   // 1~3등: 가로로 긴 큰 줄 · 4등부터: 격자 칸(테이블 이름 위, 점수 크게 아래). 가로는 %, 세로는 cqh
   const n = ts.length, rest = Math.max(0, n - 3), BIG = 11, GAP = 2, GV = 1.4, GH = 1.4;
   const C = rest <= 3 ? 3 : rest <= 12 ? 4 : rest <= 20 ? 5 : 6, ROWS = Math.ceil(rest / C);
-  const CH = ROWS ? Math.min(11, Math.max(6, (42 - (ROWS - 1) * GV) / ROWS)) : 0, CW = (100 - (C - 1) * GH) / C;
+  // 칸 줄 전체 높이 36cqh 안에서: 16:9에선 제목(cqw 글자)이 높아져 42로는 19테이블 이상(칸 4줄)이 화면 아래로 잘렸다(3줄까지는 그대로)
+  const CH = ROWS ? Math.min(11, Math.max(6, (36 - (ROWS - 1) * GV) / ROWS)) : 0, CW = (100 - (C - 1) * GH) / C;
   const pos = (r) => (r < 3 ? [0, r * BIG, 100, BIG] : [((r - 3) % C) * (CW + GH), 3 * BIG + GAP + Math.floor((r - 3) / C) * (CH + GV), CW, CH]);
   const place = (el, r) => { const [x, y, w, h] = pos(r); el.style.left = x + "%"; el.style.top = y + "cqh"; el.style.width = w + "%"; el.style.height = h + "cqh"; };
   const listH = rest ? 3 * BIG + GAP + ROWS * CH + (ROWS - 1) * GV : n * BIG;
   const rk = (o, t) => o.indexOf(t);
   const rows = ts.map((t) => { const r0 = rk(o0, t), r1 = rk(o1, t), d = r0 - r1, gain = (after[t] || 0) - (before[t] || 0), [x, y, w, h] = pos(r0);
     return `<div class="rk-row${r0 < 3 ? " big" : " cell"}" data-t="${esc(t)}" data-to="${r1}" data-v0="${before[t] || 0}" data-v1="${after[t] || 0}" style="left:${x}%;top:${y}cqh;width:${w}%;height:${h}cqh">
-      <b class="rk-n">${r0 + 1}</b><span class="rk-t"><span class="lg">${esc(tableLabel(t))}</span><span class="sh">${esc(/^\d+$/.test(t) ? t + "번" : String(t).replace(/\s*테이블$/, ""))}</span></span>${gain ? `<i class="rk-g">+${gain}</i>` : ""}<em class="rk-d ${d > 0 ? "up" : d < 0 ? "dn" : ""}">${d > 0 ? `▲${d}` : d < 0 ? `▼${-d}` : ""}</em><strong class="rk-v">${before[t] || 0}</strong></div>`; }).join("");
+      <b class="rk-n">${rkN(r0)}</b><span class="rk-t"><span class="lg">${esc(tableLabel(t))}</span><span class="sh">${esc(/^\d+$/.test(t) ? t + "번" : String(t).replace(/\s*테이블$/, ""))}</span></span>${gain ? `<i class="rk-g">+${gain}</i>` : ""}<em class="rk-d ${d > 0 ? "up" : d < 0 ? "dn" : ""}">${d > 0 ? `▲${d}` : d < 0 ? `▼${-d}` : ""}</em><strong class="rk-v">${before[t] || 0}</strong></div>`; }).join("");
   sfx.drumroll(1.2);
   setTimeout(() => {
     stage.querySelectorAll(".syncpop.rank").forEach((e) => e.remove());
@@ -2376,7 +2393,7 @@ function showRanking(title, before, after) {
       box.querySelectorAll(".rk-row").forEach((el) => {
         const to = +el.dataset.to, v0 = +el.dataset.v0, v1 = +el.dataset.v1;
         if (rk(o0, el.dataset.t) !== to) moved = true;
-        place(el, to); el.classList.toggle("big", to < 3); el.classList.toggle("cell", to >= 3); el.classList.toggle("r1", to === 0); el.classList.toggle("r2", to === 1); el.classList.toggle("r3", to === 2); el.classList.add("go"); el.querySelector(".rk-n").textContent = to + 1;
+        place(el, to); el.classList.toggle("big", to < 3); el.classList.toggle("cell", to >= 3); el.classList.toggle("r1", to === 0); el.classList.toggle("r2", to === 1); el.classList.toggle("r3", to === 2); el.classList.add("go"); el.querySelector(".rk-n").innerHTML = rkN(to);
         if (to === 0 && v1 > 0) el.classList.add("first");
         const st = performance.now(), num = el.querySelector(".rk-v");
         const tick = (now) => { const k = Math.min(1, (now - st) / 900); num.textContent = Math.round(v0 + (v1 - v0) * k); if (k < 1) requestAnimationFrame(tick); };
@@ -2416,12 +2433,13 @@ function applyRace(r) {
     const sx = (t) => XL(t) + (XR(t) - XL(t)) * 0.07, fx = (t) => XL(t) + (XR(t) - XL(t)) * 0.93;
     track += `<line x1="${sx(0)}" y1="${Y(0)}" x2="${sx(1)}" y2="${Y(1)}" stroke="#fff" stroke-width="5"/>`;
     for (let k = 0; k < 24; k++) { const t0 = k / 24, t1 = (k + 1) / 24; track += `<polygon points="${fx(t0)},${Y(t0)} ${fx(t0) + 9 + 9 * t0},${Y(t0)} ${fx(t1) + 9 + 9 * t1},${Y(t1)} ${fx(t1)},${Y(t1)}" fill="${k % 2 ? "#111" : "#fff"}"/>`; }
-    lanes.forEach((l, i) => { const t = (i + 0.5) / n; track += `<text x="${sx(t) - 16 - 14 * t}" y="${Y(t) + 5 + 3 * t}" font-size="${12 + 12 * t}" fill="#fff" text-anchor="end" font-family="Galmuri14">${esc(String(l.t))}</text>`; });
+    // 레인 번호: 출발선에 선 아래 레인 사람(원근 때문에 왼쪽으로 비켜 서고 키가 두세 레인)에 가려 안 보이던 문제 → 사람 위 층에 테두리 글자로
+    const labs = lanes.map((l, i) => { const t = (i + 0.5) / n; return `<text x="${sx(t) - 18 - 18 * t}" y="${Y(t) + 5 + 3 * t}" font-size="${12 + 12 * t}" fill="#fff" stroke="#0a1840" stroke-width="${3 + 2 * t}" stroke-linejoin="round" paint-order="stroke" text-anchor="end" font-family="Galmuri14">${esc(String(l.t))}</text>`; }).join("");
     el.innerHTML = `<canvas class="rv-cv"></canvas><svg class="rv-bg" viewBox="0 0 1000 560" preserveAspectRatio="none">${flags}
         <rect x="380" y="6" width="240" height="44" fill="#000" stroke="#ffd84a" stroke-width="2"/>
         ${track}</svg>
       <div class="rv-board"><small>TABLE RACE</small><span class="rv-time"></span></div>
-      <div class="rv-runners">${lanes.map((l, i) => `<div class="rv-run" data-t="${esc(l.t)}" style="--s:${(0.5 + 0.55 * ((i + 0.5) / n)).toFixed(3)};top:${((Y((i + 1) / n) - 3) / 560 * 100).toFixed(2)}%;z-index:${i + 1}"><span class="rv-dust" style="animation-delay:${-(i * 0.13) % 0.6}s"><i></i><i></i><i></i><i></i></span><img alt="" src="${avatarURL(l.rep, 3)}" style="animation-delay:${-(i % 4) * 0.07}s"></div>`).join("")}</div>
+      <div class="rv-runners">${lanes.map((l, i) => `<div class="rv-run" data-t="${esc(l.t)}" style="--s:${(0.5 + 0.55 * ((i + 0.5) / n)).toFixed(3)};top:${((Y((i + 1) / n) - 3) / 560 * 100).toFixed(2)}%;z-index:${i + 1}"><span class="rv-dust" style="animation-delay:${-(i * 0.13) % 0.6}s"><i></i><i></i><i></i><i></i></span><img alt="" src="${avatarURL(l.rep, 3)}" style="animation-delay:${-(i % 4) * 0.07}s"></div>`).join("")}</div><svg class="rv-lab" viewBox="0 0 1000 560" preserveAspectRatio="none">${labs}</svg>
       <div class="rv-cd"></div><div class="rv-end" hidden></div>`;
     raceSt.stadium = mountStadium(el.querySelector(".rv-cv"), { TY0, TY1, XL, XR });
   }
