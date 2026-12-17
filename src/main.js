@@ -1300,7 +1300,7 @@ function fillShow(sh) {
     showCard.innerHTML = `
     <div class="mm mm-0"><div class="lk"><div class="lk-big">${esc(bigT)}</div></div></div>
     <div class="mm mm-1"><div class="mm-proj" style="font-size:${fit(bigT, 5, 60)}">${esc(bigT)}</div>${sh.prize ? `<div class="sh-prize ls-prize">상금 : ${esc(sh.prize)}</div>` : ""}${pplHTML}</div>
-    <div class="mm mm-2"><div class="chips"><span class="chip">${esc(bigT)}</span></div>${sh.descTitle ? `<div class="mm-dt dt-fix">${esc(sh.descTitle)}</div>` : ""}${sh.desc ? `<p class="mm-desc${sh.desc.length > 200 ? " long" : ""}">${esc(sh.desc)}</p>` : ""}</div>`;
+    <div class="mm mm-2 pin"><div class="chips"><span class="chip">${esc(bigT)}</span></div>${sh.descTitle ? `<div class="mm-dt dt-fix" style="font-size:${fitDt(sh.descTitle)}">${esc(sh.descTitle)}</div>` : sh.desc ? "" : `<div class="mm-dt" style="font-size:${fitDt(bigT)}">${esc(bigT)}</div>`}${sh.desc ? `<p class="mm-desc${sh.desc.length > 200 ? " long" : ""}">${esc(sh.desc)}</p>` : ""}</div>`;
     walkers = []; cancelAnimationFrame(walkRaf); walkRaf = 0; return;
   }
   // ① 프로젝트 공로상(작게) + 상 이름 ② 상 이름(작게) + 프로젝트 + 수상자
