@@ -204,7 +204,9 @@
   body.adminpc #setDock { flex: 1; min-height: 0; border: 3px solid #3a2f52; background: #110d18; }
   #setDock iframe { width: 100%; height: 100%; border: 0; display: block; }
   body.adminpc #ctlDock .ctl { flex: 1; }
-  /* TV 전체 화면(main.js FULL): 좌우 패널 없이 16:9 무대만 */
+  /* TV 광장: 좌우 패널은 화면 높이를 다 쓰고 16:9 광장은 가운데 칸의 세로 가운데 */
+  body.tv:not(.full) #stage { align-self: center; }
+  /* TV 전체 화면(main.js FULL — 게임·시상·표지 켤 때만): 좌우 패널 없이 16:9 무대만 */
   body.full { padding: 0; gap: 0; background: #000; }
   body.full .col { display: none !important; }
   body.full .row { gap: 0; }

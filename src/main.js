@@ -34,15 +34,18 @@ const H = 360;
 const ADMINPC = innerWidth >= 1000 && !/[?&](watch|noadmin)/.test(location.search) && !!adminKey.get();
 const LEFTW = ADMINPC ? 380 : 236;
 if (ADMINPC) document.body.classList.add("adminpc");
-// TV(관리자 PC가 아닌 큰 화면): 좌우 패널 없이 무대만 16:9로 화면을 꽉 채운다(광장 640×360). 예전 배치는 ?side
-const FULL = innerWidth >= 1000 && !ADMINPC && !/[?&](watch|side)(=|&|$)/.test(location.search);
-if (FULL) document.body.classList.add("full");
-const W = (() => { if (FULL) return 640; const aw = innerWidth - 24 - LEFTW - 300 - 24, ah = innerHeight - 20; if (innerWidth < 1000) return 640; return Math.max(400, Math.min(760, Math.round((H * aw / ah) / 2) * 2)); })();
+// TV(관리자 PC가 아닌 큰 화면): 광장은 16:9(640×360). 평소엔 좌우 패널(참석·QR·대기 / 점수·채팅)을 두고,
+// 게임·시상·표지 같은 화면을 켤 때(awarding·scoring)만 패널 없이 무대가 화면을 꽉 채운다(body.full). 예전 배치는 ?side
+const TV = innerWidth >= 1000 && !ADMINPC && !/[?&](watch|side)(=|&|$)/.test(location.search);
+if (TV) document.body.classList.add("tv");
+let FULL = false; // 지금 전체 화면인지(resize가 정한다)
+const W = (() => { if (TV) return 640; const aw = innerWidth - 24 - LEFTW - 300 - 24, ah = innerHeight - 20; if (innerWidth < 1000) return 640; return Math.max(400, Math.min(760, Math.round((H * aw / ah) / 2) * 2)); })();
 setQuizW(W);
 const CX = W / 2, FY = 216; // 광장 중심
 // 📱 입장 QR 배지(TV 전체 화면만, 광장 좌표): 왼쪽 아래 화단 위. 게임·시상 중엔 숨김
 // 배지 자리(+이름표 몫)로는 사람이 걸어 들어가지 않는다(blocked) — 배지가 캐릭터·글자를 가리지 않게
-const QRB = FULL ? { x0: 4, y0: 262, x1: 76, y1: 356 } : null;
+// 무대 안 QR 배지: 광장은 왼쪽 패널에 QR이 있고 전체 화면은 게임·시상 중이라 지금은 쓰지 않는다(켜려면 TV일 때 { x0: 4, y0: 262, x1: 76, y1: 356 })
+const QRB = null;
 const inQR = (x, y) => !!QRB && x < QRB.x1 + 10 && y > QRB.y0 - 8;
 const qrShown = () => !!QRB && !document.body.classList.contains("awarding") && !document.body.classList.contains("scoring");
 let qrVis = false; // 지금 배지가 떠 있는지(tick이 장면에 맞춰 켜고 끈다)
@@ -75,6 +78,8 @@ function resize() {
     dpr = devicePixelRatio || 1; ov.width = Math.round(cw * dpr); ov.height = Math.round(ch * dpr);
     return;
   }
+  FULL = TV && (document.body.classList.contains("awarding") || document.body.classList.contains("scoring"));
+  document.body.classList.toggle("full", FULL);
   if (FULL) {
     // 16:9 무대를 창 안에 최대로(창 비율이 다르면 위아래나 양옆이 검게 남는다)
     S = Math.min(innerWidth / W, innerHeight / H);
@@ -97,7 +102,8 @@ function resize() {
   for (const c of [cv, ov]) { c.style.width = cw + "px"; c.style.height = ch + "px"; c.style.left = off + "px"; c.style.right = "auto"; }
   const lab = document.getElementById("syncLabels"); if (lab) { lab.style.left = off + "px"; lab.style.width = cw + "px"; lab.style.right = "auto"; }
   stage.style.width = sw + "px"; stage.style.height = ch + "px";
-  document.getElementById("row").style.height = wide ? ch + "px" : "";
+  // TV 광장: 16:9 광장이 가운데 칸 높이보다 낮으므로 좌우 패널은 화면 높이를 다 쓰고 광장은 세로 가운데(index.src.html body.tv)
+  document.getElementById("row").style.height = wide ? (TV ? innerHeight - 16 : ch) + "px" : "";
   // 화면이 16:9보다 넓으면 남는 가로폭을 양옆 패널이 나눠 가져 여백을 없앤다
   const extra = 0;
   const L = document.querySelector(".col.left"), R = document.querySelector(".col.right");
