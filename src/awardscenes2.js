@@ -694,7 +694,7 @@ export const AWARD_SCENES_2 = {
     ].map((c) => cr(c.map(([x, y]) => [(x + (89 - y) * SLANT) * TXK, 89 + (y - 89) * TXK])));
     { const xs = STR.flat().map((p) => p[0]), d = 96 - (Math.min(...xs) + Math.max(...xs)) / 2; for (const s of STR) for (const p of s) p[0] += d; } // 글줄 가운데를 화면 가운데로
     // 펜 일정: 쓰는 구간(획)과 공중에서 다음 획으로 옮기는 구간. 글자가 바뀔 때는 잠깐 멈춘다
-    const WS = 700, VW = 0.155, VA = 0.3, PAUSE = { 1: 150, 2: 110, 3: 100, 4: 320, 5: 200 }; // VW: 쓰는 빠르기(px/ms) · 4: 단어 사이(띄어쓰기)
+    const WS = 650, VW = 0.22, VA = 0.36, PAUSE = { 1: 100, 2: 70, 3: 60, 4: 220, 5: 130 }; // VW: 쓰는 빠르기(px/ms) · 4: 단어 사이(띄어쓰기)
     const plen = (pts) => pts.slice(1).reduce((a, p, i) => a + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]), 0);
     const at = (pts, d) => {
       for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (d <= l || i === pts.length - 1) { const f = l ? Math.min(1, d / l) : 0; return [lerp(pts[i - 1][0], pts[i][0], f), lerp(pts[i - 1][1], pts[i][1], f)]; } d -= l; }
@@ -827,13 +827,13 @@ export const AWARD_SCENES_2 = {
     const TWK = Array.from({ length: 40 }, () => [rnd() * W, rnd() * H, rnd() * 6]); // 꽃이 핀 뒤 반짝임
     const INKD = [30, 40, 92], WET = [80, 108, 212], GRN = [46, 116, 58];
     // ── 3D 기울기: 책상 위 노트를 비스듬히 내려다본다(위쪽이 멀어지고 살짝 돌아간 원근). 꽃이 다 피면 카메라가 정면으로 내려와 책장을 넘긴다 ──
-    const TL = { tx: 0.6, ty: -0.24, tz: -0.1, zoom: 0.97, D: 230, cu: 96, cv: 73, sy: 66 }; // tx: 위로 눕힘 · ty: 오른쪽 돌림 · tz: 종이 자체 회전(rad)
+    const TL = { tx: 0.6, ty: -0.24, tz: -0.1, zoom: 1.1, D: 230, cu: 96, cv: 73, sx: 85, sy: 64 }; // (cu, cv) 종이 점이 화면 (sx, sy)에 온다 // tx: 위로 눕힘 · ty: 오른쪽 돌림 · tz: 종이 자체 회전(rad)
     const tiltK = () => 1; // 종이 장면 내내 기울어진 채(꽃이 화면을 덮으며 넘어간다)
     const mm = (A, B) => A.map((_, i) => { const r = Math.floor(i / 3), c = i % 3; return A[r * 3] * B[c] + A[r * 3 + 1] * B[3 + c] + A[r * 3 + 2] * B[6 + c]; });
     function homog(k) { // 종이(u, v) → 화면 동차좌표 3×3
       const a = TL.tx * k, b = TL.ty * k, r = TL.tz * k, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cr = Math.cos(r), sr = Math.sin(r);
       const R = mm([1, 0, 0, 0, ca, sa, 0, -sa, ca], mm([cb, 0, -sb, 0, 1, 0, sb, 0, cb], [cr, -sr, 0, sr, cr, 0, 0, 0, 1]));
-      const D = TL.D, f = D * lerp(1, TL.zoom, k), sx = TL.cu, sy = lerp(TL.cv, TL.sy, k);
+      const D = TL.D, f = D * lerp(1, TL.zoom, k), sx = lerp(TL.cu, TL.sx, k), sy = lerp(TL.cv, TL.sy, k);
       const c0 = [f * R[0] + sx * R[6], f * R[3] + sy * R[6], R[6]], c1 = [f * R[1] + sx * R[7], f * R[4] + sy * R[7], R[7]], c2 = [sx * D, sy * D, D].map((v, i) => v - TL.cu * c0[i] - TL.cv * c1[i]);
       return [c0[0], c1[0], c2[0], c0[1], c1[1], c2[1], c0[2], c1[2], c2[2]];
     }
