@@ -1,4 +1,5 @@
-// 소리: Web Audio로 직접 합성한 효과음 + 8비트 캐롤 BGM(징글벨 · We Wish You a Merry Christmas · Deck the Halls, 모두 퍼블릭 도메인)
+// 소리: Web Audio로 직접 합성한 효과음 + 광장 BGM(사옥 LED 스크린과 같은 audio/office.mp3)
+// 시상식·게임 BGM은 직접 합성한 루프. mp3를 못 불러오면 예전 8비트 캐롤(퍼블릭 도메인)로 대신한다.
 // 브라우저는 사용자가 한 번 눌러야 소리를 낼 수 있어서, 켜기 버튼(또는 첫 클릭)으로 시작한다.
 
 let ac = null, master, bgmBus, sfxBus, noiseBuf;
@@ -153,8 +154,8 @@ SONGS.forEach((s) => (s.notes = parse(s.mel)));
 const ROOT = { C: 48, D: 50, E: 52, F: 53, G: 55, A: 57, B: 59 };
 
 let bgmTimer = null, songIx = 0, nextT = 0, queue = [];
-function stopBgm() { clearInterval(bgmTimer); bgmTimer = null; queue.forEach((o) => { try { o.stop(); } catch {} }); queue = []; }
-function startBgm() { if (!bgmOn || bgmTimer || !ac || track === "none") return; nextT = ac.currentTime + 0.3; scheduleSong(); bgmTimer = setInterval(() => { if (ac.currentTime > nextT - 2) scheduleSong(); }, 500); }
+function stopBgm() { clearInterval(bgmTimer); bgmTimer = null; queue.forEach((o) => { try { o.stop(); } catch {} }); queue = []; mp3Stop(); }
+function startBgm() { if (!bgmOn || bgmTimer || !ac || track === "none") return; if (track === "carol" && !mp3Bad) return mp3Play(); nextT = ac.currentTime + 0.3; scheduleSong(); bgmTimer = setInterval(() => { if (ac.currentTime > nextT - 2) scheduleSong(); }, 500); }
 function voice(f, s, dur, type, vol, cut) {
   const o = ac.createOscillator(), g = ac.createGain(), fl = ac.createBiquadFilter();
   o.type = type; o.frequency.value = f; fl.type = "lowpass"; fl.frequency.value = cut;
@@ -162,11 +163,50 @@ function voice(f, s, dur, type, vol, cut) {
   o.connect(g); g.connect(fl); fl.connect(bgmBus); o.start(s); o.stop(s + dur);
   queue.push(o); if (queue.length > 400) queue.splice(0, 200);
 }
+
+// ---------- 광장 BGM: 사옥과 같은 mp3. 재생 위치는 사옥 TV와 같은 키에 기억해서 오가도 이어서 들린다 ----------
+const MP3_SRC = "audio/office.mp3", MP3_POS = "songnyeonhoe-mp3pos", MP3_VOL = 0.8;
+let mp3 = null, mp3Gain = null, mp3Bad = false, mp3Hold = false, mp3Saved = 0, mp3T = 0;
+const mp3SavePos = () => { if (mp3 && mp3.currentTime > 0) try { localStorage.setItem(MP3_POS, String(mp3.currentTime)); } catch {} };
+function mp3Ensure() {
+  if (mp3 || !ac) return;
+  mp3 = new Audio(MP3_SRC); mp3.loop = true; mp3.preload = "auto";
+  mp3.addEventListener("error", () => { mp3Bad = true; if (track === "carol" && enabled) { stopBgm(); startBgm(); } }, { once: true });
+  mp3.addEventListener("timeupdate", () => { const t = performance.now(); if (t - mp3Saved > 3000 && !mp3.paused) { mp3Saved = t; mp3SavePos(); } });
+  try { const src = ac.createMediaElementSource(mp3); mp3Gain = ac.createGain(); mp3Gain.gain.value = 0; src.connect(mp3Gain); mp3Gain.connect(ac.destination); } catch { mp3Gain = null; }
+}
+// 다른 화면(사옥 TV)에서 더 들었으면 그 자리로 옮겨서 이어 튼다
+function mp3Seek() {
+  let p = 0; try { p = +localStorage.getItem(MP3_POS) || 0; } catch {}
+  if (p <= 3) return;
+  const go = () => { const d = mp3.duration || 1e9, to = Math.max(0, p - 1) % d; if (Math.abs(mp3.currentTime - to) > 4) mp3.currentTime = to; };
+  if (mp3.readyState >= 1) go(); else mp3.addEventListener("loadedmetadata", go, { once: true });
+}
+function mp3Play() {
+  mp3Ensure(); if (!mp3 || mp3Hold) return;
+  clearTimeout(mp3T);
+  if (mp3.paused) mp3Seek();
+  mp3.play().catch(() => {});
+  if (mp3Gain) { const g = mp3Gain.gain, now = ac.currentTime; g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(MP3_VOL, now + 0.8); }
+  else mp3.volume = MP3_VOL;
+}
+function mp3Stop() {
+  if (!mp3 || mp3.paused) return;
+  clearTimeout(mp3T); mp3SavePos();
+  if (mp3Gain) { const g = mp3Gain.gain, now = ac.currentTime; g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(0.0001, now + 0.6); }
+  mp3T = setTimeout(() => { mp3SavePos(); mp3.pause(); }, 650);
+}
+// 관리자 '음악 정지/재생' 신호: 광장 mp3도 같이 멈추고 튼다
+export function setMusic(play) {
+  mp3Hold = !play;
+  if (!play) mp3Stop(); else if (enabled && track === "carol" && !mp3Bad) mp3Play();
+}
 // 시상식 BGM: 직접 만든 웅장한 행진풍 루프(C장조, 느린 템포) — 패드 화음 + 금관 멜로디 + 팀파니
 let track = "carol";
 export function setTrack(t) {
   if (t === track) return; track = t;
   if (!ac || !enabled) return;
+  if (t !== "carol") mp3Stop();
   // 지금 큐를 페이드아웃하고 새 트랙으로
   const g = bgmBus.gain, now = ac.currentTime;
   g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(0.0001, now + 0.6);

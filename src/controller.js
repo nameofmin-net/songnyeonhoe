@@ -72,7 +72,7 @@ const CSS = `
 .ctl .msg { text-align: center; font-size: 13px; color: #ffd84a; min-height: 1.2em; }
 /* 리모컨 */
 .ctl .remote { background: linear-gradient(#3a1020, #1c1630); border: 2px solid #b8332f; padding: 16px 14px; display: flex; flex-direction: column; gap: 12px; }
-.ctl .remote .now { font-size: 12px; color: #ff8ad8; letter-spacing: .1em; }
+.ctl .remote .now { font-size: 12px; color: #ff8ad8; letter-spacing: .05em; }
 .ctl .remote h3 { margin: 0; font-size: 20px; color: #ffd84a; font-weight: normal; }
 .ctl .steps { display: flex; gap: 6px; }
 .ctl .steps div { flex: 1; padding: 8px 6px; border: 2px solid #4a3f6a; background: #15101f; font-size: 12px; color: #7a7090; text-align: center; line-height: 1.4; }

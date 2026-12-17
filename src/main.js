@@ -16,7 +16,9 @@ import { createCurtain } from "./curtain.js";
 import { QR } from "./qrdata.js";
 import { buildOfficeBg, officeLayout } from "./office.js";
 import { buildQuizBg, drawDoll, WALL, O_ZONE, X_ZONE, setQuizW } from "./quiz.js";
-import { sfx, setSound, soundOn, savedPref, setTrack } from "./audio.js";
+import { createStage } from "./stagebg.js";
+import { mountStadium } from "./stadium.js";
+import { sfx, setSound, soundOn, savedPref, setTrack, setMusic } from "./audio.js";
 import { mountController } from "./controller.js";
 import { playIntro, closeIntro } from "./intros.js";
 import { startPixmoji, fillPixText } from "./pixmoji.js";
@@ -1100,7 +1102,7 @@ function toggleOffice() {
     // 벽·소파 안에 갇힌 사람은 빈 자리로
     for (const r of people) { if (r.seat) continue; let k = 0; while (blocked(r.x, r.y) && k++ < 200) { r.x = rnd(20, W - 20); r.y = rnd(FLOOR_TOP + 14, H - 10); } }
     document.body.classList.toggle("office", officeOn), $("#presT").textContent = officeOn ? "출근한 사람" : "송년회 참석 중";
-    setTv(officeOn); setTrack(officeOn ? "none" : quizOn() ? "quiz" : "carol");
+    setTrack(officeOn ? "none" : quizOn() ? "quiz" : "carol"); setTv(officeOn);
     $("#waitT").textContent = officeOn ? "아직 출근 전" : "아직 도착 전";
   }, 340);
 }
@@ -1189,7 +1191,7 @@ function closeModal() { modal.classList.remove("on"); }
 $("#joinBtn").addEventListener("click", openModal);
 // 소리: 버튼으로 켜고 끈다. 전에 켜 뒀으면 첫 클릭 때 자동으로 다시 켠다(브라우저 정책상 클릭이 필요).
 const sndBtn = $("#sound");
-const paintSnd = () => (sndBtn.textContent = soundOn() ? "🔊 소리 끄기" : "🔇 캐롤·효과음 켜기");
+const paintSnd = () => (sndBtn.textContent = soundOn() ? "🔊 소리 끄기" : "🔇 음악·효과음 켜기");
 sndBtn.addEventListener("click", async () => { await setSound(!soundOn()); paintSnd(); });
 if (!WATCH) addEventListener("pointerdown", async function first(e) { removeEventListener("pointerdown", first); if (e.target !== sndBtn && !soundOn()) { await setSound(true); paintSnd(); } });
 paintSnd();
@@ -1274,39 +1276,12 @@ function fillShow(sh) {
       ${sh.descTitle ? `<div class="mm-dt dt-fix">${esc(sh.descTitle)}</div>` : sh.desc ? "" : `<div class="mm-dt" style="font-size:${fit(sh.sub || sh.title, 5.6, 84)}">${esc(sh.sub || sh.title)}</div>`}${sh.desc ? `<p class="mm-desc">${esc(sh.desc)}</p>` : ""}</div>`;
   walkers = []; cancelAnimationFrame(walkRaf); walkRaf = 0;
 }
-// ---------- 시상 배경: 검정 위에 픽셀 조각·픽셀 아이콘이 반짝인다 ----------
+// ---------- 시상 배경: 픽셀아트 무대(트러스 조명·무빙 라이트·LED 월·커튼·마루·관객석) ----------
 const PIX_COLS = ["#0029d2", "#2f5bff", "#22d3ee", "#ff3fb4", "#39ff7a", "#ffffff"];
-const PIX_ICONS = [
-  { c: "#ff3fb4", hi: "#ff9ad8", m: [".XX.XX.", "XHXXXXX", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."] },
-  { c: "#ffffff", hi: "#0029d2", m: [".XXXXXXX.", "XXXXXXXXX", "XXHXHXHXX", "XXXXXXXXX", ".XXXXXXX.", "..XX.....", ".X......."] },
-  { c: "#22d3ee", hi: "#0029d2", m: ["..XXXXX..", ".XXXXXXX.", "XXHXXXHXX", "XXXXXXXXX", "XHXXXXXHX", "XXHHHHHXX", ".XXXXXXX.", "..XXXXX.."] },
-  { c: "#ffd84a", hi: "#b8860b", m: ["XXXXXXX", "HXXXXXH", "HXXXXXH", ".XXXXX.", "..XXX..", "...X...", "..XXX..", ".XXXXX."] },
-  { c: "#39ff7a", hi: "#ff3fb4", m: ["...XXXX", "...X..X", "...X..X", "...X..X", ".XXX.XX", "XXXXXXX", "HXX.HXX"] },
-];
-const pixCv = showEl.querySelector(".sh-pix"), pixG = pixCv.getContext("2d");
-let pixRaf = 0, pixBits = [], pixIcons = [];
-function startPix() {
-  if (pixRaf) return;
-  const W = 240, H = Math.round(W * (pixCv.clientHeight || 9) / (pixCv.clientWidth || 16));
-  pixCv.width = W; pixCv.height = H;
-  const edge = () => { let x, y; do { x = Math.random() * W; y = Math.random() * H; } while (Math.abs(x - W / 2) < W * 0.3 && Math.abs(y - H / 2) < H * 0.3); return [x | 0, y | 0]; };
-  pixBits = Array.from({ length: 70 }, () => { const [x, y] = edge(); const r = Math.random(); return { x, y, w: r < 0.6 ? 2 : 3, h: r < 0.3 ? 1 : r < 0.75 ? 2 : 3, c: choose(PIX_COLS), ph: Math.random() * 6.28, sp: 0.6 + Math.random() * 1.6 }; });
-  const spots = [[0.14, 0.26], [0.82, 0.2], [0.18, 0.72], [0.86, 0.68], [0.5, 0.88]];
-  pixIcons = PIX_ICONS.map((ic, i) => ({ ...ic, x: Math.round(W * spots[i][0]) - 4, y: Math.round(H * spots[i][1]) - 4, ph: i * 1.3 }));
-  const t0 = performance.now();
-  const draw = (ms) => {
-    const t = (ms - t0) / 1000;
-    pixG.clearRect(0, 0, W, H);
-    for (const b of pixBits) { if (Math.sin(t * b.sp + b.ph) < -0.55) continue; pixG.fillStyle = b.c; pixG.fillRect(b.x, b.y, b.w, b.h); }
-    for (const ic of pixIcons) {
-      const dy = Math.round(Math.sin(t * 1.4 + ic.ph) * 1.5);
-      ic.m.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === ".") return; pixG.fillStyle = ch === "H" ? ic.hi : ic.c; pixG.fillRect(ic.x + x, ic.y + y + dy, 1, 1); }));
-    }
-    pixRaf = requestAnimationFrame(draw);
-  };
-  pixRaf = requestAnimationFrame(draw);
-}
-function stopPix() { cancelAnimationFrame(pixRaf); pixRaf = 0; pixG.clearRect(0, 0, pixCv.width, pixCv.height); }
+const pixCv = showEl.querySelector(".sh-pix"), stageBg = createStage(pixCv);
+// 새로 켤 때는 불이 꺼진 무대에서 시작해 커튼이 열릴 즈음 조명이 차례로 켜진다
+function startPix() { stageBg.start(); stageBg.powerOn(380); }
+function stopPix() { stageBg.stop(); }
 // 수상자들이 양옆에서 걸어 나와 자기 자리(일정한 간격)에 서고, 기뻐하며 대사·이모티콘을 반복한다
 function startWalkers(quiet = false) {
   const cardR = showCard.getBoundingClientRect();
@@ -1361,7 +1336,14 @@ function startWalkers(quiet = false) {
   // 걸어 나오는 동안 발소리 느낌으로 박수
   setTimeout(() => sfx.applause(3), 400);
 }
-function stepClass(step) { showEl.classList.remove("s0", "s1", "s2", "s3"); showEl.classList.add("s" + step); }
+function stepClass(step) {
+  const prev = ["s0", "s1", "s2", "s3"].find((c) => showEl.classList.contains(c));
+  showEl.classList.remove("s0", "s1", "s2", "s3"); showEl.classList.add("s" + step);
+  // 단계가 바뀌면: 빛줄기가 화면을 한 번 훑고, LED 가운데서 빛 고리가 퍼진다(울림)
+  if (prev && prev !== "s" + step) { sweep(); stageBg.pulse(step === 2 ? "#ffd84a" : "#2f5bff", step === 2 ? 2 : 1); }
+  stageBg.setMood(step === 2 && !showEl.classList.contains("up") ? "party" : "idle");
+}
+function sweep() { const el = showEl.querySelector(".sh-sweep"); if (!el) return; el.classList.remove("go"); void el.offsetWidth; el.classList.add("go"); }
 function confettiRain() {
   const box = showEl.querySelector(".sh-conf"), cols = PIX_COLS;
   box.innerHTML = Array.from({ length: 90 }, () => `<i style="left:${Math.random() * 100}%;background:${choose(cols)};animation-duration:${(2.2 + Math.random() * 2).toFixed(2)}s;animation-delay:${(Math.random() * 1.2).toFixed(2)}s"></i>`).join("");
@@ -1415,12 +1397,13 @@ async function doShow(sh) {
     if (sh.step > 0) await wait(900);
     else return;
   }
-  if (sh.step > 0) closeIntro();
+  // 인트로가 걷히면: 잠깐 어두워진 무대에 조명이 차례로 다시 켜진다
+  if (sh.step > 0) { if (document.querySelector(".intro.on")) stageBg.powerOn(120); closeIntro(); }
   const prev = showCur.step ?? 0;
   showCur = sh;
   if (sh.step === prev && !isNew) return;
   stepClass(sh.step);
-  if (sh.step >= 1 && prev < 1) { sfx.drumroll(0.7); await wait(80); startWalkers(); if (sh.kind === "longsvc") { setTimeout(() => coinBurst(showCard.querySelector(".ls-prize")), 600); setTimeout(() => { sfx.fanfare(); sfx.applause(3); confettiRain(); for (const id of sh.people) people.find((p) => p.d.id === id)?.emote("party"); }, 1400); } }
+  if (sh.step >= 1 && prev < 1) { sfx.drumroll(0.7); await wait(80); startWalkers(); if (sh.kind === "longsvc") { setTimeout(() => coinBurst(showCard.querySelector(".ls-prize")), 600); setTimeout(() => { sfx.fanfare(); sfx.applause(3); confettiRain(); stageBg.setMood("party"); stageBg.pulse("#39ff7a", 2); for (const id of sh.people) people.find((p) => p.d.id === id)?.emote("party"); }, 1400); } }
   if (sh.step === 0 && prev > 0) setTimeout(() => coinBurst(showCard.querySelector(".up-i .sh-prize")), 400);
   if (sh.step === 0) { cancelAnimationFrame(walkRaf); walkRaf = 0; walkers = []; showCard.querySelectorAll(".pp").forEach((e) => { e.classList.remove("here"); e.style.transform = ""; }); }
   if (sh.step === 2) { sfx.fanfare(); sfx.applause(3); confettiRain(); for (const id of sh.people) people.find((p) => p.d.id === id)?.emote("party"); }
@@ -1448,7 +1431,7 @@ async function startSpotlight(sh) {
   if (els.length < 2) { await wait(2200); return revealWinner(sh); }
   await wait(1000 + els.length * 300 + 1600);
   if (!showCur || showCur.sid !== sh.sid || showCur.step !== 2) return;
-  panel.classList.add("dark"); sfx.drumroll(3.2);
+  panel.classList.add("dark"); sfx.drumroll(3.2); stageBg.setMood("dark");
   const pr = panel.getBoundingClientRect(), cone = panel.querySelector(".cone");
   const pos = (el) => { const r = el.querySelector("canvas").getBoundingClientRect(); return [r.left + r.width / 2 - pr.left, r.bottom - pr.top]; };
   const winIx = els.findIndex((e) => +e.dataset.id === sh.winner);
@@ -1483,7 +1466,7 @@ async function startSpotlight(sh) {
   });
   if (!showCur || showCur.step !== 2) return;
   // 쾅! 수상자만 남기
-  sfx.fanfare(); panel.classList.add("hit");
+  sfx.fanfare(); panel.classList.add("hit"); stageBg.pulse("#ffd84a", 3);
   // 최종 포커스: 빛이 좁아지며 수상자만 환하게
   cone.style.transition = "transform .6s cubic-bezier(.22,1,.36,1)"; cone.style.transform = `translateX(${wx}px) scaleX(.72)`;
   els.forEach((e, i) => { e.style.transition = "opacity .8s, filter .6s"; if (i !== winIx) { e.style.filter = "brightness(.15)"; e.classList.add("lose"); } else { e.style.filter = "brightness(1.35)"; e.classList.add("win", "lit"); } });
@@ -1494,7 +1477,7 @@ function revealWinner(sh) {
   const panel = showCard.querySelector(".up-2");
   stopRace(); cancelAnimationFrame(walkRaf); walkRaf = 0; walkers = [];
   drawSpr(showCard.querySelector(".up-frame canvas"), sh.winner, 0, 0, new Map());
-  panel.classList.add("done");
+  panel.classList.add("done"); stageBg.setMood("party"); sweep();
   sfx.applause(3);
   people.find((p) => p.d.id === sh.winner)?.emote("party");
 }
@@ -1572,7 +1555,7 @@ function giftHTML(sh) {
   const cols = Math.min(8, Math.max(3, Math.ceil(Math.sqrt(N * 1.8))));
   // 정사각형 틀 안에 선물(사진 + 이름), 번호는 모서리 배지. 열린 선물은 흐리게
   return `<div class="mm mm-0 gift"><div class="chips"><span class="chip">2026 UPPY AWARD</span></div><div class="g-title">${esc(sh.title)}</div>
-    <div class="g-tiles" style="grid-template-columns:repeat(${cols},1fr);--gt:${Math.min(13, 80 / cols).toFixed(2)}cqw">${giftMix(sh.sid, gs).map((g) => `<div class="g-tile${op.has(g.n) ? " off" : ""}">${g.v ? `<img alt="" src="${giftSrc(sh.sid, g)}">` : `<span class="g-ph"><img alt="" src="${giftBoxURL}"></span>`}<b>${esc(g.name)}</b></div>`).join("")}</div></div>
+    <div class="g-tiles" style="grid-template-columns:repeat(${cols},1fr);--gt:min(${Math.min(13, 80 / cols).toFixed(2)}cqw, ${(66 / Math.ceil(N / cols) - 2.4).toFixed(2)}cqh)">${giftMix(sh.sid, gs).map((g) => `<div class="g-tile${op.has(g.n) ? " off" : ""}">${g.v ? `<img alt="" src="${giftSrc(sh.sid, g)}">` : `<span class="g-ph"><img alt="" src="${giftBoxURL}"></span>`}<b>${esc(g.name)}</b></div>`).join("")}</div></div>
     <div class="g-pop" hidden></div>`;
 }
 async function doGift(sh, isNew) {
@@ -1594,7 +1577,7 @@ async function doGift(sh, isNew) {
     // 흔들 → 멈춤 → 흔들 → 멈춤 → 작아지며 부들부들 → 펑!
     sfx.pop(); setTimeout(() => sfx.pop(), 470); setTimeout(() => sfx.drumroll(0.5), 930);
     await wait(1500);
-    pop.className = "g-pop burst"; sfx.boom(); shakeStage(true);
+    pop.className = "g-pop burst"; sfx.boom(); shakeStage(true); stageBg.pulse("#ffd84a", 3); stageBg.setMood("party"); setTimeout(() => showCur?.kind === "gift" && stageBg.setMood("idle"), 3800);
     await wait(170);
     const one = (x, n) => `<div class="g-one"><div class="g-num">${n}번</div>${x.v ? `<img class="g-photo" alt="" src="${giftSrc(sh.sid, x)}">` : ""}<div class="g-name">${esc(x.name)}</div></div>`;
     const g2 = sh.last2 ? (sh.gifts || []).find((x) => x.n === sh.last2) : null;
@@ -1821,20 +1804,23 @@ var choSt = { c: null, seen: 0 };
 function applyCho(c) {
   const el = $("#choView"), was = choSt.c;
   choSt.c = c && c.on ? c : null;
-  if (!choSt.c) { stage.querySelectorAll(".syncpop.rank").forEach((e) => e.remove()); if (was) onLeave(() => { if (choSt.c) return; el.hidden = true; el.innerHTML = ""; setTrack("carol"); }); return; }
-  if (!was) { setTrack("quiz"); el.classList.add("pre"); transit("cho", () => el.classList.remove("pre")); }
+  if (!choSt.c) { stage.querySelectorAll(".syncpop.rank").forEach((e) => e.remove()); if (was) onLeave(() => { if (choSt.c) return; el.hidden = true; choSt.bg?.stop(); choSt.bg = null; el.innerHTML = ""; setTrack("carol"); }); return; }
+  if (!was) { setTrack("quiz"); el.classList.add("pre"); transit("cho", () => { el.classList.remove("pre"); choSt.bg?.powerOn(0); }); }
   el.hidden = false;
+  // 퀴즈쇼 스튜디오 배경(픽셀아트 무대, 남색 커튼)은 그대로 두고 안쪽 내용만 바꾼다
+  if (!el.querySelector(".cv-in")) { el.innerHTML = `<canvas class="cv-bg"></canvas><div class="cv-in"></div>`; choSt.bg = createStage(el.querySelector(".cv-bg"), { theme: "studio" }); choSt.bg.start(); choSt.bg.powerOn(was ? 0 : 9e9); }
+  const box = el.querySelector(".cv-in");
   const k = choSt.c, sv = k.solved || [];
   const head = `<div class="cv-head"><small>INITIAL QUIZ</small><b>🔤 초성 퀴즈</b>${k.idx >= 0 ? `<span>Q${k.idx + 1} / ${k.total}</span>` : ""}</div>`;
-  if (k.phase === "ready") { el.innerHTML = `${head}<div class="cv-mid"><div class="cv-tiles">${[..."ㅊㅅㅋㅈ"].map((c) => `<i>${c}</i>`).join("")}</div><p>초성을 보고 폰에 정답을 입력하세요!<br>먼저 맞힌 순서대로 기록돼요</p></div>`; return; }
-  if (k.phase === "end") { el.innerHTML = `${head}<div class="cv-mid"><div class="cv-ans">초성 퀴즈 끝!</div></div>`; if (!stage.querySelector(".syncpop.rank")) showRanking("초성 퀴즈 결과", k.startScores || {}, { ...(k.endScores || scoreSt) }); return; }
+  if (k.phase === "ready") { box.innerHTML = `${head}<div class="cv-mid"><div class="cv-tiles">${[..."ㅊㅅㅋㅈ"].map((c) => `<i>${c}</i>`).join("")}</div><p>초성을 보고 폰에 정답을 입력하세요!<br>먼저 맞힌 순서대로 기록돼요</p></div>`; return; }
+  if (k.phase === "end") { box.innerHTML = `${head}<div class="cv-mid"><div class="cv-ans">초성 퀴즈 끝!</div></div>`; if (!stage.querySelector(".syncpop.rank")) showRanking("초성 퀴즈 결과", k.startScores || {}, { ...(k.endScores || scoreSt) }); return; }
   const newQ = el.dataset.q !== String(k.idx) || el.dataset.p !== k.phase;
   el.dataset.q = String(k.idx); el.dataset.p = k.phase;
   if (newQ) {
-    el.innerHTML = `${head}<div class="cv-mid"><div class="cv-tiles${k.phase === "reveal" ? " rev" : ""}">${[...(k.cho || "")].map((c, i) => c === " " ? `<i class="sp"></i>` : `<i style="animation-delay:${i * 0.08}s"><span>${esc(c)}</span>${k.phase === "reveal" ? `<em>${esc([...(k.answer || "")][i] || "")}</em>` : ""}</i>`).join("")}</div>
+    box.innerHTML = `${head}<div class="cv-mid"><div class="cv-tiles${k.phase === "reveal" ? " rev" : ""}">${[...(k.cho || "")].map((c, i) => c === " " ? `<i class="sp"></i>` : `<i style="animation-delay:${i * 0.08}s"><span>${esc(c)}</span>${k.phase === "reveal" ? `<em>${esc([...(k.answer || "")][i] || "")}</em>` : ""}</i>`).join("")}</div>
       ${k.hint && k.phase === "ask" ? `<p class="cv-hint">💡 ${esc(k.hint)}</p>` : ""}${k.phase === "reveal" ? `<div class="cv-ans">정답 · ${esc(k.answer || "")}</div>` : ""}</div><ol class="cv-solved"></ol>`;
     choSt.seen = 0;
-    if (k.phase === "reveal") { sfx.fanfare(); } else sfx.drumroll(0.5);
+    if (k.phase === "reveal") { sfx.fanfare(); choSt.bg?.pulse("#ffd84a", 2); choSt.bg?.setMood("party"); } else { sfx.drumroll(0.5); choSt.bg?.pulse(); choSt.bg?.setMood("idle"); }
   }
   const ol = el.querySelector(".cv-solved");
   if (ol) {
@@ -2054,26 +2040,23 @@ function applyRace(r) {
   const n = Math.max(1, lanes.length), TY0 = 205, TY1 = 548, Y = (t) => TY0 + (TY1 - TY0) * t, XL = (t) => 230 - 210 * t, XR = (t) => 770 + 210 * t;
   if (!el.dataset.built || el.dataset.built !== lanes.map((l) => l.t).join("|") || !was) {
     el.dataset.built = lanes.map((l) => l.t).join("|");
-    const crowd = []; for (let i = 0; i < 520; i++) { const row = i % 9, x = (i * 37.7) % 1000, y = 60 + row * 15 + (x % 7); crowd.push(`<rect x="${x.toFixed(0)}" y="${y}" width="7" height="9" fill="${["#ff5a7a", "#ffd84a", "#3ad0ff", "#5ae08a", "#ffffff", "#ff9a3a", "#b48aff"][(i * 13) % 7]}" opacity="${0.55 + ((i * 7) % 5) / 10}"/>`); }
+    // 하늘·관중석·광고판·잔디·트랙 바닥은 픽셀아트 캔버스(stadium.js)가 그리고, SVG는 선·글자·결승선만
     const flags = Array.from({ length: 9 }, (_, i) => `<g transform="translate(${70 + i * 107},22)"><rect x="0" y="0" width="2" height="34" fill="#ddd"/><rect x="2" y="0" width="22" height="14" fill="${["#ff3a4a", "#2f6ad8", "#ffd84a", "#1fae5a", "#111"][i % 5]}"/></g>`).join("");
-    let track = `<polygon points="${XL(0)},${Y(0)} ${XR(0)},${Y(0)} ${XR(1)},${Y(1)} ${XL(1)},${Y(1)}" fill="url(#rvTrack)"/>`;
+    let track = "";
     for (let i = 0; i <= n; i++) { const t = i / n; track += `<line x1="${XL(t)}" y1="${Y(t)}" x2="${XR(t)}" y2="${Y(t)}" stroke="#fff" stroke-opacity=".85" stroke-width="${1 + t * 2.5}"/>`; }
     const sx = (t) => XL(t) + (XR(t) - XL(t)) * 0.07, fx = (t) => XL(t) + (XR(t) - XL(t)) * 0.93;
     track += `<line x1="${sx(0)}" y1="${Y(0)}" x2="${sx(1)}" y2="${Y(1)}" stroke="#fff" stroke-width="5"/>`;
     for (let k = 0; k < 24; k++) { const t0 = k / 24, t1 = (k + 1) / 24; track += `<polygon points="${fx(t0)},${Y(t0)} ${fx(t0) + 9 + 9 * t0},${Y(t0)} ${fx(t1) + 9 + 9 * t1},${Y(t1)} ${fx(t1)},${Y(t1)}" fill="${k % 2 ? "#111" : "#fff"}"/>`; }
     lanes.forEach((l, i) => { const t = (i + 0.5) / n; track += `<text x="${sx(t) - 16 - 14 * t}" y="${Y(t) + 5 + 3 * t}" font-size="${12 + 12 * t}" fill="#fff" text-anchor="end" font-family="Galmuri14">${esc(String(l.t))}</text>`; });
-    el.innerHTML = `<svg class="rv-bg" viewBox="0 0 1000 560" preserveAspectRatio="none">
-        <defs><linearGradient id="rvSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1840"/><stop offset="1" stop-color="#1e3a7a"/></linearGradient>
-        <linearGradient id="rvTrack" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8482a"/><stop offset="1" stop-color="#d4643a"/></linearGradient>
-        <radialGradient id="rvLight" cx=".5" cy="0" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
-        <rect width="1000" height="560" fill="url(#rvSky)"/><rect y="50" width="1000" height="150" fill="#1a2238"/>${crowd.join("")}
-        <rect y="186" width="1000" height="20" fill="#0f6a3a"/><rect y="198" width="1000" height="8" fill="#1d8a4a"/>${flags}
+    el.innerHTML = `<canvas class="rv-cv"></canvas><svg class="rv-bg" viewBox="0 0 1000 560" preserveAspectRatio="none">${flags}
         <rect x="380" y="6" width="240" height="44" fill="#000" stroke="#ffd84a" stroke-width="2"/>
-        ${track}<rect width="1000" height="560" fill="url(#rvLight)"/></svg>
+        ${track}</svg>
       <div class="rv-board"><small>TABLE RACE</small><span class="rv-time"></span></div>
       <div class="rv-runners">${lanes.map((l, i) => `<div class="rv-run" data-t="${esc(l.t)}" style="--s:${(0.5 + 0.55 * ((i + 0.5) / n)).toFixed(3)};top:${((Y((i + 1) / n) - 3) / 560 * 100).toFixed(2)}%;z-index:${i + 1}"><span class="rv-dust" style="animation-delay:${-(i * 0.13) % 0.6}s"><i></i><i></i><i></i><i></i></span><img alt="" src="${avatarURL(l.rep, 3)}" style="animation-delay:${-(i % 4) * 0.07}s"></div>`).join("")}</div>
       <div class="rv-cd"></div><div class="rv-end" hidden></div>`;
+    raceSt.stadium = mountStadium(el.querySelector(".rv-cv"), { TY0, TY1, XL, XR });
   }
+  raceSt.stadium?.phase(r.phase);
   el.hidden = false;
   const r2 = raceSt.r, tot = r2.totals || {}, pl = r2.players || {};
   const avg = (t) => (tot[t] || 0) / Math.max(1, pl[t] || 0), top = Math.max(0, ...lanes.map((l) => avg(l.t))), goal = Math.max(120, top);
@@ -2209,7 +2192,7 @@ connectLive({
   show: (sh) => { applyShow(sh); ctlPC?.onShow(sh); },
   mode: (m) => { setCeremony(m === "ceremony"); ctlPC?.onMode(m); },
   office: (on) => { if (!!on !== officeOn) toggleOffice(); },
-  reload: () => location.reload(), music: (play) => { if (!tvAudio) return; if (play) tvPlay(); else tvAudio.pause(); },
+  reload: () => location.reload(), music: (play) => { setMusic(play); if (!tvAudio) return; if (play) tvPlay(); else tvAudio.pause(); },
   quiz: (q, v) => { applyQuiz(q, v); ctlPC?.onQuiz(q, v); scoreVis(); },
   sync: (q, v) => { applySync(q, v); ctlPC?.onSync(q, v); scoreVis(); },
   race: (r) => { applyRace(r); ctlPC?.onRace(r); scoreVis(); },
@@ -2239,7 +2222,7 @@ if (ADMINPC) {
     if (isSet && !set.firstChild) set.innerHTML = `<iframe src="admin.html" title="설정"></iframe>`;
   });
 }
-if (params.has("debug")) window.__plaza = { get people() { return people; }, styleOf, ride, explode: () => explodeTree(), leaveAll: () => { for (const id of [...present.keys()]) leave(id); }, show: (sh) => applyShow(sh), quiz: (q, v) => applyQuiz(q, v), vote: onVote, get qs() { return quizSt; }, ceremony: (on) => setCeremony(on), office: () => toggleOffice(), arrive: (id, m) => arrive(id, m || ""), emote: (m) => onEmote(m), out: (id) => kickOut(id), get present() { return present; } };
+if (params.has("debug")) window.__plaza = { get people() { return people; }, styleOf, ride, explode: () => explodeTree(), leaveAll: () => { for (const id of [...present.keys()]) leave(id); }, show: (sh) => applyShow(sh), quiz: (q, v) => applyQuiz(q, v), vote: onVote, race: (r) => { applyRace(r); scoreVis(); }, sync: (q, v) => { applySync(q, v); scoreVis(); }, cho: (c) => { applyCho(c); scoreVis(); }, get qs() { return quizSt; }, ceremony: (on) => setCeremony(on), office: () => toggleOffice(), arrive: (id, m) => arrive(id, m || ""), emote: (m) => onEmote(m), out: (id) => kickOut(id), get present() { return present; } };
 (document.fonts?.ready ?? Promise.resolve()).then(() => requestAnimationFrame(tick));
 
 // 입장 QR: 이미지 대신 캔버스에 직접 그린다(TV·크롬캐스트 브라우저 호환)
