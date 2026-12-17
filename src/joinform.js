@@ -316,6 +316,7 @@ button:disabled { opacity: .45; filter: grayscale(.6); cursor: default; }
 .rc-foot { width: 100%; aspect-ratio: 3 / 4; border-radius: 28px; flex-direction: column; gap: 6px; touch-action: none; user-select: none; -webkit-user-select: none; }
 .rc-foot .ft { width: 42%; fill: #1c1624; } .rc-foot.l .ft { transform: scaleX(-1); } /* 그림은 오른발(엄지가 왼쪽) → 왼발은 뒤집기 */ .rc-foot b { font-size: 20px; }
 .rc-foot.next { border-color: #fff; box-shadow: 0 10px 0 #8a6a10, 0 0 0 4px #5ae08a; }
+.rc-foot.off { opacity: .3; filter: grayscale(1); box-shadow: 0 4px 0 #8a6a10; transform: translateY(6px); } /* 반대 발을 누르고 있는 동안 잠김 */
 .rc-foot.miss { animation: rcMiss .25s; } @keyframes rcMiss { 25% { transform: translateX(-6px); background: #ff8a8a; } 75% { transform: translateX(6px); } }
 .rc-big { font-size: 64px; color: #ffd84a; display: flex; flex-direction: column; } .rc-big small { font-size: 15px; color: #c9e0d0; }
 .rc-rank { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 6px; }
@@ -346,6 +347,19 @@ button:disabled { opacity: .45; filter: grayscale(.6); cursor: default; }
 .sy-rank li.top { font-size: 20px; padding: 12px 10px; background: #241c3c; } .sy-rank li.top b { font-size: 24px; }
 .sy-rank li.r1 { background: #4a3510; box-shadow: inset 0 0 0 3px #ffd84a; } .sy-rank li.r2 { box-shadow: inset 0 0 0 3px #d6defc; } .sy-rank li.r3 { box-shadow: inset 0 0 0 3px #d08a4a; }
 .sy-rank li.me { outline: 3px solid #5ae08a; outline-offset: -3px; }
+/* 4등부터: 격자 칸(폭에 맞춰 3칸 안팎). 윗줄 [등수][테이블][▲▼], 아랫줄 [+점수][현재 점수 크게] — 메인 화면 순위판과 같은 배치 */
+.sy-rank { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+.sy-rank li.top { grid-column: 1 / -1; }
+.sy-rank .sh, .sy-rank li.cell .lg { display: none; } .sy-rank li.cell .sh { display: inline; }
+.sy-rank li.cell { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: 4px 6px; align-items: center; padding: 8px 9px; background: #1c1630; box-shadow: inset 0 0 0 2px #3a3260; color: #fff; overflow: hidden; }
+.sy-rank li.cell b { grid-area: 1 / 1; width: auto; font-size: 13px; text-align: left; }
+.sy-rank li.cell > span { grid-area: 1 / 2; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; color: #fff; }
+.sy-rank li.cell > span small { display: none; } .sy-rank li.cell.me { background: #173a2a; } /* 칸에선 '우리' 글자 대신 초록 바탕+테두리(위 제목에 '우리 테이블 N등') */
+.sy-rank li.top > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 340px) { .sy-rank li.top { font-size: 16px; gap: 6px; } .sy-rank li.top b { font-size: 20px; width: 20px; } } /* 아주 좁은 폰: 1~3등 이름이 한 줄에 들어가게 */
+.sy-rank li.cell em { grid-area: 1 / 3; width: auto; font-size: 11px; }
+.sy-rank li.cell i { grid-area: 2 / 1 / 3 / 3; justify-self: start; font-size: 11px; }
+.sy-rank li.cell strong { grid-area: 2 / 2 / 3 / 4; justify-self: end; width: auto; font-size: 22px; line-height: 1; color: #ffd84a; }
 .sy-rank li:nth-child(2) { animation-delay: .08s; } .sy-rank li:nth-child(3) { animation-delay: .16s; } .sy-rank li:nth-child(n+4) { animation-delay: .3s; }
 @keyframes syIn { from { opacity: 0; transform: translateY(8px); } }
 .sy-rate { font-size: 64px; color: #ffd84a; text-shadow: 4px 4px 0 #0029d2; }
@@ -452,14 +466,14 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
   if (!cssOn) { const s = document.createElement("style"); s.textContent = CSS; document.head.append(s); cssOn = true; }
   let view = null, me = null, timer = null, chatItems = [], renderChat = null;
   let mobScores = {}, quizState = null, myPick = {}, renderQuiz = null, awardState = null, renderAward = null, syncState = null, syncPick = {}, renderSync = null, raceState = null, renderRace = null, choState = null, renderCho = null;
-  // 게임 마무리 공통(폰): 현재 테이블 등수(1~3등 크게, 우리 테이블 강조, 게임 전보다 오르내린 칸)
+  // 게임 마무리 공통(폰): 현재 테이블 등수(1~3등 크게, 4등부터 격자 칸, 우리 테이블 강조, 게임 전보다 오르내린 칸)
   const mobRank = (label, before) => {
     const myT = me !== null ? tableOf(me) : "", after = mobScores;
     const ts = [...new Set([...Object.values(tables), ...Object.keys(after)])].filter(Boolean);
     const ord = (sc) => [...ts].sort((a, b) => (sc[b] || 0) - (sc[a] || 0) || a.localeCompare(b, "ko", { numeric: true }));
     const o0 = ord(before), o1 = ord(after), myR = o1.indexOf(myT);
     const row = (t, i) => { const d = o0.indexOf(t) - i, g = (after[t] || 0) - (before[t] || 0);
-      return `<li class="${i < 3 ? "top r" + (i + 1) : ""}${t === myT ? " me" : ""}"><b>${i + 1}</b><span>${esc(tableLabel(t))}${t === myT ? " <small>우리</small>" : ""}</span>${g ? `<i>+${g}</i>` : ""}<em class="${d > 0 ? "up" : d < 0 ? "dn" : ""}">${d > 0 ? "▲" + d : d < 0 ? "▼" + -d : ""}</em><strong>${after[t] || 0}</strong></li>`; };
+      return `<li class="${i < 3 ? "top r" + (i + 1) : "cell"}${t === myT ? " me" : ""}"><b>${i + 1}</b><span><span class="lg">${esc(tableLabel(t))}</span><span class="sh">${esc(/^\d+$/.test(t) ? t + "번" : String(t).replace(/\s*테이블$/, ""))}</span>${t === myT ? " <small>우리</small>" : ""}</span>${g ? `<i>+${g}</i>` : ""}<em class="${d > 0 ? "up" : d < 0 ? "dn" : ""}">${d > 0 ? "▲" + d : d < 0 ? "▼" + -d : ""}</em><strong>${after[t] || 0}</strong></li>`; };
     return `<div class="sy-in"><div class="sy-n">${label}</div><div class="sy-q">${myR >= 0 ? `우리 테이블 <b class="sy-myr">${myR + 1}등</b>` : "현재 테이블 등수"}</div><ol class="sy-rank">${o1.map(row).join("")}</ol></div>`;
   };
 
@@ -757,7 +771,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
       renderSync();
       // 🏃 테이블 달리기: 화면을 연타 → 5초마다 모아서 전송(끝나면 남은 것도)
       const rbox = root.querySelector(".mob-race");
-      let taps = 0, sent = 0, myTotal = 0, flushT = 0, tick = 0, raceKey = "";
+      let taps = 0, sent = 0, myTotal = 0, flushT = 0, tick = 0, raceKey = "", raceAbort = null;
       const flush = async () => { const n = taps - sent; if (n <= 0 || !raceState || /[?&]syncdemo/.test(location.search)) return; // 미리보기는 서버로 안 보냄
         sent = taps; try { await sendRaceTap(id, n, tableOf(id)); } catch { sent -= n; } };
       renderRace = () => {
@@ -766,7 +780,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
         const key = r ? r.phase + (r.startAt || "") : "";
         // 달리는 중엔 합계 알림이 0.8초마다 와도 화면·타이머를 다시 만들지 않는다
         if (r && r.phase === "run" && key === raceKey && rbox.querySelector(".rc-tap")) return;
-        clearInterval(tick); clearInterval(flushT);
+        clearInterval(tick); clearInterval(flushT); raceAbort?.abort(); raceAbort = null;
         if (!r) { raceKey = ""; return; }
         if (key !== raceKey) { if (raceKey.startsWith("run") && r.phase === "end") flush(); raceKey = key; if (r.phase !== "end") { taps = 0; sent = 0; } }
         if (r.phase === "ready") { rbox.innerHTML = `<div class="rc-in"><div class="sy-n">TABLE RACE</div><div class="sy-q">🏃 테이블 달리기</div><div class="rc-tb">${myT ? `우리 팀 <b>${esc(tableLabel(myT))}</b>` : "테이블 배정이 없어서 응원만 해요 📣"}</div><p>출발 신호가 나오면 20초 동안<br><b>왼발 · 오른발을 번갈아</b> 최대한 빨리!<br>같은 발을 연속으로 누르면 안 쳐져요<br>1·2·3등 테이블 +300 · +200 · +100</p></div>`; return; }
@@ -781,13 +795,29 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
         rbox.innerHTML = `<div class="rc-in run"><div class="rc-time"></div><div class="rc-feet"><button class="rc-tap rc-foot l" data-f="L" ${myT ? "" : "disabled"}><svg viewBox="0 0 40 56" class="ft" aria-hidden="true"><path d="M13 22c-5 6-6 16-4 24 2 7 8 9 13 8 6-1 9-7 8-14-1-6-3-9-2-14 1-4-1-6-4-7-4-1-8 0-11 3z"/><circle cx="9" cy="12" r="5"/><circle cx="17" cy="7" r="3.6"/><circle cx="24" cy="7" r="3.2"/><circle cx="30" cy="10" r="2.8"/><circle cx="34" cy="15" r="2.4"/></svg><b>왼발</b></button><button class="rc-tap rc-foot r" data-f="R" ${myT ? "" : "disabled"}><svg viewBox="0 0 40 56" class="ft" aria-hidden="true"><path d="M13 22c-5 6-6 16-4 24 2 7 8 9 13 8 6-1 9-7 8-14-1-6-3-9-2-14 1-4-1-6-4-7-4-1-8 0-11 3z"/><circle cx="9" cy="12" r="5"/><circle cx="17" cy="7" r="3.6"/><circle cx="24" cy="7" r="3.2"/><circle cx="30" cy="10" r="2.8"/><circle cx="34" cy="15" r="2.4"/></svg><b>오른발</b></button></div><div class="rc-tb">${myT ? esc(tableLabel(myT)) : "응원 중 📣"}</div></div>`;
         const tm = rbox.querySelector(".rc-time"), btn = rbox.querySelector(".rc-feet"), feet = [...rbox.querySelectorAll(".rc-foot")];
         // 왼발·오른발을 번갈아 눌러야 1번(어느 발로 시작해도 OK). 같은 발 연타는 무시
-        let lastFoot = "";
-        const nextHint = () => feet.forEach((f) => f.classList.toggle("next", !!lastFoot && f.dataset.f !== lastFoot));
+        // 두 손가락 동시 연타 방지: ① 한 발을 누르고 있는 동안 반대 발은 잠김(손을 떼야 풀림)
+        // ② 앞 걸음과 STEP_GAP ms 안에 들어온 터치는 '동시'로 보고 버림(사람이 번갈아 누르는 최고 속도보다 짧게)
+        const STEP_GAP = 70;
+        let lastFoot = "", lastAt = 0;
+        const held = new Map(); // pointerId → "L"/"R"
+        const isHeld = (s) => [...held.values()].includes(s);
+        const paint = () => feet.forEach((f) => { const s = f.dataset.f, other = s === "L" ? "R" : "L";
+          f.classList.toggle("off", isHeld(other)); f.classList.toggle("next", !!lastFoot && s !== lastFoot && !isHeld(other)); });
+        const shake = (f) => { f.classList.remove("miss"); void f.offsetWidth; f.classList.add("miss"); };
+        const release = (e) => { if (held.delete(e.pointerId)) paint(); };
         for (const f of feet) f.addEventListener("pointerdown", (e) => {
-          e.preventDefault(); const t = raceNow(); if (t < r.startAt || t > r.endAt) return;
-          if (f.dataset.f === lastFoot) { f.classList.remove("miss"); void f.offsetWidth; f.classList.add("miss"); return; }
-          lastFoot = f.dataset.f; taps++; f.classList.remove("hit"); void f.offsetWidth; f.classList.add("hit"); nextHint();
+          e.preventDefault(); const s = f.dataset.f, other = s === "L" ? "R" : "L";
+          if (isHeld(other)) return; // 반대 발을 아직 누르고 있음 → 잠김(흔들지도 않음)
+          held.set(e.pointerId, s); try { f.releasePointerCapture?.(e.pointerId); } catch {} paint();
+          const t = raceNow(); if (t < r.startAt || t > r.endAt) return;
+          if (s === lastFoot) { shake(f); return; }
+          const now = performance.now(); if (now - lastAt < STEP_GAP) return; // 거의 동시에 들어온 터치
+          lastFoot = s; lastAt = now; taps++; f.classList.remove("hit"); void f.offsetWidth; f.classList.add("hit"); paint();
         });
+        // 손을 뗀 곳이 버튼 밖이어도 풀리도록 문서 전체에서 받는다(다음 화면을 그리면 held도 새로 만들어짐)
+        raceAbort = new AbortController(); const sig = { signal: raceAbort.signal };
+        for (const ev of ["pointerup", "pointercancel"]) document.addEventListener(ev, release, sig);
+        window.addEventListener("blur", () => { held.clear(); paint(); }, sig);
         const upd = () => {
           const t = raceNow();
           if (t < r.startAt) { tm.textContent = Math.ceil((r.startAt - t) / 1000) || "GO"; tm.className = "rc-time cd"; btn.classList.add("wait"); }
