@@ -448,7 +448,13 @@
   @keyframes spFill { to { width: var(--r); } }
   .syncpop .sp-rate b { position: relative; font-size: 7cqh; font-weight: normal; text-shadow: .4cqw .4cqw 0 #000; }
   .syncpop em { font-style: normal; font-size: 3cqw; color: #ffd84a; }
-  /* 🎁 선물 뽑기 */
+  /* 🎁 선물 뽑기(LUCKY DRAW) */
+  /* 시작 애니메이션(main.js giftIntro): 선물 칸이 상자 입구(--fx,--fy)에서 위로 솟았다가(--mx,--my) 돌며 제자리로, 제목은 마지막에(--td) 내려앉는다.
+     투명도는 끝값을 적지 않아 연 선물(.off)은 원래대로 흐리게 끝난다 */
+  #show .gift.gi .g-tile { animation: gScatter .85s cubic-bezier(.3,.75,.35,1) both; animation-delay: var(--d, 0s); }
+  @keyframes gScatter { 0% { opacity: 0; transform: translate(var(--fx), var(--fy)) scale(.12) rotate(0deg); } 10% { opacity: 1; } 55% { transform: translate(var(--mx), var(--my)) scale(.8) rotate(var(--r)); } 100% { transform: none; } }
+  #show .gift.gi .chips, #show .gift.gi .g-title { animation: gTitleIn .6s cubic-bezier(.2,1.5,.4,1) both; animation-delay: var(--td, 0s); }
+  @keyframes gTitleIn { from { opacity: 0; transform: translateY(-7cqh) scale(1.35); } }
   #show .gift { justify-content: flex-start; padding-top: 1cqh; gap: 1.6cqh; }
   #show .g-title { font-size: 5cqw; color: #ffd84a; text-shadow: .4cqw .4cqw 0 #0029d2; }
   #show .g-list { display: flex; flex-wrap: wrap; justify-content: center; gap: .6cqh .8cqw; max-width: 90cqw; }

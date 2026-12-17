@@ -494,7 +494,7 @@ export function mountController({ entries, dock = null }) {
   function giftFormHTML() {
     const rows = draft.giftRows || [];
     return `
-        <label class="f">제목<input type="text" data-f="title" maxlength="40" value="${esc(draft.title)}" placeholder="선물 뽑기"></label>
+        <label class="f">제목<input type="text" data-f="title" maxlength="40" value="${esc(draft.title)}" placeholder="LUCKY DRAW"></label>
         <div class="grows">${rows.map((r, i) => `<div class="grow">
           <input type="number" class="gn" data-gi="${i}" data-gk="n" value="${r.n}" min="1" max="999" inputmode="numeric">
           <label class="gimg">${r.src ? `<img alt="" src="${r.src}">` : "📷"}<input type="file" accept="image/*" data-gi="${i}" data-gk="img" hidden></label>
@@ -708,7 +708,7 @@ export function mountController({ entries, dock = null }) {
         if (!draft.people.length) { msg = "수상자를 골라 주세요."; return renderEdit(); }
         if (!draft.name.trim()) draft.name = `${draft.title.trim()}${draft.years ? " " + draft.years.trim() : ""}`;
       } else if (draft.kind === "gift") {
-        if (!draft.title.trim()) draft.title = "선물 뽑기";
+        if (!draft.title.trim()) draft.title = "LUCKY DRAW";
         const rows = (draft.giftRows || []).filter((r) => String(r.name).trim());
         if (!rows.length) { msg = "선물을 하나 이상 적어 주세요."; return renderEdit(); }
         const ns = rows.map((r) => +r.n);

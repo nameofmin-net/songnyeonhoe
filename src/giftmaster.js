@@ -16,7 +16,7 @@ const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
 const BULBS = ["#ff5a7a", "#ffd84a", "#39ff7a", "#5aa0f0", "#ff9a3a"];
 const H = 420, CT = 340, COVER = 12; // 카운터 윗면 y, 스프라이트 아래쪽이 카운터에 가려지는 높이
 const SY = CT + COVER - FH; // 스프라이트 위쪽 y
-const REST = 0.26, SHOW = 0.26; // 대표님 가운데(화면 폭 비율). 목록 화면에서는 숨어 있다가 뽑을 때 아래에서 올라온다
+const REST = 0.26, SHOW = 0.26, MID = 0.5; // 대표님 가운데(화면 폭 비율). 목록 화면에서는 숨어 있다가 뽑을 때 아래에서 올라온다(시작 애니메이션은 한가운데)
 const IDLE = [0]; // 단순화 시트는 대기 프레임이 거의 같아서 0번 하나로
 // 얼굴은 원본을 줄인 그대로 둔다(덧그리면 다른 사람이 됨). 렌즈 가운데(작은 픽셀 좌표)에 반짝임만, 활짝 열 때 볼만 살짝 붉게
 const LENS_C = [[74, 30], [90, 31]], CHEEK = [[64, 40], [65, 40], [66, 40], [94, 40], [95, 40], [96, 40], [65, 41], [95, 41]]; // 머리 시트(HK배) 좌표
@@ -226,10 +226,33 @@ export function createGiftMaster(host) {
       await open; await wait(2400); if (!live()) return;
       st.beam = 0.35;
     },
-    // 목록 화면으로: 뚜껑 닫고 상자를 내려놓은 뒤 다시 미소
-    async rest() {
+    // 🎁 LUCKY DRAW 시작: 목록이 숨은 채 대표님이 한가운데 아래에서 올라와 상자를 꺼내 머리 위로 흔들고 → 활짝 열면
+    //   hooks.burst(box)를 부른다(box = 상자 입구, 화면 비율 0~1 — 여기서 선물 칸이 촤라라락 흩어진다). 끝까지 갔으면 true
+    async intro(hooks = {}) {
+      const my = ++run, live = () => my === run;
+      st.tagShow = false; st.sparks = []; st.beam = 0; st.glow = 0; tag.classList.remove("shake");
+      host.classList.add("gm-go");
+      st.tx = st.x = MID; st.frame = 0; st.idle = true; st.showT = 1; st.spotT = 0.9; plateAt(); plate.classList.remove("off"); sfx.enter();
+      await wait(700); if (!live()) return false;
+      st.idle = false; sfx.pop();
+      await play(range(4, 10), 100); if (!live()) return false;
+      sfx.drumroll(1.1); st.spotT = 1.25; st.tiltT = TILT; plate.classList.add("off");
+      await wait(140); if (!live()) return false;
+      st.raise = 0; sfx.pop();
+      for (let i = 0; i < 7; i++) { st.raise = i & 1; if (i % 2) st.sparks.push(...burst(5, 70, 145, -120)); await wait(115); if (!live()) return false; }
+      st.raise = null; st.tiltT = 0;
+      await wait(320); if (!live()) return false;
+      st.party = 1; st.face = "laugh";
+      const open = play(range(11, 15), 85);
+      await wait(130); if (!live()) return false;
+      st.beam = 1; st.sparks.push(...burst(34, 190));
+      const X = sx(); hooks.burst?.({ x: (X + OPEN.x) / W, y: (SY + OPEN.y) / H });
+      await open; return live();
+    },
+    // 목록 화면으로: 뚜껑 닫고 상자를 내려놓은 뒤 다시 미소(stay면 그 자리에서 그대로 내려간다)
+    async rest(stay = false) {
       const my = ++run;
-      st.raise = null; st.tiltT = 0; st.face = "smile"; st.tx = REST; st.spotT = 0.5; st.party = 0; st.beam = 0; st.glow = 0; st.tagShow = false; tag.classList.remove("shake");
+      st.raise = null; st.tiltT = 0; st.face = "smile"; if (!stay) st.tx = REST; st.spotT = 0.5; st.party = 0; st.beam = 0; st.glow = 0; st.tagShow = false; tag.classList.remove("shake");
       await play([...range(15, 10), ...range(9, 5), 0], 80); if (my !== run) return;
       st.idle = true; st.showT = 0; plate.classList.add("off"); // 다시 아래로 내려간다(목록은 부르는 쪽이 새로 그린 뒤 gm-go를 뗀다)
       await wait(420);

@@ -1807,14 +1807,38 @@ function giftHTML(sh) {
     <div class="g-tiles" style="grid-template-columns:repeat(${cols},1fr);--gt:min(${Math.min(15, 88 / cols - 1.2).toFixed(2)}cqw, ${(66 / Math.ceil(N / cols) - 2.4).toFixed(2)}cqh)">${giftMix(sh.sid, gs).map((g) => `<div class="g-tile${op.has(g.n) ? " off" : ""}">${g.v ? `<img alt="" src="${giftSrc(sh.sid, g)}">` : `<span class="g-ph"><img alt="" src="${giftBoxURL}"></span>`}<b>${esc(g.name)}</b></div>`).join("")}</div></div>
     <div class="g-pop" hidden></div>`;
 }
+// 🎁 LUCKY DRAW 시작 애니메이션: 대표님이 한가운데서 상자를 열면 선물 칸이 상자 입구에서 촤라라락 흩어져(포물선·회전) 제자리에 앉고,
+//   제목이 마지막에 내려앉는다. 대표님은 던지자마자 상자를 닫고 아래로 → 목록만 남는다. 도중에 번호를 열면(reveal) 그쪽이 이어받는다
+async function giftIntro(sh) {
+  let n = 0, total = 0;
+  const done = await giftMaster.intro({ burst(box) {
+    const g = showCard.querySelector(".gift"); if (!g) return;
+    const R = showEl.getBoundingClientRect(), bx = R.left + box.x * R.width, by = R.top + box.y * R.height;
+    const tiles = [...g.querySelectorAll(".g-tile")], order = tiles.map((_, i) => i).sort(() => Math.random() - 0.5);
+    n = tiles.length; const step = Math.min(0.09, 1.1 / Math.max(1, n));
+    tiles.forEach((t, i) => {
+      const r = t.getBoundingClientRect(), dx = bx - (r.left + r.width / 2), dy = by - (r.top + r.height / 2);
+      const v = { fx: dx, fy: dy, mx: dx * 0.45 + (Math.random() - 0.5) * R.width * 0.08, my: dy * 0.45 - R.height * (0.16 + Math.random() * 0.14) };
+      for (const k in v) t.style.setProperty("--" + k, v[k].toFixed(1) + "px");
+      t.style.setProperty("--r", ((Math.random() < 0.5 ? -1 : 1) * (200 + Math.random() * 340)).toFixed(0) + "deg");
+      t.style.setProperty("--d", (order[i] * step).toFixed(2) + "s");
+    });
+    total = n * step + 0.85; g.style.setProperty("--td", (total - 0.2).toFixed(2) + "s");
+    g.classList.add("gi"); showEl.classList.remove("gm-go"); sfx.scatter(n); confettiRain();
+  } });
+  if (!done || showCur?.sid !== sh.sid || showCur?.lastAt) return;
+  setTimeout(() => { if (showCur?.sid === sh.sid && !showCur.lastAt) sfx.jingle(); }, Math.max(0, total - 0.1) * 1000);
+  await giftMaster.rest(true);
+}
 async function doGift(sh, isNew) {
   if (isNew) {
     showCur = { ...sh };
     await closeCurtain();
     stopRace(); cancelAnimationFrame(walkRaf); walkRaf = 0; walkers = [];
     showEl.classList.remove("up", "s1", "s2", "s3");
-    showCard.innerHTML = giftHTML(sh); stepClass(0); stopPix(); giftMaster.start(); showEl.classList.add("on", "mt");
-    sfx.drumroll(0.5); await wait(450); openCurtain(); await wait(300); sfx.jingle();
+    showCard.innerHTML = giftHTML(sh); stepClass(0); stopPix(); giftMaster.start(); showEl.classList.add("on", "mt", "gm-go"); // 목록은 숨긴 채 시작
+    sfx.drumroll(0.5); await wait(450); openCurtain(); await wait(350);
+    if (showCur?.sid === sh.sid && !showCur.lastAt) await giftIntro(sh);
     return;
   }
   const prev = showCur; showCur = { ...sh };

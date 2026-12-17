@@ -63,6 +63,13 @@ export const sfx = {
     tone(sfxBus, { f: 300, f2: 1400, dur: 0.7, type: "triangle", vol: 0.25 });
     ["C6", "E6", "G6", "C7"].forEach((n, i) => bell(hz(midi(n)), 0.75 + i * 0.09, 0.3));
   },
+  /** 선물 촤라라락: 쉭 하고 흩어지며 방울이 빠르게 굴러간다(선물 수만큼, 최대 16) */
+  scatter(n = 10) {
+    if (!ok("scatter", 400)) return;
+    noise(sfxBus, { dur: 0.55, vol: 0.22, f: 2500, f2: 9000, q: 2 });
+    const NS = ["C6", "E6", "G6", "A6", "C7", "D7", "E7", "G7"];
+    for (let i = 0; i < Math.min(16, Math.max(6, n)); i++) bell(hz(midi(NS[i % NS.length])), 0.04 + i * 0.055, 0.16, 0.35);
+  },
   /** 폭죽 팡 */
   pop() {
     if (!ok("pop", 120)) return;
