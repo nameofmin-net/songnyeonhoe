@@ -1895,6 +1895,7 @@ function giftHTML(sh) {
 //   제목이 마지막에 내려앉는다. 대표님은 던지자마자 상자를 닫고 아래로 → 목록만 남는다. 도중에 번호를 열면(reveal) 그쪽이 이어받는다
 async function giftIntro(sh) {
   let n = 0, total = 0;
+  const at0 = showCur?.lastAt ?? null, cut = () => showCur?.sid !== sh.sid || (showCur?.lastAt ?? null) !== at0; // 인트로 도중에 번호를 열거나 초기화하면 그쪽이 이어받는다
   const done = await giftMaster.intro({ burst(box) {
     const g = showCard.querySelector(".gift"); if (!g) return;
     const R = showEl.getBoundingClientRect(), bx = R.left + box.x * R.width, by = R.top + box.y * R.height;
@@ -1910,10 +1911,10 @@ async function giftIntro(sh) {
     total = n * step + 1.6; g.style.setProperty("--td", (total + 0.9).toFixed(2) + "s"); // 제목은 대표님이 다 내려간 뒤 내려앉는다(머리가 제목 뒤로 비치지 않게)
     g.classList.add("gi"); showEl.classList.remove("gm-go"); sfx.scatter(n); confettiRain();
   } });
-  if (!done || showCur?.sid !== sh.sid || showCur?.lastAt) return;
-  setTimeout(() => { if (showCur?.sid === sh.sid && !showCur.lastAt) sfx.jingle(); }, (total + 1) * 1000);
+  if (!done || cut()) return;
+  setTimeout(() => { if (!cut()) sfx.jingle(); }, (total + 1) * 1000);
   await wait(1500); // 선물이 흩어지는 동안 대표님은 활짝 웃으며 조금 더 머문다
-  if (showCur?.sid !== sh.sid || showCur?.lastAt) return;
+  if (cut()) return;
   await giftMaster.rest(true);
 }
 // 광고 모델: 지금 광장에 있는 사람 중 한 명(번호를 연 시각으로 골라서 화면마다 같은 사람) + 뒤에 설 사람들
@@ -1954,10 +1955,15 @@ async function doGift(sh, isNew) {
     showCard.innerHTML = giftHTML(sh); stepClass(0); stopPix(); giftMaster.start(); showEl.classList.add("on", "mt", "gm-go"); // 목록은 숨긴 채 시작
     const sp = giftSpecial(sh); if (sh.step > 0 && sp) sh.step === 2 ? giftAds.final(sp) : giftAds.mystery(sp, { instant: true }); // 새로고침: 미스터리 박스·마지막 카드 그대로
     sfx.drumroll(0.5); await wait(450); openCurtain(); await wait(350);
-    if (!(sh.step > 0) && showCur?.sid === sh.sid && !showCur.lastAt) await giftIntro(sh);
+    if (!(sh.step > 0) && showCur?.sid === sh.sid) await giftIntro(sh); // 12/18: 새로고침해도(이미 연 번호가 있어도) 대표님 인트로는 늘 나온다
     return;
   }
   const prev = showCur; showCur = { ...sh };
+  // ↺ 전부 닫기(서버 reset: last 없이 lastAt만 바뀌고 opened가 빈다) → 대표님 시작 인트로를 처음부터 다시
+  if (!sh.last && sh.lastAt && sh.lastAt !== prev?.lastAt && !(sh.opened || []).length) {
+    giftAds.stop(); showCard.innerHTML = giftHTML(sh); stepClass(0); giftMaster.start(); showEl.classList.add("gm-go");
+    return giftIntro(sh);
+  }
   if ((sh.step || 0) !== (prev?.step || 0)) return giftStep(sh, prev?.step || 0);
   if (sh.last && sh.lastAt !== prev?.lastAt) {
     giftAds.stop();
