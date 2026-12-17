@@ -6,9 +6,9 @@ import { drawSpecial, floatOf } from "./special.js";
 
 import { ROSTER } from "./roster.js";
 export const ALL = makePopulation(0, 2026, ROSTER);
-ALL.forEach((d, i) => { d.rank = ROSTER[i].rank; d.guest = !!ROSTER[i].guest; if (d.guest) d.name = "손님"; });
+ALL.forEach((d, i) => { d.rank = ROSTER[i].rank; d.guest = !!ROSTER[i].guest; d.gone = !!ROSTER[i].gone; if (d.guest) d.name = "손님"; });
 export const MAX = ALL.length;
-export const ROSTER_NAMES = ALL.filter((d) => !d.guest).map((d) => d.name);
+export const ROSTER_NAMES = ALL.filter((d) => !d.guest && !d.gone).map((d) => d.name);
 export const byId = (id) => ALL[id];
 export const sortedByName = (ids) => [...ids].sort((a, b) => ALL[a].name.localeCompare(ALL[b].name, "ko"));
 
@@ -533,7 +533,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
       const E = entries(), t = norm(q.value);
       if (pickId !== null || guest) { hits.innerHTML = ""; return; }
       if (!t) { hits.innerHTML = ""; return; }
-      const ids = sortedByName(ALL.filter((d) => !d.guest ? d.name.includes(t) : E.has(d.id) && d.name.includes(t)).map((d) => d.id)).slice(0, 8);
+      const ids = sortedByName(ALL.filter((d) => d.gone ? false : !d.guest ? d.name.includes(t) : E.has(d.id) && d.name.includes(t)).map((d) => d.id)).slice(0, 8);
       hits.innerHTML = ids.map((id) => `<li><button type="button" data-id="${id}"><img alt="" src="${avatarURL(id, 2, true)}"><span>${esc(ALL[id].name)}</span>${ALL[id].rank ? `<small class="rk">${ALL[id].rank}</small>` : ""}${E.has(id) ? `<em>입장 완료</em>` : ""}</button></li>`).join("") +
         (ids.length ? "" : `<li class="none">앗, “${esc(t)}” 님이 명단에 없네요.<br>저희가 미처 챙기지 못했어요, 죄송해요 🙏</li>` +
           (t.length >= 2 ? `<li><button type="button" class="direct" data-act="direct">✏️ “${esc(t)}” 이름으로 입장하기</button></li>` : `<li class="none">이름을 끝까지 입력해 주세요</li>`));
@@ -1065,7 +1065,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
 const RAND_MSG = ["올해 정말 고생 많으셨어요!", "내년에도 잘 부탁드립니다 🙏", "다들 건강하세요!", "올해 최고의 팀이었어요 👏", "새해 복 많이 받으세요", "맛있는 거 먹으러 왔어요 🍗", "내년엔 더 재밌게!", "올 한 해 감사했습니다", "회식 2차 갑니다 🍻", "다들 사랑합니다 ❤️"];
 export function adminRandom(entries, n = 5) {
   const here = entries?.() || new Map(), has = (i) => (here.has ? here.has(i) : here[i]);
-  const waiting = ALL.filter((d) => !d.guest).map((d) => d.id).filter((i) => !has(i));
+  const waiting = ALL.filter((d) => !d.guest && !d.gone).map((d) => d.id).filter((i) => !has(i));
   if (!waiting.length) { alert("모두 입장했어요."); return; }
   for (let i = 0; i < n && waiting.length; i++) {
     const pick = waiting.splice(Math.floor(Math.random() * waiting.length), 1)[0];

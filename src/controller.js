@@ -432,7 +432,7 @@ export function mountController({ entries, dock = null }) {
   // 체크·검색·정렬은 목록 부분만 바꿔서 화면이 위로 튀지 않게 한다
   function listHTML() {
     const here = entries();
-    let ids = ALL.map((d) => d.id);
+    let ids = ALL.filter((d) => !d.gone).map((d) => d.id);
     if (query) ids = ids.filter((id) => ALL[id].name.includes(query));
     ids = sortedByName(ids);
     if (sortMode === "here") ids = [...ids.filter((id) => here.has(id)), ...ids.filter((id) => !here.has(id))];

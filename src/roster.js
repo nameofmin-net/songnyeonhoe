@@ -30,7 +30,9 @@ const RANKS = [
   ["본부장", ["이상진", "천정열", "홍현호"]], ["이사", ["김강석", "김홍규", "박진우", "한아름"]],
 ];
 const RANK_OF = new Map(RANKS.flatMap(([r, names]) => names.map((n) => [n, r])));
-for (const p of ROSTER) p.rank = RANK_OF.get(p.name) || "";
+// 퇴사·휴직(2026-12-17 전사자 리스트 기준) — 지우면 뒤 사람 번호가 바뀌므로 자리는 두고 목록에서만 숨긴다
+const GONE = new Set(["유도영", "김재율", "이희영", "김윤희", "배소현", "최종원"]);
+for (const p of ROSTER) { p.rank = RANK_OF.get(p.name) || ""; p.gone = GONE.has(p.name); }
 
 // 명단에 없는 사람(직접 입력)용 빈 자리: 이름은 입장할 때 정해진다
 export const GUESTS = 30;

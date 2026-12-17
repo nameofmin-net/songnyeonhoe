@@ -27,7 +27,7 @@ async function save(ids) {
 const person = (id, right) => `<li><img src="${avatarURL(id, 2, true)}" alt=""><span>${esc(ALL[id].name)}${ALL[id].rank ? `<small>${esc(ALL[id].rank)}</small>` : ""}</span>${right}</li>`;
 function render() {
   const t = q.replace(/\s+/g, "");
-  const hits = t ? sortedByName(ALL.filter((d) => d.name && d.name.includes(t) && !admins.includes(d.id)).map((d) => d.id)).slice(0, 8) : [];
+  const hits = t ? sortedByName(ALL.filter((d) => !d.gone && d.name && d.name.includes(t) && !admins.includes(d.id)).map((d) => d.id)).slice(0, 8) : [];
   $("#reqs").innerHTML = reqs.length ? reqs.map((r) => person(r.id, `<em>${new Date(r.at).toTimeString().slice(0, 5)}</em><button class="btn ok" data-ok="${r.rid}">승인</button><button class="btn sub" data-no="${r.rid}">거절</button>`)).join("") : `<li class="empty">대기 중인 요청이 없어요</li>`;
   $("#reqN").textContent = reqs.length || "";
   $("#admins").innerHTML = admins.length ? sortedByName(admins.filter((id) => ALL[id])).map((id) => person(id, `<button class="btn sub" data-del="${id}">해제</button>`)).join("") : `<li class="empty">관리자가 없어요</li>`;
@@ -135,7 +135,7 @@ async function saveTables(map, ok) {
 }
 function renderTables() {
   const t = tq.replace(/\s+/g, "");
-  const hits = t ? sortedByName(ALL.filter((d) => d.name && d.name.includes(t)).map((d) => d.id)).slice(0, 6) : [];
+  const hits = t ? sortedByName(ALL.filter((d) => !d.gone && d.name && d.name.includes(t)).map((d) => d.id)).slice(0, 6) : [];
   const extra = t && !hits.length && t.length >= 2 ? [t] : [];
   const one = (nm, img) => `<li>${img}<span>${esc(nm)}</span><input class="tin" value="${esc(tables[nm] || "")}" placeholder="테이블" maxlength="10"><button class="btn" data-tset="${esc(nm)}">저장</button></li>`;
   $("#thits").innerHTML = hits.map((id) => one(ALL[id].name, `<img src="${avatarURL(id, 2, true)}" alt="">`)).join("") + extra.map((nm) => one(nm, "")).join("");
