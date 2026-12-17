@@ -2031,8 +2031,17 @@ function placeQuiz(r) {
   if ((quizSt.q?.out || []).includes(r.d.id) && quizSt.q?.phase !== "reveal") { r.zapped = true; r.seat = null; return; }
   r.seat = { x: s.x, y: s.y, stand: true, face: 1, fast: true, v: Math.hypot(s.x - r.x, s.y - r.y) / 2.4 }; r.timer = 0; r.state = "walk";
 }
+// 🚫 이번 문제 무효: '이번 문제는 무효' 배너 + (운영자가 공개 뒤에 눌렀으면) 쓰러지거나 도망간 사람을 운동장으로 다시 불러온다
+function quizVoidShow(restore) {
+  if (!quizOn() || quizSt.q.phase !== "reveal") return;
+  stage.querySelectorAll(".syncpop.qvoid").forEach((e) => e.remove());
+  syncPop(`<div class="sa-box" style="--c:#ffd84a"><small>${restore ? "운영진 판정" : "전원 오답!"}</small><div class="sa-ans">이번 문제는 무효</div><small>모두 살아남았어요 · 다음 문제로!</small></div>`, 3600, "ans qvoid");
+  sfx.boom(); setTimeout(() => sfx.fanfare(), 500);
+  if (restore) { quizSt.laser = null; for (const r of people) { if (r.d.npc || (quizSt.q.out || []).includes(r.d.id)) continue; if (r.zapped) { r.zapped = false; r.x = W / 2 + (Math.random() - 0.5) * 80; r.y = H - 20; } placeQuiz(r); } }
+  for (const r of people) if (!r.d.npc && !r.zapped && !(quizSt.q.out || []).includes(r.d.id) && Math.random() < 0.5) r.sayG(choose(["휴~ 살았다", "무효다!", "살았다아", restore ? "돌아왔다!" : "다 틀렸어?!"]), 2);
+}
 function applyQuiz(q, votes) {
-  const was = quizOn(), prevIdx = quizSt.q?.idx, prevPhase = quizSt.q?.phase;
+  const was = quizOn(), prevIdx = quizSt.q?.idx, prevPhase = quizSt.q?.phase, prevVoid = !!quizSt.q?.void;
   quizSt.q = q && q.on ? q : null; quizSt.votes = votes || {};
   if (quizOn() && !quizScene) quizScene = buildQuizBg(W, H);
   if (quizOn() !== was) {
@@ -2069,6 +2078,8 @@ function applyQuiz(q, votes) {
   if (Qn.phase === "award" && prevPhase !== "award") quizAward(Qn);
   if (Qn.phase === "end" && prevPhase !== "end") showRanking("OX 퀴즈 결과", Qn.startScores || {}, { ...(Qn.endScores || scoreSt) });
   if (Qn.phase !== "reveal") quizSt.hl = false;
+  if (Qn.phase === "reveal" && prevPhase === "reveal" && Qn.void && !prevVoid) { quizSt.voidShown = true; quizVoidShow(true); }
+  if (Qn.phase === "reveal" && prevPhase !== "reveal") quizSt.voidShown = false;
   if (Qn.phase === "reveal" && prevPhase !== "reveal") {
     // 공개: 드럼롤 → 고른 쪽으로 우르르(약 2.4초) → 정답 쪽만 밝게+빛기둥, 인형 돌아봄 → 기존 레이저 연출
     quizSt.hl = false; sfx.drumroll(1.2);
@@ -2076,13 +2087,8 @@ function applyQuiz(q, votes) {
     setTimeout(() => { if (!quizOn() || quizSt.q.phase !== "reveal") return; quizSt.hl = true; quizSt.hlAt = performance.now(); quizSt.dollFront = true; sfx.boom(); renderQuizBar(); }, 1400);
     setTimeout(() => {
       // 전원 오답 → 이번 문제는 무효(서버가 아무도 탈락시키지 않음): 레이저·도망 대신 '무효' 안내와 안도
-      if (Qn.void) {
-        if (!quizOn() || quizSt.q.phase !== "reveal") return;
-        syncPop(`<div class="sa-box" style="--c:#ffd84a"><small>전원 오답!</small><div class="sa-ans">이번 문제는 무효</div><small>모두 살아남았어요 · 다음 문제로!</small></div>`, 3600, "ans qvoid");
-        sfx.boom(); setTimeout(() => sfx.fanfare(), 500);
-        for (const r of people) if (!r.d.npc && !(quizSt.q.out || []).includes(r.d.id) && Math.random() < 0.5) r.sayG(choose(["휴~ 살았다", "다 틀렸어?!", "무효다!", "살았다아"]), 2);
-        return;
-      }
+      if (!quizOn() || quizSt.q.phase !== "reveal") return;
+      if (quizSt.q.void) { if (!quizSt.voidShown) { quizSt.voidShown = true; quizVoidShow(false); } return; }
       const losers = [];
       for (const r of people) {
         if (r.d.npc) continue;
@@ -2098,12 +2104,12 @@ function applyQuiz(q, votes) {
       losers.sort(() => Math.random() - 0.5);
       const nZap = Math.min(losers.length, Math.max(1, Math.round(losers.length * 0.35)), 5);
       losers.slice(0, nZap).forEach((r, i) => setTimeout(() => {
-        if (!quizOn() || r.zapped) return;
+        if (!quizOn() || r.zapped || quizSt.q?.void) return; // 그새 운영자가 무효로 했으면 쏘지 않는다
         quizSt.laser = { r, t: 0 }; sfx.laser(); r.speech = null;
         setTimeout(() => { if (r.last) dissolve(r); r.zapped = true; sfx.dust(); sfx.boom(); shakeStage(true); }, 160);
       }, D + 700 + i * 520));
       setTimeout(() => losers.slice(nZap).forEach((r) => {
-        if (!quizOn() || r.zapped) return;
+        if (!quizOn() || r.zapped || quizSt.q?.void) return;
         // 가장 가까운 화면 가장자리로 전력질주
         // 사방으로 흩어져 도망: 왼쪽·오른쪽·아래·담장 넘어 위쪽 중 무작위(가까운 쪽 가중)
         const opts = [{ x: -40, y: r.y + (Math.random() - 0.5) * 120, w: 1.5 - r.x / W }, { x: W + 40, y: r.y + (Math.random() - 0.5) * 120, w: 0.5 + r.x / W }, { x: r.x + (Math.random() - 0.5) * 220, y: H + 40, w: 0.8 }, { x: r.x + (Math.random() - 0.5) * 260, y: -40, w: 0.7 }];

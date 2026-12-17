@@ -389,7 +389,7 @@ export function mountController({ entries, dock = null }) {
     if (quiz.phase === "award") return `<h3>🏆 생존 테이블 +100 반영</h3><div class="cnt">${Object.keys(quiz.gain || {}).map((t) => esc(tableLabel(t))).join(" · ") || "살아남은 테이블 없음"}</div><div class="rrow"><button class="big next" data-a="qnext" ${busy ? "disabled" : ""}>등수 보기 ▶</button>${stop}</div>`;
     if (quiz.phase === "end") return `<h3>🏁 등수 화면</h3><div class="rrow">${stop}</div>`;
     return `<h3>Q${quiz.idx + 1}/${quizQs.length} · 정답 ${q ? q.a : "?"}</h3><div class="qq">${esc(quiz.q)}</div><div class="cnt">⭕ ${c.O} · ❌ ${c.X}</div>
-      <div class="rrow">${quiz.phase === "ask" ? `<button class="big next" data-a="qreveal" ${busy ? "disabled" : ""}>👁 정답</button>` : quiz.phase === "reveal" ? `<button class="big next" data-a="qnext" ${busy ? "disabled" : ""}>${quiz.idx + 1 < quizQs.length ? `Q${quiz.idx + 2} ▶` : "🏆 생존 점수"}</button>` : ""}${stop}</div>`;
+      <div class="rrow">${quiz.phase === "ask" ? `<button class="big next" data-a="qreveal" ${busy ? "disabled" : ""}>👁 정답</button>` : quiz.phase === "reveal" ? `<button class="big next" data-a="qnext" ${busy ? "disabled" : ""}>${quiz.idx + 1 < quizQs.length ? `Q${quiz.idx + 2} ▶` : "🏆 생존 점수"}</button>${quiz.void ? `<button class="big" data-a="qunvoid" ${busy ? "disabled" : ""}>↩ 무효 취소</button>` : `<button class="big" data-a="qvoid" ${busy ? "disabled" : ""}>🚫 무효</button>`}` : ""}${stop}</div>${quiz.phase === "reveal" && quiz.void ? `<div class="cnt">🚫 이번 문제 무효 — 아무도 탈락하지 않았어요</div>` : ""}`;
   }
   function syncRemoteHTML() {
     const stop = `<button class="ib red" data-a="sstop" ${busy ? "disabled" : ""} aria-label="끝내기">■</button>`;
@@ -704,6 +704,8 @@ export function mountController({ entries, dock = null }) {
     if (a === "qstart") return qctl("start");
     if (a === "qreveal") return qctl("reveal");
     if (a === "qnext") return qctl("next");
+    if (a === "qvoid") { if (!confirm("이번 문제를 무효로 할까요?\n이번 문제에서 탈락한 사람이 모두 다시 살아나요.")) return; return qctl("void"); }
+    if (a === "qunvoid") { if (!confirm("무효를 취소할까요?\n이번 문제에서 틀린 사람은 다시 탈락해요.")) return; return qctl("unvoid"); }
     if (a === "qstop") return qctl("stop");
     if (a === "kind") { draft.kind = b.dataset.v; if (draft.kind === "longsvc" && !draft.title) draft.title = "장기근속상"; if (draft.kind === "gift" && !draft.giftRows) draft.giftRows = [{ n: 1, name: "", src: "" }]; if (draft.kind === "credits" && !draft.title) draft.title = "1회차 CLEAR"; return renderEdit(); }
     if (a === "gadd") { const rows = draft.giftRows; rows.push({ n: rows.reduce((m, r) => Math.max(m, +r.n || 0), 0) + 1, name: "", src: "" }); renderEdit(); el.querySelector(".ctl-body").scrollTop = 1e6; return; }
