@@ -29,9 +29,9 @@ const CSS = `
 #show .ga-l { position: absolute; inset: 0; pointer-events: none; }
 #show .ga-t { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; line-height: 1.15; text-align: center; color: #fff; transition: opacity .3s, transform .3s; }
 #show .ga-t.out { opacity: 0; }
-#show .ga-badge { position: absolute; left: 2.2cqw; top: 3.4cqh; display: flex; gap: .8cqw; align-items: center; font-size: 2cqw; color: #fff; text-shadow: .25cqw .25cqw 0 #000; z-index: 2; }
+#show .ga-badge { position: absolute; left: 2.2cqw; top: 3.4cqh; display: flex; gap: .8cqw; align-items: center; font-size: 2cqw; color: #fff; text-shadow: .25cqw .25cqw 0 #000; z-index: 2; background: #0b0a1ab3; padding: .5cqh 1cqw .5cqh .5cqw; }
 #show .ga-badge b { background: #ffd84a; color: #1c1624; padding: .5cqh .8cqw .6cqh; font-weight: normal; box-shadow: .3cqw .3cqw 0 #0008; }
-#show .ga-model { position: absolute; left: 2.2cqw; bottom: 3.6cqh; font-size: 2.1cqw; color: #fff; text-shadow: .25cqw .25cqw 0 #000, 0 0 1cqw #000; z-index: 2; transition: opacity .3s; }
+#show .ga-model { position: absolute; left: 2.2cqw; bottom: 3.6cqh; font-size: 2.1cqw; color: #fff; text-shadow: .25cqw .25cqw 0 #000, 0 0 1cqw #000; z-index: 2; transition: opacity .3s; background: #0b0a1ab3; padding: .5cqh 1cqw .6cqh; }
 #show .ga-model u { text-decoration: none; color: #ffd84a; }
 #show .ga-bub { background: #fffaf0; color: #1c1624; padding: .9cqh 1.2cqw 1cqh; font-size: 2.5cqw; box-shadow: 0 0 0 .25cqw #1c1624, .4cqw .4cqw 0 #0008; animation: gaIn .25s cubic-bezier(.3,1.6,.5,1) both; }
 #show .ga-bub.pop { animation: gaPop .25s ease-in forwards; }
@@ -125,7 +125,7 @@ export function createGiftAds(host) {
     if (E.buf) {
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, E.W, VH);
       if (E.shake > 0) g.translate(Math.round((Math.random() - 0.5) * E.shake * 2), Math.round((Math.random() - 0.5) * E.shake * 2));
-      const c = E.cam, z = Math.max(1, c.z || 1);
+      const c = E.cam, z = Math.max(1, c.z || 1) * (E.shake > 0 ? 1 + (E.shake * 2 + 2) / VH : 1); // 흔들릴 땐 살짝 키워 가장자리 빈틈을 덮는다
       if (z > 1.001) { const hw = E.W / 2 / z, hh = VH / 2 / z, x = clamp(c.x, hw, E.W - hw), y = clamp(c.y, hh, VH - hh); g.translate(E.W / 2, VH / 2); g.scale(z, z); g.translate(-x, -y); }
       g.drawImage(buf, 0, 0);
     }

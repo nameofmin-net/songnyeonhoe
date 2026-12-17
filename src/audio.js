@@ -369,6 +369,6 @@ export const adbed = {
     }
   },
   // 광고 음악만 잠깐 끈다(헤드폰 광고의 정적). on=false면 되돌린다
-  duck(on) { if (!ac) return; const now = ac.currentTime, g = adBus.gain; g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(on ? 0.0001 : 0.34, now + (on ? 0.05 : 0.5)); },
+  duck(on) { if (!ac) return; const now = ac.currentTime, g = adBus.gain; g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(on ? 0.0001 : 0.34, now + (on ? 0.05 : 0.06)); },
   stop() { if (!ac) return; const now = ac.currentTime, g = adBus.gain; g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(0.0001, now + 0.35); },
 };
