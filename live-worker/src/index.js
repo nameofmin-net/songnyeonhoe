@@ -3,7 +3,8 @@
 import { DurableObject } from "cloudflare:workers";
 import { ROSTER } from "../../src/roster.js";
 
-const ROSTER_N = 104, GUESTS = 30, MAX = ROSTER_N + GUESTS, MSG = 40;
+// 명단 인원은 roster.js에서 센다(사람을 추가해도 서버 숫자를 따로 고치지 않게)
+const ROSTER_N = ROSTER.filter((p) => !p.guest).length, GUESTS = ROSTER.length - ROSTER_N, MAX = ROSTER_N + GUESTS, MSG = 40;
 const ORIGINS = ["https://nameofmin-net.github.io", "http://localhost:8931"];
 
 function cors(req) {
