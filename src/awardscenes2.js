@@ -664,7 +664,7 @@ export const AWARD_SCENES_2 = {
     };
   },
 
-  // [14 다시 피어날 이야기] 확대한 줄 노트 한 장(종이 결·괘선·여백선) → 만년필이 '다시, 봄'을 한 획씩 쓴다(펜촉이 움직이고, 갓 쓴 잉크는 젖어 반짝이다 마른다)
+  // [14 다시 피어날 이야기] 책상 위 줄 노트를 비스듬히(3D 원근) 내려다본다 → 만년필이 'Next Lab.'을 한 획씩 쓴다(펜촉이 움직이고, 갓 쓴 잉크는 젖어 반짝이다 마른다)
   //   → 쓴 순서대로 잉크가 초록 줄기로 살아나 획마다 잎이 돋고, 글자 끝에서 꽃이 피어난다(밑줄을 따라 덩굴도 번짐)
   //   → 책장을 넘기듯 종이가 오른쪽부터 넘어가며 다음 장(꽃 핀 봄 언덕)이 나오고, 수상자가 가운데 큰 꽃에서 튀어나온다
   //   12/17 사용자 요청: 책장 넘기던 장면을 '펜 글씨 → 꽃 → 장면 전환 → 사람 등장'으로 바꿈
@@ -674,21 +674,21 @@ export const AWARD_SCENES_2 = {
     const P = (g, c, x, y, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
     const mk = () => { const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d"); x.imageSmoothingEnabled = false; return [c, x]; };
     const backOut = (p) => { p = Math.max(0, Math.min(1, p)); return 1 + 2.4 * (p - 1) ** 3 + 1.4 * (p - 1) ** 2; };
-    // 손글씨 '다시, 봄': 획 순서대로 꺾은선. 가로획은 오른쪽이 살짝 올라가고 끝이 조금씩 흔들린다(글자 높이 30px, 밑줄 y 89에 앉는다)
+    // 손글씨 'Next Lab.': 획 순서대로 꺾은선(곡선은 타원 호를 잘게 나눔). 밑줄 y 89에 앉고, 소문자 높이 16px·대문자 32px
+    const arc = (cx, cy, rx, ry, a0, a1, n = 14) => Array.from({ length: n + 1 }, (_, i) => { const a = ((a0 + ((a1 - a0) * i) / n) * Math.PI) / 180; return [cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]; });
     const STR = [
-      [[49.6, 64.8], [53, 63.6], [58, 63.2], [64.6, 62.4]], // ㄷ 윗획
-      [[50.6, 65.6], [50.4, 71], [50.9, 78.4], [52.6, 80.6], [59.5, 80.2], [66.6, 78.8]], // ㄷ 아래(ㄴ)
-      [[72.6, 57.2], [72.3, 65], [72.6, 76], [73.4, 88.2]], [[73.6, 72.6], [76.6, 71.6], [79.8, 71.6]], // ㅏ
-      [[93.6, 61.2], [92.8, 67.5], [90, 75.5], [85, 83.6]], [[91.2, 71.2], [94.6, 76.4], [97, 79.6], [100, 82]], // ㅅ
-      [[105.6, 57.2], [105.2, 66], [105.5, 77], [106.2, 88.2]], // ㅣ
-      [[112.6, 84.4], [112.8, 86.6], [110.8, 89.6]], // ,
-      [[125.2, 57.4], [124.8, 62], [125.2, 67.4]], [[139, 56.8], [139.5, 62], [139.2, 67]], [[125.6, 62.4], [132, 61.6], [138.6, 61.8]], [[125.6, 67.6], [132, 67.4], [139.6, 66.8]], // ㅂ
-      [[132.2, 70.2], [132.5, 74.2]], [[119.4, 76.6], [126, 75.6], [133, 75.7], [140, 75.2], [146.8, 74.2]], // ㅗ
-      [[124.2, 79.4], [124, 84], [124.5, 88.4]], [[124.6, 79.2], [132, 78.4], [140, 78.6], [140.6, 87.8]], [[124.8, 88.4], [132, 88.2], [140.8, 87.6]], // ㅁ
+      [[32.5, 89], [32.6, 73], [33, 57.5], [41, 73], [48.5, 88.6], [48.8, 72], [49.3, 57]], // N (한 획: 올라 → 사선 내려 → 다시 올라)
+      [[56, 81.6], [62, 81.2], [67.6, 80.4], ...arc(62, 81, 5.8, 8, -18, -322)], // e
+      [[72, 73.5], [78, 81], [84.5, 89]], [[84.5, 73], [78, 81.2], [71.5, 89.5]], // x
+      [[92.5, 60], [92.3, 74], [92.6, 85.5], [94.6, 89.2], [98.6, 87.4]], [[87.6, 72.6], [93, 72.1], [98.8, 71.4]], // t
+      [[113.4, 57], [113.2, 72], [113.6, 88.5], [120, 88.7], [127.4, 87.6]], // L
+      [...arc(137.5, 81.5, 6.2, 7.8, -12, -352), [143.9, 73.4], [144, 84], [145.4, 88.8], [148.4, 87.6]], // a (동그라미 → 기둥)
+      [[151.4, 56.4], [151.1, 72], [151.3, 89]], arc(156.8, 81.6, 6, 7.6, 192, 522), // b (기둥 → 배)
+      [[168, 87.4], [169.2, 87.6], [168.9, 88.8], [167.9, 88.6]], // .
     ];
-    for (const s of STR) for (const p of s) p[0] -= 2; // 글줄 가운데를 화면 가운데로
+    { const xs = STR.flat().map((p) => p[0]), d = 96 - (Math.min(...xs) + Math.max(...xs)) / 2; for (const s of STR) for (const p of s) p[0] += d; } // 글줄 가운데를 화면 가운데로
     // 펜 일정: 쓰는 구간(획)과 공중에서 다음 획으로 옮기는 구간. 글자가 바뀔 때는 잠깐 멈춘다
-    const WS = 650, VW = 0.17, VA = 0.36, PAUSE = { 4: 100, 7: 80, 8: 120 };
+    const WS = 650, VW = 0.17, VA = 0.36, PAUSE = { 1: 60, 2: 60, 4: 70, 6: 180, 7: 60, 8: 60, 10: 110 }; // 6: 단어 사이(띄어쓰기)
     const plen = (pts) => pts.slice(1).reduce((a, p, i) => a + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]), 0);
     const at = (pts, d) => {
       for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (d <= l || i === pts.length - 1) { const f = l ? Math.min(1, d / l) : 0; return [lerp(pts[i - 1][0], pts[i][0], f), lerp(pts[i - 1][1], pts[i][1], f)]; } d -= l; }
@@ -741,9 +741,14 @@ export const AWARD_SCENES_2 = {
       pnx.fillStyle = c; pnx.fillRect(x + PO, y + PO, 1, 1);
       const h = s * 0.3; shx.fillRect(Math.round(x + PO + h * 0.55), Math.round(y + PO + h * 0.7), 2, 2); // 펜대 뒤쪽일수록 종이에서 떠 있어 그림자가 멀어진다
     }
-    function drawPen(g, ms) {
+    // 그림자는 종이 위(기울기와 함께 눕는다), 펜 몸통은 화면 위에 촉 위치만 옮겨 꼿꼿하게 그린다
+    function drawPenShadow(g, ms) {
       const [x, y, lift] = pen(ms); if (x > W + 8) return;
       g.globalAlpha = 0.16; g.drawImage(shC, Math.round(x + 1 + lift * 0.7) - PO, Math.round(y + 1 + lift * 0.9) - PO); g.globalAlpha = 1;
+    }
+    function drawPenBody(g, ms, tk) {
+      let [x, y, lift] = pen(ms); if (x > W + 8) return;
+      if (tk > 0) [x, y] = proj(homog(tk), x, y);
       g.drawImage(penC, Math.round(x) - PO, Math.round(y - lift) - PO);
     }
     // 종이: 크림색 바탕에 섬유 결·옅은 얼룩·괘선·여백선, 가장자리는 살짝 어둡게(가까이 들여다본 느낌)
@@ -781,8 +786,8 @@ export const AWARD_SCENES_2 = {
       LEAF.push([x0, y0, -ty * sd, tx * sd, tx, ty, (s.o0 + d) / TOT]);
     }
     // 글자 끝에서 피는 꽃: [획, 끝(0 처음·1 끝), 줄기 방향(도, 0=위), 줄기 길이, 크기, 색]
-    const ANCH = [[0, 0, -45, 4, 2.4, 0], [0, 1, 25, 3, 2, 1], [1, 1, 70, 3, 2, 4], [2, 0, -6, 7, 3.4, 0], [3, 1, 65, 3, 2.2, 3], [4, 0, -12, 5, 3, 1], [4, 1, -130, 2, 1.8, 5],
-      [5, 1, 130, 2, 1.8, 0], [6, 0, 10, 8, 3.4, 3], [7, 1, 160, 1, 1.4, 1], [8, 0, -20, 5, 2.8, 4], [9, 0, 15, 7, 3.2, 0], [13, 0, -85, 3, 2.2, 5], [13, 1, 75, 4, 2.6, 1], [16, 1, 115, 2, 2, 3]]
+    const ANCH = [[0, 1, 12, 7, 3.4, 0], [0, 0, -125, 2, 1.8, 5], [1, 1, 70, 3, 2, 1], [2, 0, -40, 3, 2, 4], [3, 0, 40, 3, 2.2, 3], [4, 0, -6, 7, 3.4, 1], [5, 1, 75, 2, 1.8, 5],
+      [6, 0, -12, 6, 3, 3], [6, 1, 70, 3, 2.2, 4], [7, 1, 105, 2, 1.8, 0], [8, 0, 14, 8, 3.4, 4], [10, 1, 130, 2, 1.5, 1]]
       .map(([si, e, ang, len, s, c]) => { const sg = SEG.find((q) => q.si === si), p = e ? sg.pts[sg.pts.length - 1] : sg.pts[0]; return { x: p[0], y: p[1], ang: (ang * Math.PI) / 180, len, s, c: FL[c], t0: lifeAt((sg.o0 + (e ? sg.L : 0)) / TOT) + 100 }; });
     // 밑줄(괘선)을 따라 양옆으로 번지는 덩굴: 픽셀 순서대로 [x, y], 마디마다 작은 꽃
     const vine = (x0, y0, dir, t0) => {
@@ -791,12 +796,54 @@ export const AWARD_SCENES_2 = {
       for (; x > 2 && x < W - 2; x += dir) px.push([Math.round(x), 89 + Math.round(Math.sin(x * 0.55) * 0.8)]);
       return { px, t0, fl: px.filter((_, i) => i > 8 && i % 10 === 0).map(([vx, vy], k) => [vx, vy + (k % 2 ? 3 : -3), FL[(k * 2 + (dir > 0 ? 1 : 0)) % FL.length], k % 2 ? 1.6 : 2.2]) };
     };
-    const VINES = [vine(STR[1][3][0] - 2, 81, -1, lifeAt(0.12)), vine(STR[16][1][0] + 1, 88, 1, LIFE0 + 420)];
+    const VINES = [vine(STR[0][0][0] - 2, 86, -1, lifeAt(0.02)), vine(STR[10][1][0] + 2, 87, 1, LIFE0 + 420)];
     const VV = 0.16; // 덩굴 자라는 속도(px/ms)
     const TWK = Array.from({ length: 22 }, () => [40 + rnd() * 112, 46 + rnd() * 48, rnd() * 6]); // 꽃이 핀 뒤 반짝임
     const INKD = [30, 40, 92], WET = [80, 108, 212], GRN = [46, 116, 58];
-    // ── 장면 1: 종이 클로즈업(글씨 → 꽃) ──
+    // ── 3D 기울기: 책상 위 노트를 비스듬히 내려다본다(위쪽이 멀어지고 살짝 돌아간 원근). 꽃이 다 피면 카메라가 정면으로 내려와 책장을 넘긴다 ──
+    const TL = { tx: 0.6, ty: -0.24, tz: -0.1, zoom: 0.97, D: 230, cu: 96, cv: 73, sy: 66 }; // tx: 위로 눕힘 · ty: 오른쪽 돌림 · tz: 종이 자체 회전(rad)
+    const TF0 = PT0 - 820, TF1 = PT0 - 40; // 정면으로 돌아오는 구간
+    const tiltK = (ms) => 1 - ease((ms - TF0) / (TF1 - TF0));
+    const mm = (A, B) => A.map((_, i) => { const r = Math.floor(i / 3), c = i % 3; return A[r * 3] * B[c] + A[r * 3 + 1] * B[3 + c] + A[r * 3 + 2] * B[6 + c]; });
+    function homog(k) { // 종이(u, v) → 화면 동차좌표 3×3
+      const a = TL.tx * k, b = TL.ty * k, r = TL.tz * k, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cr = Math.cos(r), sr = Math.sin(r);
+      const R = mm([1, 0, 0, 0, ca, sa, 0, -sa, ca], mm([cb, 0, -sb, 0, 1, 0, sb, 0, cb], [cr, -sr, 0, sr, cr, 0, 0, 0, 1]));
+      const D = TL.D, f = D * lerp(1, TL.zoom, k), sx = TL.cu, sy = lerp(TL.cv, TL.sy, k);
+      const c0 = [f * R[0] + sx * R[6], f * R[3] + sy * R[6], R[6]], c1 = [f * R[1] + sx * R[7], f * R[4] + sy * R[7], R[7]], c2 = [sx * D, sy * D, D].map((v, i) => v - TL.cu * c0[i] - TL.cv * c1[i]);
+      return [c0[0], c1[0], c2[0], c0[1], c1[1], c2[1], c0[2], c1[2], c2[2]];
+    }
+    const proj = (M, u, v) => { const w = M[6] * u + M[7] * v + M[8]; return [(M[0] * u + M[1] * v + M[2]) / w, (M[3] * u + M[4] * v + M[5]) / w]; };
+    const inv3 = (m) => { const [a, b, c, d, e, f, g, h, i] = m, A = e * i - f * h, B = f * g - d * i, C = d * h - e * g, det = a * A + b * B + c * C; return [A, c * h - b * i, b * f - c * e, B, a * i - c * g, c * d - a * f, C, b * g - a * h, a * e - b * d].map((v) => v / det); };
+    // 책상: 어두운 호두나무 결(화면 기준 고정)
+    const DESK = new Float32Array(W * H * 3);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const yy = y + x * 0.18, gr = Math.sin(yy * 0.9 + Math.sin(x * 0.045 + yy * 0.08) * 3) * 0.5 + 0.5, pl = Math.floor(yy / 26) % 2 ? 0.92 : 1, sp = rnd() < 0.06 ? 0.86 : 1;
+      const k = (0.78 + 0.22 * gr) * pl * sp * (0.82 + 0.18 * (y / H)), i = (y * W + x) * 3;
+      DESK[i] = 104 * k; DESK[i + 1] = 66 * k; DESK[i + 2] = 42 * k;
+    }
+    const [flatC, flx] = mk(), [warpC, wpx] = mk(), wimg = wpx.createImageData(W, H), w8 = wimg.data;
+    function warp(c, k) { // 화면 픽셀마다 종이 좌표를 거꾸로 찾아 2×2로 뽑아 평균(먼 쪽 괘선이 끊기지 않게)
+      const src = flx.getImageData(0, 0, W, H).data, Mi = inv3(homog(k));
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        let r = 0, gg = 0, bb = 0;
+        for (let j = 0; j < 4; j++) {
+          const X = x + 0.25 + (j & 1) * 0.5, Y = y + 0.25 + (j >> 1) * 0.5, w = Mi[6] * X + Mi[7] * Y + Mi[8], u = (Mi[0] * X + Mi[1] * Y + Mi[2]) / w, v = (Mi[3] * X + Mi[4] * Y + Mi[5]) / w;
+          if (u >= 0 && u < W && v >= 0 && v < H) { const q = (Math.floor(v) * W + Math.floor(u)) * 4; r += src[q]; gg += src[q + 1]; bb += src[q + 2]; continue; }
+          // 책상: 종이 오른쪽 아래로 그림자가 진다
+          const Xs = X - 2, Ys = Y - 3, ws = Mi[6] * Xs + Mi[7] * Ys + Mi[8], us = (Mi[0] * Xs + Mi[1] * Ys + Mi[2]) / ws, vs = (Mi[3] * Xs + Mi[4] * Ys + Mi[5]) / ws;
+          const sh = us >= 0 && us < W && vs >= 0 && vs < H ? 0.55 : 1, q = (y * W + x) * 3; r += DESK[q] * sh; gg += DESK[q + 1] * sh; bb += DESK[q + 2] * sh;
+        }
+        const o = (y * W + x) * 4; w8[o] = r / 4; w8[o + 1] = gg / 4; w8[o + 2] = bb / 4; w8[o + 3] = 255;
+      }
+      wpx.putImageData(wimg, 0, 0); c.drawImage(warpC, 0, 0);
+    }
     function page(c, ms) {
+      const k = tiltK(ms);
+      if (k <= 0.002) { flat(c, ms); drawPenBody(c, ms, 0); return; }
+      flat(flx, ms); warp(c, k); drawPenBody(c, ms, k);
+    }
+    // ── 장면 1: 종이 클로즈업(글씨 → 꽃) ──
+    function flat(c, ms) {
       c.drawImage(paperC, 0, 0);
       // 잉크: 갓 쓴 자리는 젖어서 밝은 남색 → 마르면 짙은 남색 → 물결이 지나가면 금빛으로 반짝이고 초록 줄기가 된다
       for (const [x, y, tt, of] of INKS) {
@@ -826,7 +873,7 @@ export const AWARD_SCENES_2 = {
       // 꽃이 다 핀 뒤 반짝임
       const tw = ease((ms - LIFE0 - 500) / 400);
       if (tw > 0) for (const [x, y, ph] of TWK) { const a = Math.sin(ms / 260 + ph * 3); if (a < 0.4) continue; c.fillStyle = `rgba(255,214,90,${tw * (a - 0.4) * 1.6})`; c.fillRect(Math.round(x), Math.round(y) - 1, 1, 3); c.fillRect(Math.round(x) - 1, Math.round(y), 3, 1); }
-      drawPen(c, ms);
+      drawPenShadow(c, ms);
     }
     // ── 장면 2: 다음 장 — 꽃 핀 봄 언덕(그림책 한 장처럼 종이 결이 비친다) ──
     const farR = Array.from({ length: W }, (_, x) => Math.round(66 + 2.6 * Math.sin(x * 0.05 + 0.4) + 1.8 * Math.sin(x * 0.13 + 1.3)));
