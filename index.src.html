@@ -348,11 +348,11 @@
   #syncBar .sy-rules em { font-style: normal; flex: none; width: 3.2cqw; height: 3.2cqw; border-radius: 50%; background: #ff8ad8; color: #1c1624; display: grid; place-items: center; font-size: 1.8cqw; }
   #syncBar .sy-rules u { text-decoration: none; color: #ffd84a; } #syncBar .sy-rules strong { font-weight: normal; color: #1c1624; background: #5ae08a; padding: 0 .5cqw; }
   #syncBar .sy-rules small { display: block; font-size: 1.5cqw; letter-spacing: 0; color: #9a90b0; margin-top: .3cqh; }
-  #syncBar small { font-size: 1.5cqw; letter-spacing: .12em; color: #ff8ad8; } #syncBar b { font-size: 3cqw; font-weight: normal; line-height: 1.3; word-break: keep-all; } #syncBar span { font-size: 1.6cqw; color: #c9c0dc; }
+  #syncBar small { font-size: 1.5cqw; letter-spacing: .12em; color: #ff8ad8; } #syncBar b { font-size: 3cqw; font-weight: normal; line-height: 1.3; word-break: keep-all; text-wrap: balance; } #syncBar span { font-size: 1.6cqw; color: #c9c0dc; }
   #syncLabels { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
-  #syncLabels .sl { position: absolute; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: .3cqh; }
-  #syncLabels .sl b { font-weight: normal; font-size: 2.4cqw; padding: .4cqh 1.2cqw; background: var(--c); color: #0b0a1a; white-space: nowrap; }
-  #syncLabels .sl.long b { box-sizing: border-box; width: 100%; font-size: 1.7cqw; white-space: normal; padding: .5cqh .6cqw; text-align: center; line-height: 1.3; word-break: keep-all; text-wrap: balance; }
+  #syncLabels .sl { position: absolute; transform: translateX(-50%); width: max-content; display: flex; flex-direction: column; align-items: center; gap: .3cqh; } /* max-content: 오른쪽 끝 이름표도 남은 칸에 눌리지 않게(폭 상한은 JS가 max-width로) */
+  #syncLabels .sl b { box-sizing: border-box; width: 100%; display: grid; place-items: center; font-weight: normal; font-size: 2.4cqw; line-height: 1.25; padding: .6cqh .8cqw; background: var(--c); color: #0b0a1a; text-align: center; word-break: keep-all; }
+  #syncLabels .sl b span { text-wrap: balance; }
   #syncLabels .sl i { font-style: normal; font-size: 1.7cqw; color: #fff; }
   #syncLabels .sl.best b { box-shadow: 0 0 0 .3cqw #fff, 0 0 3cqw var(--c); animation: callPop .5s cubic-bezier(.22,1,.36,1); }
   .syncpop { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2cqh; background: #0b0a1aaa; color: #fff; pointer-events: none; transition: opacity .4s; animation: zoomIn .5s cubic-bezier(.22,1.3,.36,1); }
@@ -392,11 +392,14 @@
   .syncpop.ans { inset: 0 0 auto 0; justify-content: flex-start; padding: 2.5cqh 4cqw 6cqh; background: linear-gradient(#0b0a1af0 70%, #0b0a1a00); animation: none; }
   .sa-box { display: flex; flex-direction: column; align-items: center; gap: 1.2cqh; width: 100%; }
   .sa-box small { font-size: 1.8cqw; letter-spacing: .04em; color: #c9c0dc; }
-  .sa-ans { font-size: 6cqw; line-height: 1.1; color: #fff; padding: .4cqh 2.4cqw; background: var(--c); color: #1c1624; box-shadow: .4cqw .4cqw 0 #000; }
+  .sa-ans { font-size: 6cqw; line-height: 1.1; color: #fff; padding: .4cqh 2.4cqw; background: var(--c); color: #1c1624; box-shadow: .4cqw .4cqw 0 #000; box-sizing: border-box; max-width: 88cqw; display: grid; place-items: center; text-align: center; word-break: keep-all; }
+  .sa-ans span { text-wrap: balance; }
+  .sa-anss { display: flex; justify-content: center; align-items: stretch; gap: 1.6cqw; max-width: 92cqw; }
   .sa-rows { display: flex; flex-wrap: wrap; justify-content: center; gap: .8cqh 1cqw; max-width: 92cqw; margin-top: .6cqh; }
   .sa-row { display: flex; align-items: baseline; gap: .8cqw; padding: .5cqh 1cqw; background: #1c1630; border: .2cqw solid #3a2f52; font-size: 1.5cqw; color: #d6defc; }
   .sa-row b { font-weight: normal; color: #fff; white-space: nowrap; } .sa-row i { font-style: normal; color: #1c1624; background: #ffd84a; padding: 0 .4cqw; margin-left: .3cqw; }
   .sa-row.win { border-color: #ffd84a; box-shadow: 0 0 1.2cqw #ffd84a55; }
+  .sa-box.compact .sa-row span { display: none; } .sa-box.compact .sa-rows { max-width: 80cqw; }
   .syncpop small { font-size: 2.4cqw; letter-spacing: .06em; color: #ff8ad8; }
   .syncpop .sp-rate { position: relative; width: 56cqw; height: 12cqh; background: #1c1630; box-shadow: inset 0 0 0 .4cqw #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; }
   .syncpop .sp-rate span { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, #ff5a7a, #ffd84a, #5ae08a); animation: spFill 1.2s .2s cubic-bezier(.2,.9,.3,1) forwards; }

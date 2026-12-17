@@ -446,10 +446,10 @@ class Resident {
       if (Math.random() < dt * 0.05) this.say(choose(OFFICE_LINES[s.kind].mid), 3.2);
       return;
     }
-    if (this.state === "walk") { this.state = s.stand ? "idle" : "sit"; this.timer = 0; }
+    if (this.state === "walk") { this.state = s.stand ? "idle" : "sit"; this.timer = 0; if (s.land) { s.land = false; this.hop = 0.5; } } // land: 도착하면 폴짝
     if (this.dance > 0) return;
     if (this.timer > 0) { this.timer -= dt; return; }
-    this.state = s.stand ? "idle" : "sit"; this.dir = s.face ?? 1; this.flip = false;
+    this.state = s.stand ? "idle" : "sit"; this.dir = s.face ?? 1; this.flip = !!s.flip;
     const lines = this.d.name === CEO_NAME ? CEO_LINES : this.d.npc ? this.d.lines : gameLines() || SIT_LINES;
     if (Math.random() < dt * (this.d.name === CEO_NAME ? 0.12 : this.d.npc ? 0.05 : 0.012)) this.say(choose(lines), 3.2);
   }
@@ -755,6 +755,7 @@ function arrive(id, message, { silent = false, at = Date.now() } = {}) {
   if (!silent) { r.enter(); announce(id, message); sfx.enter(); }
   if (quizOn()) { r.x = W / 2 + (Math.random() - 0.5) * 60; r.y = H - 24; placeQuiz(r); }
   else if (ceremony.on) setTimeout(() => { if (ceremony.on && !r.seat) { if (r.d.name === CEO_NAME) seatEveryoneOne(r); else { const taken = people.filter((p) => p.seat).map((p) => p.seat); const s = seatsFor(people.length).find((q) => !taken.some((t) => Math.abs(t.x - q.x) < 2 && Math.abs(t.y - q.y) < 2)); if (s) r.seat = { x: s.x, y: s.y }; } } }, silent ? 0 : 4500);
+  else if (syncOn()) syncJoin(r); // 싱크로율 중엔 위쪽 무리로
   else r.timer = rnd(0.3, 3);
   renderLists(silent ? -1 : id);
 }
@@ -1908,10 +1909,14 @@ function transit(kind, swap) {
   setTimeout(() => el.remove(), 1400);
 }
 // ---------- 🔗 싱크로율 테스트: 어두운 스튜디오 + 보기마다 빛나는 원, 모두 같은 답을 고르면 성공 ----------
+// 질문 중엔 원을 비워 두고 모두 위쪽에 모여 웅성웅성(누가 뭘 골랐는지 안 새게) → 공개 때 각자 고른 원으로 우르르
 const SYNC_COLORS = ["#ff5a7a", "#3ad0ff", "#ffd84a", "#5ae08a"];
 var syncSt = { s: null, votes: {}, scene: null, k: 0 };
 function syncOn() { return !!syncSt.s; }
-function syncZones(k) { const rx = Math.round(Math.min(74, W / (k + 1) / 2 - 6)), ry = Math.round(rx * 0.5); return Array.from({ length: k }, (_, i) => ({ x: Math.round(W * (i + 1) / (k + 1)), y: 258, rx, ry })); }
+// 정답 = 가장 많이 고른 답(동점이면 모두). 예전 서버 형식(best 하나)도 읽고, 아무도 안 골랐으면 없음
+function syncBests(s) { return Array.isArray(s?.bests) ? s.bests : s?.best >= 0 && s.counts?.[s.best] ? [s.best] : []; }
+// 보기 원: 무대 폭을 보기 수만큼 나눠 크게(원이 클수록 공개 때 덜 뭉친다)
+function syncZones(k) { const g = (W - 12) / k, rx = Math.round(Math.min(74, g / 2 - 6)), ry = Math.round(rx * 0.5); return Array.from({ length: k }, (_, i) => ({ x: Math.round(6 + g * (i + 0.5)), y: 258, rx, ry })); }
 function buildSyncScene(k) {
   const out = new Uint32Array(W * H), Z = syncZones(k), cols = SYNC_COLORS.map((h) => { const c = C(h); return [c & 255, (c >>> 8) & 255, (c >>> 16) & 255]; });
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -1927,55 +1932,147 @@ function buildSyncScene(k) {
   return { bg: out, zones: Z };
 }
 function drawSyncLights(now) {
-  const p = painterFor(frame), s = syncSt.s || { phase: "" }, Z = syncSt.scene.zones;
-  Z.forEach((z, i) => { const best = s.phase === "reveal" && syncSt.hl && s.best === i, a = best ? 0.9 + 0.2 * Math.sin(now * 8) : 0.35 + 0.1 * Math.sin(now * 2 + i); p.light(z.x, z.y, C(SYNC_COLORS[i]), a); if (best) p.glow(z.x, z.y - 10, 60, C(SYNC_COLORS[i]), 0.25); });
+  const p = painterFor(frame), s = syncSt.s || { phase: "" }, Z = syncSt.scene.zones, B = s.phase === "reveal" && syncSt.hl ? syncBests(s) : [];
+  Z.forEach((z, i) => { const best = B.includes(i), a = best ? 0.9 + 0.2 * Math.sin(now * 8) : 0.35 + 0.1 * Math.sin(now * 2 + i); p.light(z.x, z.y, C(SYNC_COLORS[i]), a); if (best) p.glow(z.x, z.y - 10, 60, C(SYNC_COLORS[i]), 0.25); });
 }
-function syncSpot(i) { const z = syncSt.scene.zones[i]; for (let k = 0; k < 40; k++) { const a = Math.random() * 6.28, d = Math.sqrt(Math.random()) * 0.8; const x = z.x + Math.cos(a) * z.rx * d, y = z.y + Math.sin(a) * z.ry * d; if (!blocked(x, y)) return { x, y }; } return { x: z.x, y: z.y }; }
-function placeSync(r) {
-  if (r.d.npc) { r.seat = null; return; }
-  const v = syncSt.votes[r.d.id];
-  if (v === undefined || !syncSt.s || syncSt.s.phase === "ready" || syncSt.s.phase === "ask") { r.seat = null; if (r.state === "sit") r.state = "idle"; return; }
-  // 공개 때는 거리와 상관없이 약 2.4초 안에 도착하도록 속도를 맞춘다
-  const sp = syncSpot(v); r.seat = { x: sp.x, y: sp.y, stand: true, face: 0, fast: true, v: Math.hypot(sp.x - r.x, sp.y - r.y) / 2.4 }; r.timer = 0; r.state = "walk";
+// 모이는 띠: 질문판 바로 아래(머리·말풍선이 판에 안 가리게) ~ 원 위쪽(발·이름표가 원에 안 닿게)
+function syncBand() {
+  const Z = syncSt.scene.zones, y1 = Math.min(...Z.map((z) => z.y - z.ry)) - 12;
+  const bar = $("#syncBar"), wr = cv.getBoundingClientRect(), k = wr.height / H;
+  const bb = bar && !bar.hidden && k > 0 && !bar.querySelector(".sy-rules") ? (bar.getBoundingClientRect().bottom - wr.top) / k : 70; // 룰 설명 중엔 기본값
+  return { x0: 16, x1: W - 16, y0: Math.min(y1 - 36, Math.max(FLOOR_TOP + 30, bb + 34)), y1 };
+}
+// 무리 자리: 엇갈린 격자(이름표·얼굴이 서로 덜 가리게). 사람이 많으면 띠를 꽉 채우고, 적으면 가운데에 옹기종기
+function syncCrowd() {
+  if (!syncSt.scene) return;
+  const crowd = people.filter((r) => !r.zapped && r.state !== "ride"), n = crowd.length; if (!n) return;
+  const b = syncBand(), bw = b.x1 - b.x0, bh = b.y1 - b.y0, cy = (b.y0 + b.y1) / 2;
+  const sp = Math.max(0.6, Math.min(1.15, Math.sqrt((bw * bh * 0.8) / (n * 360)))), dx = 24 * sp, dy = 15 * sp, pts = [];
+  for (let row = 0; b.y1 - row * dy >= b.y0; row++) for (let j = -Math.ceil(bw / dx); j <= Math.ceil(bw / dx); j++) {
+    const x = CX + (row % 2 ? dx / 2 : 0) + j * dx, y = b.y1 - row * dy;
+    if (x >= b.x0 && x <= b.x1) pts.push({ x, y, d: (x - CX) ** 2 + ((y - cy) * 1.6) ** 2 });
+  }
+  const use = pts.sort((a, c) => a.d - c.d).slice(0, n);
+  while (use.length < n) use.push({ x: rnd(b.x0, b.x1), y: rnd(b.y0, b.y1) }); // 그래도 모자라면 빈틈에
+  use.sort((a, c) => a.x - c.x);
+  // 산타·루돌프는 무리 양 끝, 나머지는 왼쪽 사람부터 왼쪽 자리로(오가는 길이 덜 엉키게)
+  crowd.filter((r) => r.d.npc).forEach((r, i) => crowdSeat(r, i % 2 ? use.pop() : use.shift()));
+  crowd.filter((r) => !r.d.npc).sort((a, c) => a.x - c.x).forEach((r, i) => crowdSeat(r, use[i]));
+}
+function crowdSeat(r, p) {
+  const x = p.x + rnd(-3, 3), y = p.y + rnd(-2, 2);
+  r.seat = { x, y, hx: x, hy: y, stand: true, crowd: true, face: 0, fast: true };
+  if (r.state === "sit") r.state = "idle";
+  r.timer = rnd(0, 0.4); // 한꺼번에 출발하지 않게 살짝 엇갈려
+}
+// 게임 중에 들어온 사람: 무리 안 빈 곳으로
+function syncJoin(r) { if (!syncSt.scene) return; const b = syncBand(); crowdSeat(r, { x: rnd(b.x0 + 10, b.x1 - 10), y: rnd(b.y0, b.y1) }); }
+// 웅성웅성: 무리 안에서 한두 걸음씩, 옆 사람과 눈빛 교환, 가끔 들썩
+setInterval(() => {
+  if (!syncOn() || !syncSt.vis) return;
+  for (const r of people) {
+    if (!r.seat && !r.zapped && r.state !== "ride" && r.entering === undefined) { syncJoin(r); continue; } // 자리 없이 돌아다니면(산타가 루돌프에서 내림 등) 원에 들어가지 않게 무리로
+    const s = r.seat; if (!s?.crowd || r.state === "walk" || r.timer > 0 || Math.random() > 0.08) continue;
+    const u = Math.random();
+    if (u < 0.45) { s.x = s.hx + rnd(-5, 5); s.y = s.hy + rnd(-2.5, 2.5); s.fast = false; }
+    else if (u < 0.85) { let o = null, bd = 1e9; for (const q of people) { if (q === r || !q.seat?.crowd) continue; const d = Math.abs(q.x - r.x) + Math.abs(q.y - r.y) * 2; if (d < bd) { bd = d; o = q; } } s.face = 2; s.flip = !!o && o.x < r.x; }
+    else { s.face = 0; s.flip = false; r.hop = 0.45; }
+  }
+}, 250);
+// 공개: 원 안엔 해바라기 배치로 고르게. 원이 차면 남는 사람은 그 원 뒤(위쪽, 무리가 비운 자리)에 줄지어 선다
+function syncZoneSpots(z, n, gap) {
+  const cap = Math.max(4, Math.floor((Math.PI * z.rx * z.ry * 0.9) / 180)), m = Math.min(n, cap), R = Math.max(0.35, Math.min(0.95, Math.sqrt((m * 180) / (Math.PI * z.rx * z.ry))));
+  const out = Array.from({ length: m }, (_, j) => { const rr = Math.sqrt((j + 0.5) / m) * R, a = j * 2.39996; return { x: z.x + Math.cos(a) * rr * z.rx, y: z.y + Math.sin(a) * rr * z.ry * (Math.sin(a) > 0 ? 0.85 : 1) }; });
+  const per = Math.max(2, Math.floor((gap - 8) / 20)), top = FLOOR_TOP + 30;
+  for (let j = 0; out.length < n; j++) { const row = Math.floor(j / per), col = j % per, y = z.y - z.ry - 6 - row * 13; out.push({ x: z.x + (col - (per - 1) / 2) * 20 + (row % 2 ? 10 : 0) + rnd(-2, 2), y: Math.max(top, y) + rnd(-1.5, 1.5) }); }
+  return out;
+}
+// 무리에서 각자 고른 원으로 우르르: 들썩 → 조금씩 엇갈려 출발 → 약 2초 안에 도착하면 폴짝
+function syncToZones() {
+  const Z = syncSt.scene.zones, gap = Z.length > 1 ? Z[1].x - Z[0].x : W / 2;
+  Z.forEach((z, i) => {
+    const g = people.filter((r) => !r.d.npc && !r.zapped && r.state !== "ride" && syncSt.votes[r.d.id] === i); if (!g.length) return;
+    // 앞자리(원 안 아래쪽)부터, 가로 위치가 가까운 사람을 채운다(길이 덜 엉키게)
+    const pts = syncZoneSpots(z, g.length, gap).sort((a, c) => c.y - a.y), left = new Set(g);
+    pts.forEach((p) => {
+      let r = null, bd = 1e9; for (const q of left) { const d = Math.abs(q.x - p.x) + Math.abs(q.y - p.y) * 0.5; if (d < bd) { bd = d; r = q; } } left.delete(r);
+      const wait = rnd(0, 0.6);
+      r.seat = { x: p.x, y: p.y, stand: true, face: 0, fast: true, land: true, v: Math.hypot(p.x - r.x, p.y - r.y) / (1.9 - wait) };
+      r.state = "idle"; r.timer = wait; r.hop = 0.35;
+      if (Math.random() < 0.06) r.say(choose(["가자!", "여기다!", "우르르~", "나 믿지?", "같이 가요!"]), 1.6);
+    });
+  });
+}
+// 게임이 끝나 광장으로 돌아갈 때, 스튜디오에선 안 보이던 소품(트리·벤치 등) 자리에 서 있었으면 가까운 빈 곳으로
+function syncUnstick(r) {
+  if (!blocked(r.x, r.y)) return;
+  for (let d = 4; d <= 120; d += 4) for (let a = 0; a < 6.28; a += 0.5) { const x = r.x + Math.cos(a) * d, y = r.y + Math.sin(a) * d * 0.7; if (!blocked(x, y)) { r.x = x; r.y = y; return; } }
 }
 function applySync(s, votes) {
   const was = syncOn(), prevIdx = syncSt.s?.idx, prevPhase = syncSt.s?.phase;
   syncSt.s = s && s.on ? s : null; syncSt.votes = votes || {};
   const bar = $("#syncBar"), lab = $("#syncLabels");
   if (!syncSt.s) stage.querySelectorAll(".syncpop.ans, .syncpop.rank").forEach((e) => e.remove());
-  if (!syncSt.s) { if (was) onLeave(() => { syncSt.vis = false; bar.hidden = true; lab.innerHTML = ""; for (const r of people) { r.seat = null; r.state = "idle"; } setTrack("carol"); }); return; }
+  if (!syncSt.s) { if (was) onLeave(() => { syncSt.vis = false; bar.hidden = true; lab.innerHTML = ""; lab.dataset.k = ""; for (const r of people) { r.seat = null; r.state = "idle"; syncUnstick(r); } setTrack("carol"); }); return; }
   const k = Math.max(2, (s.opts || []).length || 2);
   if (!syncSt.scene || syncSt.k !== k) { syncSt.scene = buildSyncScene(k); syncSt.k = k; }
-  if (!was) transit("sync", () => { syncSt.vis = true; renderSyncBar(); });
-  if (!was) { setTrack("quiz"); for (const r of people) { r.seat = null; r.state = "idle"; r.timer = 1; let n = 0; while (blocked(r.x, r.y) && n++ < 60) { r.x = rnd(20, W - 20); r.y = rnd(FLOOR_TOP + 20, H - 10); } } }
+  if (!was) transit("sync", () => { syncSt.vis = true; renderSyncBar(); syncCrowd(); });
+  if (!was) { setTrack("quiz"); for (const r of people) { r.seat = null; r.state = "idle"; r.timer = 1; } }
   if (s.phase !== "reveal") { syncSt.hl = false; stage.querySelectorAll(".syncpop.ans").forEach((e) => e.remove()); }
-  if (s.idx !== prevIdx || (s.phase === "ask" && prevPhase !== "ask")) { for (const r of people) placeSync(r); sfx.drumroll(0.5); }
+  renderSyncBar(); // 질문판을 먼저 그려야 무리 자리(질문판 아래)를 잴 수 있다
+  if (s.idx !== prevIdx || (s.phase === "ask" && prevPhase !== "ask")) { syncCrowd(); sfx.drumroll(0.5); }
   if (s.phase === "reveal" && prevPhase !== "reveal") syncReveal(s);
   if (s.phase === "end" && prevPhase !== "end") syncFinal(s);
-  renderSyncBar();
 }
 function onSvote(m) {
   if (!syncOn() || m.idx !== syncSt.s.idx) return;
   syncSt.votes[m.id] = m.pick;
-  const r = people.find((p) => p.d.id === m.id); if (r) { placeSync(r); if (Math.random() < 0.35) r.say(choose(["이거지!", "다들 이거 고르겠지?", "눈빛 교환", "믿는다…", "당연히 이거"]), 1.8); }
+  // 고르면 제자리에서 폴짝(무엇을 골랐는지는 공개 전까지 안 보임)
+  const r = people.find((p) => p.d.id === m.id); if (r) { r.hop = 0.5; if (Math.random() < 0.35) r.say(choose(["이거지!", "다들 이거 고르겠지?", "눈빛 교환", "믿는다…", "당연히 이거"]), 1.8); }
   renderSyncBar();
 }
 function renderSyncBar() {
   const s = syncSt.s, bar = $("#syncBar"), lab = $("#syncLabels"); if (!s) return;
-  bar.hidden = !syncSt.vis; if (!syncSt.vis) { lab.innerHTML = ""; return; }
+  const noLab = () => { lab.innerHTML = ""; lab.dataset.k = ""; };
+  bar.hidden = !syncSt.vis; if (!syncSt.vis) { noLab(); return; }
   const c = (s.opts || []).map(() => 0); Object.values(syncSt.votes).forEach((v) => { if (c[v] !== undefined) c[v]++; });
   if (s.phase === "ready") { bar.innerHTML = `<small>SYNC TEST</small><b>🔗 싱크로율 테스트</b>
-    <ol class="sy-rules"><li><em>1</em><div>질문이 나오면 <u>폰으로 답을 골라요</u><small>정답은 없어요. <u>가장 많은 사람이 고른 답</u>이 정답!</small></div></li>
+    <ol class="sy-rules"><li><em>1</em><div>질문이 나오면 <u>폰으로 답을 골라요</u><small>정답은 없어요. <u>가장 많은 사람이 고른 답</u>이 정답! (동점이면 모두 정답)</small></div></li>
     <li><em>2</em><div>공개! <u>고른 답 자리로 우르르</u> 모여요</div></li>
-    <li><em>3</em><div>정답 자리에 <u>우리 테이블이 제일 많으면</u> <strong>+100점</strong><small>동점이면 같이 +100 · 말하면 반칙! 눈빛만 OK 🤫</small></div></li></ol>`; lab.innerHTML = ""; return; }
-  if (s.phase === "end") { bar.innerHTML = `<small>FINAL</small><b>우리 팀 싱크로율</b>`; lab.innerHTML = ""; return; }
+    <li><em>3</em><div>정답 자리에 <u>우리 테이블이 제일 많으면</u> <strong>+100점</strong><small>동점이면 같이 +100 · 말하면 반칙! 눈빛만 OK 🤫</small></div></li></ol>`; noLab(); return; }
+  if (s.phase === "end") { bar.innerHTML = `<small>FINAL</small><b>우리 팀 싱크로율</b>`; noLab(); return; }
   const answered = Object.keys(syncSt.votes).length;
   bar.innerHTML = `<small>Q${s.idx + 1} / ${s.total}${s.phase === "ask" ? ` · ${answered}명 답함` : ""}</small><b>${esc(s.q)}</b>`;
-  // 보기 글자가 길면: 이웃 자리와 겹치지 않게 자리 간격만큼의 폭 안에서 여러 줄로
-  const longOpt = (s.opts || []).some((o) => [...String(o)].length > 8);
-  const zx = syncSt.scene.zones.map((z) => z.x).sort((a, b) => a - b), zgap = Math.min(W * 0.4, ...zx.slice(1).map((x, j) => x - zx[j]));
-  const lw = longOpt ? `width:${((zgap / W) * 94).toFixed(1)}%;` : "";
-  lab.innerHTML = syncSt.scene.zones.map((z, i) => `<div class="sl${longOpt ? " long" : ""}${s.phase === "reveal" && syncSt.hl && s.best === i ? " best" : ""}" style="${lw}left:${(z.x / W) * 100}%;top:${((z.y + z.ry + 6) / H) * 100}%;--c:${SYNC_COLORS[i]}"><b>${esc(s.opts[i] || "")}</b><i>${s.phase === "reveal" && syncSt.hl ? `${s.counts?.[i] ?? c[i]}명` : "?"}</i></div>`).join("");
+  // 보기 이름표: 원 아래, 이웃 이름표와 안 겹치는 폭 안에서 두 줄까지. 모두 같은 글자 크기·높이(내용이 바뀔 때만 다시 맞춤)
+  const Z = syncSt.scene.zones, show = s.phase === "reveal" && syncSt.hl, B = show ? syncBests(s) : [];
+  const g = Z.length > 1 ? Z[1].x - Z[0].x : W * 0.4, mw = (Math.min(g * 0.94, W * 0.42) / W) * 100, mn = (Math.min(g * 0.94, Z[0].rx * 1.5) / W) * 100;
+  const html = Z.map((z, i) => `<div class="sl${B.includes(i) ? " best" : ""}" style="max-width:${mw.toFixed(2)}%;min-width:${mn.toFixed(2)}%;left:${(z.x / W) * 100}%;top:${((z.y + z.ry + 6) / H) * 100}%;--c:${SYNC_COLORS[i]}"><b><span>${esc(s.opts[i] || "")}</span></b><i>${show ? `${s.counts?.[i] ?? c[i]}명` : "?"}</i></div>`).join("");
+  if (lab.dataset.k !== html) { lab.innerHTML = html; lab.dataset.k = html; fitSyncLabels(lab); }
+}
+// 글자 맞춤: 단어 단위로만 줄바꿈(keep-all)·줄 길이는 고르게(balance). 정한 줄 수 안에 드는 가장 큰 크기로 모두 같게
+// els: 글자를 <span> 하나로 감싼 상자들. more: 함께 확인할 조건(예: 나란히 놓은 줄이 넘치지 않기)
+function fitLines(els, max, min, lines, more) {
+  const ok = (e) => { const t = e.firstElementChild, cs = getComputedStyle(e), lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.25; return Math.round(t.offsetHeight / lh) <= lines && t.offsetWidth <= e.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) + 1; };
+  for (let f = max; f > min - 0.05; f -= 0.1) { for (const e of els) e.style.fontSize = f.toFixed(2) + "cqw"; if (els.every(ok) && (!more || more())) return true; }
+  return false;
+}
+function fitSyncLabels(lab) {
+  const bs = [...lab.querySelectorAll(".sl b")]; if (!bs.length) return;
+  if (!fitLines(bs, 2.4, 1.4, 2) && !fitLines(bs, 1.6, 1.1, 3)) bs.forEach((b) => (b.style.overflowWrap = "anywhere"));
+  // 상자 크기도 모두 같게(가장 큰 것 기준)
+  const h = Math.max(...bs.map((b) => b.offsetHeight)), ch = stage.clientHeight; if (ch) bs.forEach((b) => (b.style.minHeight = ((h / ch) * 100).toFixed(2) + "cqh"));
+  const w = Math.max(...bs.map((b) => b.parentNode.offsetWidth)), lw = lab.clientWidth; if (lw) bs.forEach((b) => (b.parentNode.style.width = ((w / lw) * 100).toFixed(2) + "%"));
+}
+if (document.fonts && document.fonts.status !== "loaded") document.fonts.ready.then(() => { const lab = $("#syncLabels"); if (lab?.dataset.k) { lab.dataset.k = ""; renderSyncBar(); } });
+// 공개 답: 두 줄 안에서 가장 크게(동점이면 나란히 같은 크기). 점수 받은 테이블이 많아 원을 가리면 테이블만 칩으로 줄이고 글자도 줄인다
+function fitSyncAns(box) {
+  const as = [...box.querySelectorAll(".sa-ans")], row = box.querySelector(".sa-anss"), sb = box.querySelector(".sa-box"); if (!as.length) return;
+  const wr = cv.getBoundingClientRect(), lim = wr.top + (Math.min(...syncSt.scene.zones.map((z) => z.y - z.ry)) - 4) * (wr.height / H);
+  const fits = () => row.scrollWidth <= row.clientWidth + 1, low = () => sb.getBoundingClientRect().bottom <= lim;
+  if (!fitLines(as, 6, 2.6, 2, fits) && !fitLines(as, 2.8, 1.8, 3, fits)) { as.forEach((e) => (e.style.overflowWrap = "anywhere")); return; }
+  if (low()) return;
+  sb.classList.add("compact");
+  if (!low()) fitLines(as, parseFloat(as[0].style.fontSize), 2.6, 2, () => fits() && low());
 }
 function syncPop(html, ms = 3200, cls = "") {
   const el = document.createElement("div"); el.className = "syncpop" + (cls ? " " + cls : ""); el.innerHTML = html; stage.appendChild(el);
@@ -1983,45 +2080,52 @@ function syncPop(html, ms = 3200, cls = "") {
   return el;
 }
 function syncReveal(s) {
-  // 정답 공개: 드럼롤 → 각자 고른 답으로 우르르 이동 → 다 모이면 최다 답 강조 + 싱크로율
+  // 정답 공개: 드럼롤 → 무리에서 각자 고른 원으로 우르르 → 다 모이면 최다 답(동점이면 모두) 강조 + 점수 받은 테이블
   syncSt.hl = false; renderSyncBar();
   sfx.drumroll(1.2);
-  setTimeout(() => { if (!syncOn()) return; for (const r of people) placeSync(r); sfx.pop?.(); }, 500);
+  const live = () => syncOn() && syncSt.s.idx === s.idx && syncSt.s.phase === "reveal";
+  setTimeout(() => { if (!live()) return; syncToZones(); sfx.pop?.(); }, 500);
   setTimeout(() => {
-    if (!syncOn()) return;
+    if (!live()) return;
     syncSt.hl = true; syncSt.hlAt = performance.now(); renderSyncBar(); sfx.boom();
-    const rate = s.rate || 0, gain = s.gain || {}, byT = {};
-    // 최다 답 + 그 답에 가장 많이 모인 테이블(점수 받은 팀)만
-    for (const [id, v] of Object.entries(syncSt.votes)) if (v === s.best && ALL[id]) { const t = allTables()[ALL[id].name] || ""; (byT[t] ||= []).push(ALL[id].name); }
-    const keys = (Object.keys(gain).length ? Object.keys(byT).filter((t) => gain[t]) : []).sort((a, b) => (!!gain[b] - !!gain[a]) || (a === "") - (b === "") || a.localeCompare(b, "ko", { numeric: true }));
-    const rows = keys.map((t) => `<div class="sa-row${gain[t] ? " win" : ""}"><b>${t ? esc(tableLabel(t)) : "테이블 없음"}${gain[t] ? ` <i>+${gain[t]}</i>` : ""}</b><span>${byT[t].sort((a, b) => a.localeCompare(b, "ko")).map(esc).join(" · ")}</span></div>`).join("");
-    syncPop(`<div class="sa-box" style="--c:${SYNC_COLORS[s.best]}"><small>가장 많이 고른 답 · ${s.counts?.[s.best] ?? 0}명</small><div class="sa-ans">${esc(s.opts?.[s.best] || "")}</div><div class="sa-rows">${rows}</div></div>`, 60000, "ans");
+    const B = syncBests(s), cnt = (i) => s.counts?.[i] ?? 0, gain = s.gain || {}, byT = {};
+    // 정답에 선 사람을 테이블별로 모으고, 점수 받은 테이블만 보여 준다
+    for (const [id, v] of Object.entries(syncSt.votes)) if (B.includes(v) && ALL[id]) { const t = allTables()[ALL[id].name] || ""; (byT[t] ||= []).push(ALL[id].name); }
+    const keys = Object.keys(byT).filter((t) => gain[t]).sort((a, b) => (a === "") - (b === "") || a.localeCompare(b, "ko", { numeric: true }));
+    const rows = keys.map((t) => `<div class="sa-row win"><b>${t ? esc(tableLabel(t)) : "테이블 없음"} <i>+${gain[t]}</i></b><span>${byT[t].sort((a, b) => a.localeCompare(b, "ko")).map(esc).join(" · ")}</span></div>`).join("");
+    const head = !B.length ? "아무도 고르지 않았어요" : B.length > 1 ? `동점! 정답이 ${B.length}개 · 각 ${cnt(B[0])}명` : `가장 많이 고른 답 · ${cnt(B[0])}명`;
+    const box = syncPop(`<div class="sa-box"><small>${head}</small>${B.length ? `<div class="sa-anss">${B.map((i) => `<div class="sa-ans" style="--c:${SYNC_COLORS[i]}"><span>${esc(s.opts?.[i] || "")}</span></div>`).join("")}</div>` : ""}<div class="sa-rows">${rows}</div></div>`, 60000, "ans");
+    fitSyncAns(box);
     sfx.fanfare();
     const said = {}; // 말풍선은 다른 답 구역마다 2명만
-    for (const r of people) { const v = syncSt.votes[r.d.id]; if (v === undefined) continue; if (v === s.best) continue; else { r.play(FX.confused, true, 2); if ((said[v] = (said[v] || 0) + 1) <= 2) r.say(choose(["헉 나만?", "아니 왜…", "배신이야", "다음엔 맞춘다"]), 2); } }
-    // 폭죽은 정답 구역 한가운데 사람 한 명에게서 한 번만
-    { const z = syncSt.scene.zones[s.best]; let pick = null, bd = 1e9; for (const r of people) { if (syncSt.votes[r.d.id] !== s.best) continue; const d = Math.hypot(r.x - z.x, r.y - z.y); if (d < bd) { bd = d; pick = r; } } pick?.emote("party"); }
+    for (const r of people) { const v = syncSt.votes[r.d.id]; if (v === undefined || B.includes(v)) continue; r.play(FX.confused, true, 2); if ((said[v] = (said[v] || 0) + 1) <= 2) r.say(choose(["헉 나만?", "아니 왜…", "배신이야", "다음엔 맞춘다"]), 2); }
+    // 폭죽은 정답 구역마다 한가운데 사람 한 명에게서 한 번만
+    for (const i of B) { const z = syncSt.scene.zones[i]; let pick = null, bd = 1e9; for (const r of people) { if (syncSt.votes[r.d.id] !== i) continue; const d = Math.hypot(r.x - z.x, r.y - z.y); if (d < bd) { bd = d; pick = r; } } pick?.emote("party"); }
   }, 3000);
 }
-// 최다 답 구역만 밝게, 나머지는 어둡게 + 위에서 내려오는 부드러운 빛기둥(경계는 모두 그러데이션)
+// 정답 구역만 밝게(동점이면 여러 곳), 나머지는 어둡게 + 위에서 내려오는 부드러운 빛기둥(경계는 모두 그러데이션)
 function syncSpotlight(d, now) {
-  const s = syncSt.s, z = syncSt.scene.zones[s.best]; if (z) zoneSpotlight(d, now, z, SYNC_COLORS[s.best], syncSt.hlAt);
+  const Z = syncSt.scene.zones, L = syncBests(syncSt.s).filter((i) => Z[i]).map((i) => ({ z: Z[i], c: SYNC_COLORS[i] }));
+  if (L.length) zonesSpotlight(d, now, L, syncSt.hlAt);
 }
-function zoneSpotlight(d, now, z, hexc, hlAt) {
-  const t = Math.min(1, (performance.now() - hlAt) / 450), c = C(hexc);
-  const cr = c & 255, cg = (c >>> 8) & 255, cb = (c >>> 16) & 255;
-  const tr = (255 + cr) / 2, tg = (255 + cg) / 2, tb = (255 + cb) / 2; // 살짝 물든 흰빛
-  const bw = z.rx * 0.55, bot = z.y + z.ry, flick = 0.92 + 0.08 * Math.sin(now * 6);
+function zoneSpotlight(d, now, z, hexc, hlAt) { zonesSpotlight(d, now, [{ z, c: hexc }], hlAt); }
+function zonesSpotlight(d, now, L, hlAt) {
+  const t = Math.min(1, (performance.now() - hlAt) / 450), flick = 0.92 + 0.08 * Math.sin(now * 6);
+  const P = L.map(({ z, c: hexc }) => { const c = C(hexc), cr = c & 255, cg = (c >>> 8) & 255, cb = (c >>> 16) & 255; return { z, tr: (255 + cr) / 2, tg: (255 + cg) / 2, tb: (255 + cb) / 2, bw: z.rx * 0.55, bot: z.y + z.ry, vy: 0 }; }); // 살짝 물든 흰빛
   for (let y = 0; y < H; y++) {
-    const vy = y < bot ? Math.min(1, (y + 20) / (bot * 0.6)) * (y > z.y ? 1 - (y - z.y) / (bot - z.y) : 1) : 0; // 위는 서서히 나타나고 바닥에서 사라짐
+    for (const p of P) p.vy = y < p.bot ? Math.min(1, (y + 20) / (p.bot * 0.6)) * (y > p.z.y ? 1 - (y - p.z.y) / (p.bot - p.z.y) : 1) : 0; // 위는 서서히 나타나고 바닥에서 사라짐
     for (let x = 0; x < W; x++) {
-      const i = (y * W + x) * 4, dx = x - z.x, dy = y - z.y;
-      const e = Math.sqrt((dx * dx) / (z.rx * z.rx) + (dy * dy) / (z.ry * z.ry));
-      const keep = e < 1 ? 1 : e > 1.6 ? 0 : 1 - (e - 1) / 0.6; // 구역 밖으로 갈수록 서서히 어둡게
-      const hx = dx / bw, beam = Math.exp(-hx * hx * 1.6) * vy;
-      const dim = 1 - 0.72 * t * (1 - Math.max(keep, beam * 0.9));
+      const i = (y * W + x) * 4;
+      let keep = 0, a = 0, tr = 0, tg = 0, tb = 0;
+      for (const p of P) {
+        const z = p.z, dx = x - z.x, dy = y - z.y, e = Math.sqrt((dx * dx) / (z.rx * z.rx) + (dy * dy) / (z.ry * z.ry));
+        const hx = dx / p.bw, beam = Math.exp(-hx * hx * 1.6) * p.vy;
+        keep = Math.max(keep, e < 1 ? 1 : e > 1.6 ? 0 : 1 - (e - 1) / 0.6, beam * 0.9); // 구역 밖으로 갈수록 서서히 어둡게
+        const aa = t * flick * Math.min(0.85, beam * 0.62 + (e < 1 ? (1 - e) * 0.3 : 0));
+        if (aa > a) { a = aa; tr = p.tr; tg = p.tg; tb = p.tb; }
+      }
+      const dim = 1 - 0.72 * t * (1 - keep);
       let r = d[i] * dim, g = d[i + 1] * dim, b = d[i + 2] * dim;
-      const a = t * flick * Math.min(0.85, beam * 0.62 + (e < 1 ? (1 - e) * 0.3 : 0));
       if (a > 0.004) { r += (tr - r) * a; g += (tg - g) * a; b += (tb - b) * a; }
       d[i] = r; d[i + 1] = g; d[i + 2] = b;
     }
