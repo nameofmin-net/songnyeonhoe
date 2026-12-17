@@ -360,7 +360,30 @@
   .rv-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; }
   .rv-board { position: absolute; left: 38%; width: 24%; top: 1.1%; height: 7.9%; display: flex; align-items: center; justify-content: center; gap: 1.2cqw; }
   .rv-board small { font-size: 1.3cqw; letter-spacing: .14em; color: #9ad8ff; } .rv-time { font-size: 2.6cqw; color: #ffd84a; }
+  .rv-cam { position: absolute; inset: 0; transform-origin: 50% 50%; will-change: transform; } /* 중계 카메라: 경기장·주자·레인 번호만 함께 움직인다 */
   .rv-runners { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+  /* 속도선(카메라가 가까울수록 진하게) + 가장자리 어둡게 */
+  .rv-fx { position: absolute; inset: 0; pointer-events: none; z-index: 3; opacity: calc(var(--spd, 0) * .9); transition: opacity .3s; background: radial-gradient(ellipse at 50% 55%, transparent 55%, #000a 100%); overflow: hidden; }
+  .rv-fx i { position: absolute; right: -40%; height: .45cqh; background: linear-gradient(90deg, transparent, #fffc 40%, #fff0); animation: rvStreak .4s linear infinite; }
+  @keyframes rvStreak { from { transform: translateX(0); } to { transform: translateX(-260cqw); } }
+  .rv-live { position: absolute; left: 1.6cqw; top: 2.2cqh; z-index: 4; font: 1.7cqw/1 Galmuri14, monospace; color: #fff; background: #000a; padding: .8cqh 1cqw; letter-spacing: .06em; display: none; }
+  .rv-live b { color: #ff3a4a; font-weight: normal; animation: rvRec 1s steps(2) infinite; } .rv-live span { color: #ffd84a; margin-left: .6cqw; }
+  #raceView.running .rv-live, #raceView:has(.rv-cd.on) .rv-live { display: block; }
+  @keyframes rvRec { 50% { opacity: .2; } }
+  .rv-flash { position: absolute; left: 0; right: 0; top: 40%; z-index: 5; text-align: center; font: 5.4cqw/1.3 Galmuri14, monospace; color: #fff; background: linear-gradient(90deg, transparent, #e0203acc 18%, #e0203acc 82%, transparent); text-shadow: .3cqw .3cqw 0 #000; pointer-events: none; opacity: 0; transform: scaleY(0); }
+  .rv-flash.last { background: linear-gradient(90deg, transparent, #0029d2cc 18%, #0029d2cc 82%, transparent); color: #ffd84a; }
+  .rv-flash.on { animation: rvFlash 1.7s cubic-bezier(.22,1,.36,1) forwards; }
+  @keyframes rvFlash { 0% { opacity: 0; transform: scaleY(0) translateX(30%); } 12% { opacity: 1; transform: scaleY(1) translateX(0); } 80% { opacity: 1; transform: scaleY(1) translateX(0); } 100% { opacity: 0; transform: scaleY(1) translateX(-30%); } }
+  #raceView.running .rv-run img { animation-duration: .16s; rotate: 7deg; } /* 달리는 중: 앞으로 숙이고 발 빠르게 */
+  #raceView.last .rv-time { color: #ff4a5a; animation: rvPulse .5s ease-in-out infinite alternate; }
+  @keyframes rvPulse { to { transform: scale(1.18); } }
+  /* 결과: 4등부터는 걸음 수 격자 */
+  .rv-end.many { gap: 2cqh; } .rv-end.many .rv-pod .p1 { padding-bottom: 3cqh; } .rv-end.many .rv-pod > div { padding: 1.4cqh 2.4cqw; }
+  .rv-rest { display: grid; grid-template-columns: repeat(4, 20.5cqw); gap: 1cqh 1cqw; justify-content: center; }
+  .rv-end.many .rv-pod b { font-size: 4.4cqh; } .rv-end.many .rv-pod span { font-size: 2.4cqw; } .rv-end.many .rv-pod .rv-avg { font-size: 1.3cqw; line-height: 1.35; } .rv-end.many .rv-pod .rv-avg b { font-size: 2.6cqw; } .rv-end.many .rv-pod > div { gap: .6cqh; }
+  .rv-rest > div { display: flex; align-items: center; gap: .9cqw; padding: .9cqh 1cqw; background: #0f2018; border: .2cqw solid #2f5a40; font-size: 1.7cqw; white-space: nowrap; opacity: 0; animation: rvRest .4s cubic-bezier(.22,1.3,.36,1) forwards; }
+  .rv-rest b { font-weight: normal; color: #9ad8b0; min-width: 3.4cqw; } .rv-rest span { flex: 1; overflow: hidden; text-overflow: ellipsis; } .rv-rest i { font-style: normal; color: #ffd84a; font-size: 2.2cqw; } .rv-rest i small { font-size: 1.2cqw; color: #c9e0d0; margin-left: .2cqw; letter-spacing: 0; }
+  @keyframes rvRest { from { opacity: 0; transform: translateY(40%); } to { opacity: 1; transform: none; } }
   .rv-lab { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; } /* 레인 번호는 사람보다 위 */
   #raceView .rv-cd { z-index: 5; } #raceView .rv-end { z-index: 6; }
   .rv-run { position: absolute; transform: translate(-50%, -100%); transition: left .8s linear; height: calc(13cqh * var(--s)); }

@@ -2472,19 +2472,27 @@ function applyRace(r) {
     for (let k = 0; k < 24; k++) { const t0 = k / 24, t1 = (k + 1) / 24; track += `<polygon points="${fx(t0)},${Y(t0)} ${fx(t0) + 9 + 9 * t0},${Y(t0)} ${fx(t1) + 9 + 9 * t1},${Y(t1)} ${fx(t1)},${Y(t1)}" fill="${k % 2 ? "#111" : "#fff"}"/>`; }
     // 레인 번호: 출발선에 선 아래 레인 사람(원근 때문에 왼쪽으로 비켜 서고 키가 두세 레인)에 가려 안 보이던 문제 → 사람 위 층에 테두리 글자로
     const labs = lanes.map((l, i) => { const t = (i + 0.5) / n; return `<text x="${sx(t) - 18 - 18 * t}" y="${Y(t) + 5 + 3 * t}" font-size="${12 + 12 * t}" fill="#fff" stroke="#0a1840" stroke-width="${3 + 2 * t}" stroke-linejoin="round" paint-order="stroke" text-anchor="end" font-family="Galmuri14">${esc(String(l.t))}</text>`; }).join("");
-    el.innerHTML = `<canvas class="rv-cv"></canvas><svg class="rv-bg" viewBox="0 0 1000 560" preserveAspectRatio="none">${flags}
+    el.innerHTML = `<div class="rv-cam"><canvas class="rv-cv"></canvas><svg class="rv-bg" viewBox="0 0 1000 560" preserveAspectRatio="none">${flags}
         <rect x="380" y="6" width="240" height="44" fill="#000" stroke="#ffd84a" stroke-width="2"/>
         ${track}</svg>
       <div class="rv-board"><small>TABLE RACE</small><span class="rv-time"></span></div>
-      <div class="rv-runners">${lanes.map((l, i) => `<div class="rv-run" data-t="${esc(l.t)}" style="--s:${(0.5 + 0.55 * ((i + 0.5) / n)).toFixed(3)};top:${((Y((i + 1) / n) - 3) / 560 * 100).toFixed(2)}%;z-index:${i + 1}"><span class="rv-dust" style="animation-delay:${-(i * 0.13) % 0.6}s"><i></i><i></i><i></i><i></i></span><img alt="" src="${avatarURL(l.rep, 3)}" style="animation-delay:${-(i % 4) * 0.07}s"></div>`).join("")}</div><svg class="rv-lab" viewBox="0 0 1000 560" preserveAspectRatio="none">${labs}</svg>
+      <div class="rv-runners">${lanes.map((l, i) => `<div class="rv-run" data-t="${esc(l.t)}" style="--s:${(0.5 + 0.55 * ((i + 0.5) / n)).toFixed(3)};top:${((Y((i + 1) / n) - 3) / 560 * 100).toFixed(2)}%;z-index:${i + 1}"><span class="rv-dust" style="animation-delay:${-(i * 0.13) % 0.6}s"><i></i><i></i><i></i><i></i></span><img alt="" src="${avatarURL(l.rep, 3)}" style="animation-delay:${-(i % 4) * 0.07}s"></div>`).join("")}</div><svg class="rv-lab" viewBox="0 0 1000 560" preserveAspectRatio="none">${labs}</svg></div>
+      <div class="rv-fx">${Array.from({ length: 16 }, (_, k) => `<i style="top:${(8 + ((k * 37) % 84)).toFixed(0)}%;width:${18 + ((k * 23) % 30)}%;animation-duration:${(0.32 + ((k * 7) % 5) * 0.06).toFixed(2)}s;animation-delay:${(-((k * 13) % 10) * 0.05).toFixed(2)}s"></i>`).join("")}</div>
+      <div class="rv-live"><b>●</b> LIVE <span></span></div><div class="rv-flash"></div>
       <div class="rv-cd"></div><div class="rv-end" hidden></div>`;
     raceSt.stadium = mountStadium(el.querySelector(".rv-cv"), { TY0, TY1, XL, XR });
   }
+  raceSt.geo = { n, Y, XL, XR };
   raceSt.stadium?.phase(r.phase);
   el.hidden = false;
   const r2 = raceSt.r, tot = r2.totals || {}, pl = r2.players || {};
   const avg = (t) => (tot[t] || 0) / Math.max(1, pl[t] || 0), top = Math.max(0, ...lanes.map((l) => avg(l.t))), goal = Math.max(120, top);
   const order = lanes.map((l) => l.t).sort((a, b) => avg(b) - avg(a));
+  raceSt.order = order.filter((t) => avg(t) > 0);
+  // 역전: 달리는 중 1등이 바뀌면 배너 + 카메라가 새 선두로 컷
+  if (r2.phase === "run" && raceSt.order[0] && raceSt.lead && raceSt.lead !== raceSt.order[0]) raceFlash(`🔥 역전! ${tableLabel(raceSt.order[0])} 선두`, "lead", raceSt.order[0]);
+  raceSt.lead = r2.phase === "run" ? raceSt.order[0] || "" : "";
+  if (!raceCam.raf) raceCam.raf = requestAnimationFrame(raceCamLoop);
   el.querySelectorAll(".rv-run").forEach((rn, i) => {
     const t = rn.dataset.t, p = Math.min(1, avg(t) / goal), tt = (i + 0.5) / n, x = XL(tt) + (XR(tt) - XL(tt)) * (0.07 + 0.86 * p);
     // 폰은 걸음을 5초마다 모아 보낸다(joinform flush) → 달리는 동안은 새 자리까지 5초에 걸쳐 같은 빠르기로 달려가게(다음 묶음이 올 즈음 도착해 멈춤 없이 이어 달림)
@@ -2496,7 +2504,7 @@ function applyRace(r) {
   const cd = el.querySelector(".rv-cd"), tm = el.querySelector(".rv-time"), end = el.querySelector(".rv-end");
   end.hidden = r2.phase !== "end";
   if (r2.phase !== "end" || !r2.showRank) clearRanking(); // 결과판은 끝난 판에서 '등수' 누를 때만 — 다시 달리면 걷는다
-  if (r2.phase !== "run") el.classList.remove("running");
+  if (r2.phase !== "run") el.classList.remove("running", "last");
   if (r2.phase === "ready") { tm.textContent = "출발 대기"; cd.textContent = ""; return; }
   if (r2.phase === "end") {
     tm.textContent = "FINISH";
@@ -2504,20 +2512,72 @@ function applyRace(r) {
     if (raceSt.ended !== String(r2.startAt)) {
       raceSt.ended = String(r2.startAt);
       const m = r2.mvp && ALL[r2.mvp.id];
-      end.innerHTML = `<small>🏅 최종 순위</small><div class="rv-pod">${order.slice(0, 3).map((t, i) => `<div class="p${i + 1}"><b>${["🥇", "🥈", "🥉"][i]}</b><span>${esc(tableLabel(t))}</span><small class="rv-avg"><b>${avg(t).toFixed(1)}</b>걸음<br>1인 평균 · ${pl[t] || 0}명 참여</small>${r2.gain?.[t] ? `<u class="cv-pts">+${r2.gain[t]}</u>` : ""}</div>`).join("")}</div>${m ? `<em>⚡ 손가락 MVP ${esc(m.name)}</em>` : ""}`;
+      end.classList.toggle("many", order.length > 3);
+      end.innerHTML = `<small>🏅 최종 순위</small><div class="rv-pod">${order.slice(0, 3).map((t, i) => `<div class="p${i + 1}"><b>${["🥇", "🥈", "🥉"][i]}</b><span>${esc(tableLabel(t))}</span><small class="rv-avg"><b>${avg(t).toFixed(1)}</b>걸음<br>1인 평균 · ${pl[t] || 0}명 참여</small>${r2.gain?.[t] ? `<u class="cv-pts">+${r2.gain[t]}</u>` : ""}</div>`).join("")}</div>${order.length > 3 ? `<div class="rv-rest">${order.slice(3).map((t, i) => `<div style="animation-delay:${(0.5 + i * 0.06).toFixed(2)}s"><b>${i + 4}위</b><span>${esc(tableLabel(t).replace(/\s*테이블$/, ""))}</span><i>${avg(t).toFixed(1)}<small>걸음</small></i></div>`).join("")}</div>` : ""}${m ? `<em>⚡ 손가락 MVP ${esc(m.name)}</em>` : ""}`;
       sfx.fanfare(); sfx.applause(3); confettiRain();
     }
     return;
   }
   // 카운트다운 → 달리기
-  let lastN = -1;
+  // 카운트다운·GO는 경기(startAt)마다 한 번씩만: 걸음 합계가 올 때마다 applyRace가 다시 불려도 GO!·효과음이 반복되지 않게
+  if (raceSt.cdKey !== r2.startAt) { raceSt.cdKey = r2.startAt; raceSt.cdN = -1; }
   const upd = () => {
+    let lastN = raceSt.cdN;
     const now = raceNow();
-    if (now < r2.startAt) { const n = Math.ceil((r2.startAt - now) / 1000); cd.textContent = n > 3 ? "준비" : n; cd.className = "rv-cd on"; if (n !== lastN && n <= 3) { lastN = n; sfx.pop(); } tm.textContent = "20.0초"; }
-    else if (now <= r2.endAt) { el.classList.add("running"); if (lastN !== 0) { lastN = 0; cd.textContent = "GO!"; cd.className = "rv-cd on go"; sfx.boom(); setTimeout(() => (cd.className = "rv-cd"), 700); } tm.textContent = ((r2.endAt - now) / 1000).toFixed(1) + "초"; }
-    else { tm.textContent = "집계 중…"; cd.className = "rv-cd"; el.classList.remove("running"); }
+    if (now < r2.startAt) { const n = Math.ceil((r2.startAt - now) / 1000); cd.textContent = n > 3 ? "준비" : n; cd.className = "rv-cd on"; if (n !== lastN && n <= 3) { raceSt.cdN = n; sfx.pop(); } tm.textContent = "20.0초"; }
+    else if (now <= r2.endAt) { el.classList.add("running"); if (lastN !== 0) { raceSt.cdN = 0; cd.textContent = "GO!"; cd.className = "rv-cd on go"; sfx.boom(); setTimeout(() => (cd.className = "rv-cd"), 700); } tm.textContent = ((r2.endAt - now) / 1000).toFixed(1) + "초";
+      const last = r2.endAt - now <= 5000; el.classList.toggle("last", last); if (last && raceSt.last5 !== r2.startAt) { raceSt.last5 = r2.startAt; raceFlash("⏱ 마지막 5초!", "last"); } }
+    else { tm.textContent = "집계 중…"; cd.className = "rv-cd"; el.classList.remove("running", "last"); }
   };
   upd(); raceSt.tick = setInterval(upd, 100);
+}
+
+// 🎥 달리기 중계 카메라: 정해진 컷 순서(출발선 → 와이드 → 선두 추적 → 트랙 낮은 앵글 → 1·2등 접전 → 무리 따라가기 → 결승선)로 '컷'이 바뀌고,
+// 컷 안에서는 주자를 부드럽게 따라간다. 역전·출발 땐 흔들림. 장면 레이어(.rv-cam)만 움직이고 시계·카운트다운·결과는 고정
+var raceCam = { raf: 0, shot: "", cur: null, shake: 0, over: null };
+function raceFlash(text, kind, lead) {
+  const f = $("#raceView .rv-flash"); if (!f) return;
+  f.textContent = text; f.className = "rv-flash " + kind; void f.offsetWidth; f.classList.add("on");
+  clearTimeout(raceCam.flashT); raceCam.flashT = setTimeout(() => f.classList.remove("on"), 1700);
+  if (kind === "lead") { raceCam.over = { until: raceNow() + 2400, t: lead }; raceCam.shake = 1; sfx.pop(); }
+  else sfx.blip?.();
+}
+function raceCamLoop() {
+  const el = $("#raceView"), cam = el?.querySelector(".rv-cam"), r = raceSt.r;
+  if (!r || el.hidden || !cam) { raceCam.raf = 0; raceCam.cur = null; raceCam.shot = ""; if (cam) cam.style.transform = ""; return; }
+  raceCam.raf = requestAnimationFrame(raceCamLoop);
+  const Wv = cam.clientWidth, Hv = cam.clientHeight; if (!Wv) return;
+  const now = raceNow(), e = now - r.startAt, { n, Y, XL, XR } = raceSt.geo, runs = [...cam.querySelectorAll(".rv-run")];
+  const at = (t) => { const rn = runs.find((x) => x.dataset.t === t); return rn ? [rn.offsetLeft / Wv, (rn.offsetTop - rn.offsetHeight * 0.45) / Hv] : null; };
+  const lineX = (f) => (XL(0.5) + (XR(0.5) - XL(0.5)) * f) / 1000, midY = Y(0.55) / 560;
+  const pack = () => { const ps = runs.map((x) => x.offsetLeft / Wv); return ps.reduce((a, b) => a + b, 0) / Math.max(1, ps.length); };
+  const ord = raceSt.order || [];
+  // 컷 정하기: [이름, 초점 x·y(화면 비율), 배율, 기울기(도), 눕힘(도), 속도선 세기]
+  let shot;
+  if (r.phase !== "run" || e > r.endAt - r.startAt + 400) shot = ["WIDE", 0.5, 0.5, 1, 0, 0, 0];
+  else if (e < 0) shot = ["START", lineX(0.07) + 0.06, midY - 0.04, 1.35 + 0.35 * Math.min(1, -e / 3500), 0, 0, 0];
+  else if (raceCam.over && now < raceCam.over.until && at(raceCam.over.t)) { const [x, y] = at(raceCam.over.t); shot = ["LEADER", x + 0.05, y, 2.3, -3, 0, 1]; }
+  else {
+    const k = e < 2600 ? 0 : e < 5800 ? 1 : e < 8800 ? 2 : e < 11800 ? 3 : e < 14800 ? 4 : 5;
+    const lead = ord[0] && at(ord[0]), sec = ord[1] && at(ord[1]);
+    if (k === 0 || (!lead && k < 5)) shot = ["WIDE", 0.5, 0.52, 1.02 + 0.08 * Math.min(1, e / 2600), 0, 0, 0.35];
+    else if (k === 1) shot = ["LEADER", lead[0] + 0.06, lead[1], 2.2, -3.5, 0, 1];
+    else if (k === 2) shot = ["TRACK", lead[0] + 0.04, 0.6, 1.45, 0, 24, 0.8];
+    else if (k === 3 && sec) { const dx = Math.abs(lead[0] - sec[0]), dy = Math.abs(lead[1] - sec[1]); shot = ["BATTLE", (lead[0] + sec[0]) / 2 + 0.03, (lead[1] + sec[1]) / 2, Math.max(1.4, Math.min(2.2, 0.55 / Math.max(dx + 0.12, (dy + 0.12) * 1.6))), 2.5, 0, 0.9]; }
+    else if (k <= 4) shot = ["PACK", pack() + 0.07, midY, 1.55, 0, 8, 0.7];
+    else shot = ["FINISH", lineX(0.93) - 0.06, midY - 0.02, 1.75, 0, 0, 0.6];
+  }
+  const [name, fx, fy, s, rot, tilt, spd] = shot;
+  // 컷이 바뀌면 바로 그 자리로(방송 컷), 같은 컷이면 부드럽게 따라감
+  if (name !== raceCam.shot || !raceCam.cur) { raceCam.cur = { fx, fy, s, rot, tilt }; if (raceCam.shot === "START" && name !== "START") raceCam.shake = 1; raceCam.shot = name; el.querySelector(".rv-live span").textContent = { WIDE: "CAM 1 · 와이드", START: "CAM 2 · 출발선", LEADER: "CAM 3 · 선두", TRACK: "CAM 4 · 트랙", BATTLE: "CAM 5 · 접전", PACK: "CAM 6 · 추격", FINISH: "CAM 7 · 결승선" }[name]; }
+  else { const c = raceCam.cur, a = 0.08; c.fx += (fx - c.fx) * a; c.fy += (fy - c.fy) * a; c.s += (s - c.s) * a; c.rot += (rot - c.rot) * a; c.tilt += (tilt - c.tilt) * a; }
+  const c = raceCam.cur, S = c.s * (1 + Math.abs(c.rot) * 0.012 + c.tilt * 0.004); // 기울이면 가장자리가 비지 않게 조금 더 당김
+  let tx = (0.5 - c.fx) * Wv * S, ty = (0.5 - c.fy) * Hv * S;
+  const mx = ((S - 1) * Wv) / 2, my = ((S - 1) * Hv) / 2; tx = Math.max(-mx, Math.min(mx, tx)); ty = Math.max(-my, Math.min(my, ty));
+  const sh = raceCam.shake; raceCam.shake *= 0.9; if (raceCam.shake < 0.02) raceCam.shake = 0;
+  const jx = sh ? (Math.random() - 0.5) * Wv * 0.02 * sh : 0, jy = sh ? (Math.random() - 0.5) * Hv * 0.03 * sh : 0;
+  cam.style.transform = `translate(${(tx + jx).toFixed(1)}px, ${(ty + jy).toFixed(1)}px) perspective(${(Hv * 1.6).toFixed(0)}px) rotateX(${c.tilt.toFixed(2)}deg) scale(${S.toFixed(4)}) rotate(${(c.rot + (sh ? (Math.random() - 0.5) * 1.2 * sh : 0)).toFixed(2)}deg)`;
+  el.style.setProperty("--spd", el.classList.contains("running") ? spd : 0);
 }
 
 // ---------- 기본 메뉴: 시상식 준비 모드 ----------
