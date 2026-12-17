@@ -664,225 +664,284 @@ export const AWARD_SCENES_2 = {
     };
   },
 
-  // [14 다시 피어날 이야기] 밤, 들판에 펼쳐 둔 두꺼운 양장본 → 오른쪽 책장이 들려 휘어 넘어가며 점점 빨라진다(수주와 실주의 극과 극)
-  //   → 가운데 골에서 줄기가 솟다 고개를 떨군다 → 다시 일어나 꽃이 핀다 → 책장 위·주변 들판에도 꽃이 피고, 수상자가 책에서 튀어나온다
-  //   책은 위에서 비스듬히 내려다본 모양: 책장 한 장 = 책등에서 바깥으로 가는 띠(X, 높이 Z)를 깊이 방향(d)으로 늘인 면
+  // [14 다시 피어날 이야기] 확대한 줄 노트 한 장(종이 결·괘선·여백선) → 만년필이 '다시, 봄'을 한 획씩 쓴다(펜촉이 움직이고, 갓 쓴 잉크는 젖어 반짝이다 마른다)
+  //   → 쓴 순서대로 잉크가 초록 줄기로 살아나 획마다 잎이 돋고, 글자 끝에서 꽃이 피어난다(밑줄을 따라 덩굴도 번짐)
+  //   → 책장을 넘기듯 종이가 오른쪽부터 넘어가며 다음 장(꽃 핀 봄 언덕)이 나오고, 수상자가 가운데 큰 꽃에서 튀어나온다
+  //   12/17 사용자 요청: 책장 넘기던 장면을 '펜 글씨 → 꽃 → 장면 전환 → 사람 등장'으로 바꿈
   storybook() {
-    const GY = 96, HZ = 62, BX = 96, YT = 54, D = 20, L = 48, KZ = 0.48, NS = 72, SHX = 0.2, TITLE = 2200; // SHX: 살짝 왼쪽에서 본 시점(높을수록 오른쪽으로)
+    const GY = 94, FX = 96, FY = 52, RULE = [21, 55, 89], MARGIN = 23; // GY: 수상자 서는 땅 · (FX, FY): 큰 꽃 가운데(수상자가 튀어나오는 곳) · 괘선 y · 여백선 x
     let seed = 14; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    const stars = Array.from({ length: 46 }, () => [Math.floor(rnd() * W), Math.floor(rnd() * 58), rnd()]);
-    // 넘기는 책장: 처음엔 천천히, 갈수록 빨라지고 뒤쪽은 앞 장이 내려앉기 전에 다음 장이 들린다
-    const FD = [820, 650, 520, 420, 330, 270, 220, 185, 160];
-    const FS = []; { let t = 1500; FD.forEach((d, i) => { FS.push(t); t += d * (i < 3 ? 1 : 0.66); }); }
-    const NF = FD.length, flipEnd = Math.max(...FS.map((s, i) => s + FD[i]));
-    const GROW0 = flipEnd + 120, RISE = GROW0 + 1000, BLOOM = RISE + 550;
-    // 펼친 책장의 단면: 책등에서 솟았다가 바깥으로 갈수록 평평해진다
-    const ds = L / NS, phiR = (s) => 0.62 * (1 - s) ** 2 - 0.04;
-    const RX = new Float32Array(NS + 1), RZ = new Float32Array(NS + 1);
-    for (let i = 0; i < NS; i++) { const p = phiR((i + 0.5) / NS); RX[i + 1] = RX[i] + Math.cos(p) * ds; RZ[i + 1] = RZ[i] + Math.sin(p) * ds; }
-    const pw = (d) => 0.9 + 0.1 * d; // 먼 쪽이 살짝 좁다(원근)
-    // 책은 픽셀 버퍼에 그린 뒤 한 번에 올린다
-    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-    const cx = cv.getContext("2d"), img = cx.createImageData(W, H), buf = new Uint32Array(img.data.buffer);
-    const P = (r, g, b) => ((255 << 24) | (Math.min(255, b) << 16) | (Math.min(255, g) << 8) | Math.min(255, r)) >>> 0;
-    const K = (c, k) => P(Math.round(c[0] * k), Math.round(c[1] * k), Math.round(c[2] * k));
-    const put = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && x < W && y >= 0 && y < H) buf[y * W + x] = c; };
-    const PAPER = [252, 246, 232], BACK = [240, 222, 190], EDGE = [206, 190, 156], TEXT = [188, 170, 136], PIC = [[214, 130, 116], [116, 150, 200], [110, 170, 120]];
-    const LEAF = [[246, 236, 212], [214, 198, 164]];
-    // 책장 내용(글줄은 추상적인 획, 몇 장엔 그림). id: 짝수 = 앞면, 홀수 = 뒷면
-    function ink(id, s, r) {
-      if (s < 0.13 || s > 0.9 || r < 3 || r > D - 3) return 0;
-      const p = s * L, t = id % 5, q = id % 2 ? 1.03 - s : s; // q: 글이 시작하는 쪽(왼쪽 면은 바깥쪽)부터
-      if (t === 1 && r <= 11) { // 해와 언덕 그림
-        if (Math.abs(Math.hypot(p - 0.64 * L, (r - 6) * 1.5) - 3) < 0.75) return 2;
-        if (r === 11 - Math.round(3 * Math.sin(((p - 0.13 * L) / (0.77 * L)) * Math.PI))) return 4;
-        return 0;
-      }
-      if (t === 3 && r <= 12 && s > 0.36 && s < 0.7) { // 꽃 한 송이 그림
-        const q = Math.abs(p - 0.53 * L);
-        if (q < 0.6 && r >= 7) return 4;
-        if (Math.abs(Math.hypot(p - 0.53 * L, (r - 5) * 1.4) - 1.8) < 0.7) return 2;
-        if (r === 9 && q > 0.8 && q < 2.4) return 4;
-        return 0;
-      }
-      if (t === 4 && r >= 4 && r <= 7 && q < 0.22) return 3; // 첫 글자 장식
-      if (r % 2) return 0;
-      if ((Math.floor(p) * 7 + r * 13 + id * 5) % 11 === 0) return 0; // 낱말 사이
-      if (r === D - 4 && q > 0.58) return 0; // 문단 끝
-      return 1;
-    }
-    const inkCol = [null, TEXT, PIC[0], PIC[0], PIC[2]];
-    // 빛: 왼쪽 위에서
-    const LX = -0.44, LZ = 0.9;
-    let bl = 0;
-    const sR = new Float32Array(NS + 1), sL = new Float32Array(NS + 1);
-    // 넘어가는 책장 한 장의 모양(f 0→1): 오른쪽 모서리가 먼저 들려 말리고, 넘어간 뒤엔 바깥쪽이 늦게 따라와 휘어진 채 내려앉는다
-    function turnShape(f) {
-      const e = ease(f), c = 0.42 * Math.sin(2 * Math.PI * f) * (1 - 0.25 * f);
-      const pts = [[0, 0, phiR(0)]]; let X = 0, Z = 0;
-      for (let i = 0; i < NS; i++) {
-        const s = (i + 0.5) / NS, gg = Math.max(0, Math.min(1, e + c * s ** 1.3)), b = phiR(s), ph = b + (Math.PI - 2 * b) * gg;
-        X += Math.cos(ph) * ds; Z += Math.sin(ph) * ds; pts.push([X, Z, ph]);
-      }
-      return pts;
-    }
-    const restIdx = (ax) => Math.max(0, Math.min(NS, Math.round((ax / RX[NS]) * NS)));
-    // 넘어가는 책장이 아래 책장에 드리우는 그림자(빛이 왼쪽 위라 오른쪽으로 비껴 떨어진다)
-    function castShadow(pts) {
-      for (const [X, Z] of pts) {
-        const h = Z - RZ[restIdx(Math.abs(X))]; if (h < 0.6) continue;
-        const xs = X + h * 0.35, a = 0.42 * Math.max(0.3, 1 - h / 34), arr = xs >= 0 ? sR : sL, j = restIdx(Math.abs(xs));
-        for (let k = -2; k <= 2; k++) { const jj = j + k; if (jj >= 0 && jj <= NS) arr[jj] = Math.max(arr[jj], a * (1 - Math.abs(k) * 0.18)); }
+    const P = (g, c, x, y, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+    const mk = () => { const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d"); x.imageSmoothingEnabled = false; return [c, x]; };
+    const backOut = (p) => { p = Math.max(0, Math.min(1, p)); return 1 + 2.4 * (p - 1) ** 3 + 1.4 * (p - 1) ** 2; };
+    // 손글씨 '다시, 봄': 획 순서대로 꺾은선. 가로획은 오른쪽이 살짝 올라가고 끝이 조금씩 흔들린다(글자 높이 30px, 밑줄 y 89에 앉는다)
+    const STR = [
+      [[49.6, 64.8], [53, 63.6], [58, 63.2], [64.6, 62.4]], // ㄷ 윗획
+      [[50.6, 65.6], [50.4, 71], [50.9, 78.4], [52.6, 80.6], [59.5, 80.2], [66.6, 78.8]], // ㄷ 아래(ㄴ)
+      [[72.6, 57.2], [72.3, 65], [72.6, 76], [73.4, 88.2]], [[73.6, 72.6], [76.6, 71.6], [79.8, 71.6]], // ㅏ
+      [[93.6, 61.2], [92.8, 67.5], [90, 75.5], [85, 83.6]], [[91.2, 71.2], [94.6, 76.4], [97, 79.6], [100, 82]], // ㅅ
+      [[105.6, 57.2], [105.2, 66], [105.5, 77], [106.2, 88.2]], // ㅣ
+      [[112.6, 84.4], [112.8, 86.6], [110.8, 89.6]], // ,
+      [[125.2, 57.4], [124.8, 62], [125.2, 67.4]], [[139, 56.8], [139.5, 62], [139.2, 67]], [[125.6, 62.4], [132, 61.6], [138.6, 61.8]], [[125.6, 67.6], [132, 67.4], [139.6, 66.8]], // ㅂ
+      [[132.2, 70.2], [132.5, 74.2]], [[119.4, 76.6], [126, 75.6], [133, 75.7], [140, 75.2], [146.8, 74.2]], // ㅗ
+      [[124.2, 79.4], [124, 84], [124.5, 88.4]], [[124.6, 79.2], [132, 78.4], [140, 78.6], [140.6, 87.8]], [[124.8, 88.4], [132, 88.2], [140.8, 87.6]], // ㅁ
+    ];
+    for (const s of STR) for (const p of s) p[0] -= 2; // 글줄 가운데를 화면 가운데로
+    // 펜 일정: 쓰는 구간(획)과 공중에서 다음 획으로 옮기는 구간. 글자가 바뀔 때는 잠깐 멈춘다
+    const WS = 650, VW = 0.17, VA = 0.36, PAUSE = { 4: 100, 7: 80, 8: 120 };
+    const plen = (pts) => pts.slice(1).reduce((a, p, i) => a + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]), 0);
+    const at = (pts, d) => {
+      for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (d <= l || i === pts.length - 1) { const f = l ? Math.min(1, d / l) : 0; return [lerp(pts[i - 1][0], pts[i][0], f), lerp(pts[i - 1][1], pts[i][1], f)]; } d -= l; }
+      return pts[0];
+    };
+    const pe = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u - Math.sin(2 * Math.PI * u) * 0.08); // 획 처음·끝은 조금 느리게
+    const SEG = []; let TOT = 0, tw = WS;
+    STR.forEach((pts, i) => {
+      if (i) { const a = STR[i - 1][STR[i - 1].length - 1], b = pts[0], dur = Math.max(60, Math.hypot(b[0] - a[0], b[1] - a[1]) / VA) + (PAUSE[i] || 0); SEG.push({ t0: tw, t1: tw + dur, a, b }); tw += dur; }
+      const L = plen(pts), dur = Math.max(70, L / VW); SEG.push({ t0: tw, t1: tw + dur, pts, L, o0: TOT, si: i }); tw += dur; TOT += L;
+    });
+    const WE = tw, LIFE0 = WE + 250, LIFED = 600, PT0 = LIFE0 + 1650, PT1 = PT0 + 1000, CAST = PT1 + 150; // 글씨 끝 · 잉크가 살아나는 물결 · 책장 넘김 · 수상자 입장
+    const lifeAt = (of) => LIFE0 + of * LIFED;
+    // 잉크 픽셀(2px 펜): [x, y, 쓰인 시각, 글 전체에서의 순서 0~1]
+    const INK = new Map();
+    for (const s of SEG) if (s.pts) {
+      const n = Math.ceil(s.L / 0.25);
+      for (let k = 0; k <= n; k++) {
+        const u = k / n, d = s.L * pe(u), [x, y] = at(s.pts, d), tt = s.t0 + u * (s.t1 - s.t0), of = (s.o0 + d) / TOT;
+        for (let j = 0; j < 4; j++) { const px = Math.floor(x - 0.5) + (j & 1), py = Math.floor(y - 0.5) + (j >> 1), key = px * 200 + py, o = INK.get(key); if (!o || o[2] > tt) INK.set(key, [px, py, tt, of]); }
       }
     }
-    // 책 표지(양장): 책장보다 조금 크게, 바깥 테두리 밝게, 앞면 두께 + 금박 모서리
-    function cover(side, Tw) {
-      const yo = Tw * KZ;
-      for (let r = -2; r <= D + 2; r++) {
-        const d = r / D, y = YT + r + yo, xe = L + 2.5;
-        for (let x = 0; x <= xe * pw(d); x += 0.5) put(BX + side * x - Tw * SHX, y, x > xe * pw(d) - 1.2 || r <= -2 ? P(176, 74, 92) : P(140, 50, 70));
+    const INKS = [...INK.values()];
+    const FP = STR[0][0], LP = STR[STR.length - 1][STR[STR.length - 1].length - 1];
+    // 펜촉 위치와 들린 높이: 오른쪽 아래에서 들어와 → 획을 따라 쓰고, 획 사이엔 살짝 들려 옮기고 → 다 쓰면 오른쪽 아래로 빠진다
+    function pen(ms) {
+      if (ms < WS) { const u = ease((ms - 80) / (WS - 80)); return [lerp(W + 30, FP[0], u), lerp(H + 24, FP[1], u), 5 * (1 - ease((ms - WS + 200) / 200))]; }
+      if (ms >= WE) { const u = Math.min(1, (ms - WE) / 650); return [lerp(LP[0], W + 40, u * u), lerp(LP[1], H + 34, u * u), 6 * ease(u * 3)]; }
+      for (const s of SEG) if (ms < s.t1) {
+        const u = (ms - s.t0) / (s.t1 - s.t0);
+        if (s.pts) { const [x, y] = at(s.pts, s.L * pe(u)); return [x, y, 0]; }
+        const e = ease(u); return [lerp(s.a[0], s.b[0], e), lerp(s.a[1], s.b[1], e), Math.sin(Math.PI * u) * 2.5];
       }
-      const yf = YT + D + 3 + yo, xe = (L + 2.5) * pw(1.1);
-      const xo = BX - Tw * SHX; for (let x = 0; x <= xe; x += 0.5) { put(xo + side * x, yf, P(108, 34, 52)); put(xo + side * x, yf + 1, P(78, 22, 38)); }
-      // 금박 모서리
-      for (let k = 0; k < 4; k++) { put(xo + side * (xe - k), yf - 1, P(232, 184, 84)); put(xo + side * (xe - k), yf, P(200, 150, 60)); }
-      put(xo + side * xe, yf - 2, P(232, 184, 84)); put(xo + side * xe, yf - 3, P(232, 184, 84));
+      return [LP[0], LP[1], 0];
     }
-    // 책장 묶음의 두께: 앞쪽 단면과 바깥 옆면에 겹겹이 선
-    function stack(side, Tw) {
-      const tw = (i) => Tw * (0.1 + 0.9 * ease(Math.min(1, RX[i] / (0.24 * L))));
-      const col = (k, n) => K(LEAF[k % 2], 1 - 0.16 * (k / Math.max(1, n)));
-      // 바깥 옆면(먼 쪽 → 가까운 쪽)
-      for (let r = 0; r <= D; r++) {
-        const x = BX + side * RX[NS] * pw(r / D), y0 = Math.round(YT + r - RZ[NS] * KZ), y1 = Math.round(YT + r + tw(NS) * KZ);
-        for (let y = y0 + 1, k = 0; y <= y1; y++, k++) put(x + ((YT + r - y) / KZ) * SHX, y, col(k, y1 - y0));
+    // 만년필 그림(촉이 (PO, PO)에 오게 미리 그려 둔다) + 그림자. 펜대는 촉에서 오른쪽 아래(쓰는 사람 쪽)로 뻗어 방금 쓴 글씨를 가리지 않는다
+    const PA = 0.66, DX = Math.cos(PA), DY = Math.sin(PA), PO = 6;
+    const [penC, pnx] = mk(), [shC, shx] = mk();
+    shx.fillStyle = "#3a2410";
+    for (let y = -PO; y < H - PO; y++) for (let x = -PO; x < W - PO; x++) {
+      const s = x * DX + y * DY, t = -x * DY + y * DX; // s: 촉에서 펜대 쪽 거리, t: 옆으로(+는 아래쪽 면 = 그늘)
+      const w = s < 1.6 ? 0.6 : s < 9 ? 0.6 + (s - 1.6) * 0.27 : s < 18 ? 2.6 : s < 20.5 ? 3 : s < 60 ? 3.2 : 3.2 - (s - 60) * 0.9;
+      if (s < -0.5 || s > 63 || Math.abs(t) > w) continue;
+      let c;
+      if (s < 1.6) c = "#2a2436"; // 촉 끝
+      else if (s < 9) c = Math.abs(t) < 0.5 && s < 7 ? "#6a4a1c" : t < -0.4 ? "#fff2b8" : t > w - 0.9 ? "#a8782a" : "#e8c262"; // 금촉 · 가운데 틈
+      else if (s < 18) c = t < -1.4 ? "#6a6078" : t > 1.7 ? "#120e16" : "#2e2838"; // 손잡이
+      else if (s < 20.5 || (s > 51 && s < 53.5)) c = t < -1.2 ? "#fff2b8" : t > 2.2 ? "#9a6a1e" : "#dcae48"; // 금 고리
+      else c = t < -1.9 ? "#d8708c" : t < -0.9 ? "#ae3a5c" : t > 2.3 ? "#3e0a1e" : t > 1.3 ? "#681a36" : "#8a2848"; // 자줏빛 펜대
+      pnx.fillStyle = c; pnx.fillRect(x + PO, y + PO, 1, 1);
+      const h = s * 0.3; shx.fillRect(Math.round(x + PO + h * 0.55), Math.round(y + PO + h * 0.7), 2, 2); // 펜대 뒤쪽일수록 종이에서 떠 있어 그림자가 멀어진다
+    }
+    function drawPen(g, ms) {
+      const [x, y, lift] = pen(ms); if (x > W + 8) return;
+      g.globalAlpha = 0.16; g.drawImage(shC, Math.round(x + 1 + lift * 0.7) - PO, Math.round(y + 1 + lift * 0.9) - PO); g.globalAlpha = 1;
+      g.drawImage(penC, Math.round(x) - PO, Math.round(y - lift) - PO);
+    }
+    // 종이: 크림색 바탕에 섬유 결·옅은 얼룩·괘선·여백선, 가장자리는 살짝 어둡게(가까이 들여다본 느낌)
+    const [paperC, pcx] = mk();
+    {
+      const im = pcx.createImageData(W, H), d = im.data, fib = new Float32Array(W * H);
+      for (let k = 0; k < 280; k++) { let x = rnd() * W, y = rnd() * H; const a = (rnd() - 0.5) * 0.8 + (rnd() < 0.5 ? 0 : Math.PI), L = 2 + rnd() * 5, v = rnd() < 0.6 ? -0.035 : 0.025; for (let s = 0; s < L; s++) { const i = Math.floor(y) * W + Math.floor(x); if (x >= 0 && x < W && i >= 0 && i < W * H) fib[i] += v; x += Math.cos(a); y += Math.sin(a) * 0.6; } }
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const i = y * W + x, vg = 1 - 0.12 * (((x - 96) / 100) ** 2 + ((y - 62) / 64) ** 2), bl = 0.012 * (Math.sin(x * 0.09 + y * 0.05) + Math.sin(x * 0.031 - y * 0.12 + 2));
+        const k = vg + bl + fib[i] + (rnd() - 0.5) * 0.018;
+        const c = RULE.includes(y) ? [166, 196, 230] : RULE.includes(y - 1) ? [232, 238, 242] : x === MARGIN ? [236, 140, 150] : [252, 246, 231];
+        d[i * 4] = c[0] * k; d[i * 4 + 1] = c[1] * k; d[i * 4 + 2] = c[2] * k; d[i * 4 + 3] = 255;
       }
-      // 앞쪽 단면: 책장 선 아래, 책등 가까이는 묶음이 가늘어지고 그 아래는 어두운 골
-      for (let i = 0; i <= NS; i++) {
-        const x = BX + side * RX[i] * pw(1), y0 = Math.round(YT + D - RZ[i] * KZ), y1 = Math.round(YT + D + tw(i) * KZ), yb = Math.round(YT + D + 2 + Tw * KZ);
-        for (let y = y0 + 1, k = 0; y <= yb; y++, k++) put(x + ((YT + D - y) / KZ) * SHX, y, y <= y1 ? col(k, y1 - y0) : P(58, 22, 34));
+      pcx.putImageData(im, 0, 0);
+    }
+    // 꽃 색: [꽃잎, 밝은 쪽, 테두리]
+    const FL = [["#ff7aa8", "#ffc4da", "#c2406e"], ["#ffd84a", "#fff3a8", "#c08a14"], ["#ffffff", "#ffffff", "#8c98c0"], ["#ff9a5a", "#ffd2aa", "#c45a24"], ["#c89aff", "#ead8ff", "#7e52c0"], ["#7ad0ff", "#d4f2ff", "#3a86c0"]];
+    // 꽃 한 송이: 꽃잎 5장이 o(0→1)만큼 벌어진다. o ≤ 0이면 봉오리. 테두리를 둘러 종이 위에서도 또렷하게
+    function bloom(g, x, y, s, c, o) {
+      x = Math.round(x); y = Math.round(y);
+      if (o <= 0) { P(g, "#2f7a34", x - 1, y + 1, 3, 1); P(g, c[2], x, y - 1, 1, 2); P(g, c[0], x, y - 1); return; }
+      const d = s * 0.8 * o, pr = 0.45 + s * 0.5 * o, R = Math.ceil(d + pr + 1), pet = [];
+      for (let k = 0; k < 5; k++) { const a = (k / 5) * 6.283 - 1.571 + s; pet.push([Math.cos(a) * d, Math.sin(a) * d]); }
+      for (let yy = -R; yy <= R; yy++) for (let xx = -R; xx <= R; xx++) {
+        let best = 9; for (const [a, b] of pet) best = Math.min(best, Math.hypot(xx - a, yy - b) - pr);
+        if (best > 0.9) continue;
+        P(g, best > 0 ? c[2] : xx + yy < -d * 0.6 ? c[1] : c[0], x + xx, y + yy);
+      }
+      if (s >= 2.5) { P(g, "#ffd84a", x - 1, y - 1, 2, 2); P(g, "#e8902a", x, y); } else P(g, s > 1.6 ? "#ffcf40" : "#e8902a", x, y);
+    }
+    // 잎(획 둘레): [x, y, 바깥 방향 nx·ny, 획 방향 tx·ty, 순서]
+    const LEAF = [];
+    for (const s of SEG) if (s.pts) for (let d = 4, k = 0; d < s.L - 2; d += 8, k++) {
+      const [x0, y0] = at(s.pts, d), [x1, y1] = at(s.pts, d + 1), l = Math.hypot(x1 - x0, y1 - y0) || 1, tx = (x1 - x0) / l, ty = (y1 - y0) / l, sd = (k + s.si) % 2 ? 1 : -1;
+      LEAF.push([x0, y0, -ty * sd, tx * sd, tx, ty, (s.o0 + d) / TOT]);
+    }
+    // 글자 끝에서 피는 꽃: [획, 끝(0 처음·1 끝), 줄기 방향(도, 0=위), 줄기 길이, 크기, 색]
+    const ANCH = [[0, 0, -45, 4, 2.4, 0], [0, 1, 25, 3, 2, 1], [1, 1, 70, 3, 2, 4], [2, 0, -6, 7, 3.4, 0], [3, 1, 65, 3, 2.2, 3], [4, 0, -12, 5, 3, 1], [4, 1, -130, 2, 1.8, 5],
+      [5, 1, 130, 2, 1.8, 0], [6, 0, 10, 8, 3.4, 3], [7, 1, 160, 1, 1.4, 1], [8, 0, -20, 5, 2.8, 4], [9, 0, 15, 7, 3.2, 0], [13, 0, -85, 3, 2.2, 5], [13, 1, 75, 4, 2.6, 1], [16, 1, 115, 2, 2, 3]]
+      .map(([si, e, ang, len, s, c]) => { const sg = SEG.find((q) => q.si === si), p = e ? sg.pts[sg.pts.length - 1] : sg.pts[0]; return { x: p[0], y: p[1], ang: (ang * Math.PI) / 180, len, s, c: FL[c], t0: lifeAt((sg.o0 + (e ? sg.L : 0)) / TOT) + 100 }; });
+    // 밑줄(괘선)을 따라 양옆으로 번지는 덩굴: 픽셀 순서대로 [x, y], 마디마다 작은 꽃
+    const vine = (x0, y0, dir, t0) => {
+      const px = []; let x = x0, y = y0;
+      while (y < 89) { px.push([Math.round(x), Math.round(y)]); x += dir * 0.6; y += 1; }
+      for (; x > 2 && x < W - 2; x += dir) px.push([Math.round(x), 89 + Math.round(Math.sin(x * 0.55) * 0.8)]);
+      return { px, t0, fl: px.filter((_, i) => i > 8 && i % 10 === 0).map(([vx, vy], k) => [vx, vy + (k % 2 ? 3 : -3), FL[(k * 2 + (dir > 0 ? 1 : 0)) % FL.length], k % 2 ? 1.6 : 2.2]) };
+    };
+    const VINES = [vine(STR[1][3][0] - 2, 81, -1, lifeAt(0.12)), vine(STR[16][1][0] + 1, 88, 1, LIFE0 + 420)];
+    const VV = 0.16; // 덩굴 자라는 속도(px/ms)
+    const TWK = Array.from({ length: 22 }, () => [40 + rnd() * 112, 46 + rnd() * 48, rnd() * 6]); // 꽃이 핀 뒤 반짝임
+    const INKD = [30, 40, 92], WET = [80, 108, 212], GRN = [46, 116, 58];
+    // ── 장면 1: 종이 클로즈업(글씨 → 꽃) ──
+    function page(c, ms) {
+      c.drawImage(paperC, 0, 0);
+      // 잉크: 갓 쓴 자리는 젖어서 밝은 남색 → 마르면 짙은 남색 → 물결이 지나가면 금빛으로 반짝이고 초록 줄기가 된다
+      for (const [x, y, tt, of] of INKS) {
+        if (ms < tt) continue;
+        const e = ms - lifeAt(of);
+        P(c, e >= 0 && e < 70 ? "#ffe27a" : e >= 70 ? mix(INKD, GRN, (e - 70) / 220) : mix(WET, INKD, (ms - tt) / 260), x, y);
+      }
+      // 획 둘레에 잎
+      for (const [x, y, nx, ny, tx, ty, of] of LEAF) {
+        const gr = ease((ms - lifeAt(of) - 120) / 220); if (gr <= 0) continue;
+        const n = Math.round(1 + gr * 2);
+        for (let j = 0; j < n; j++) P(c, j ? "#7ccc54" : "#2f7a34", x + nx * (1.1 + j) + tx * j * 0.6, y + ny * (1.1 + j) + ty * j * 0.6);
+      }
+      // 덩굴: 지나간 자리마다 잎, 마디에 꽃
+      for (const v of VINES) {
+        const n = Math.floor((ms - v.t0) * VV); if (n <= 0) continue;
+        v.px.slice(0, n).forEach(([x, y], i) => { P(c, "#3a8a3a", x, y); if (i % 5 === 2) P(c, "#7ccc54", x, y + (i % 10 === 2 ? -1 : 1)); });
+        v.fl.forEach(([x, y, col, s], k) => { const tt = v.t0 + (10 * (k + 1)) / VV; if (ms < tt) return; P(c, "#3a8a3a", x, Math.min(y, 89), 1, Math.abs(y - 89)); bloom(c, x, y, s, col, backOut((ms - tt - 120) / 320)); });
+      }
+      // 글자 끝: 줄기가 자라(위로 굽으며) → 봉오리 → 꽃
+      for (const f of ANCH) {
+        const e = ms - f.t0; if (e <= 0) continue;
+        const n = Math.round(f.len * ease(e / 260)); let x = f.x, y = f.y;
+        for (let i = 0; i < n; i++) { const a = f.ang * (1 - 0.5 * (i / f.len)); x += Math.sin(a); y -= Math.cos(a); P(c, "#3a8a3a", x, y); if (i === 2 && f.len > 5) P(c, "#7ccc54", x + (f.ang > 0 ? -1 : 1), y); }
+        if (e > 200) bloom(c, x, y, f.s, f.c, backOut((e - 380) / 420));
+      }
+      // 꽃이 다 핀 뒤 반짝임
+      const tw = ease((ms - LIFE0 - 500) / 400);
+      if (tw > 0) for (const [x, y, ph] of TWK) { const a = Math.sin(ms / 260 + ph * 3); if (a < 0.4) continue; c.fillStyle = `rgba(255,214,90,${tw * (a - 0.4) * 1.6})`; c.fillRect(Math.round(x), Math.round(y) - 1, 1, 3); c.fillRect(Math.round(x) - 1, Math.round(y), 3, 1); }
+      drawPen(c, ms);
+    }
+    // ── 장면 2: 다음 장 — 꽃 핀 봄 언덕(그림책 한 장처럼 종이 결이 비친다) ──
+    const farR = Array.from({ length: W }, (_, x) => Math.round(66 + 2.6 * Math.sin(x * 0.05 + 0.4) + 1.8 * Math.sin(x * 0.13 + 1.3)));
+    const nearR = Array.from({ length: W }, (_, x) => Math.round(77 + 2.2 * Math.sin(x * 0.07 + 2.2) + 1.3 * Math.sin(x * 0.19)));
+    const FARDOT = Array.from({ length: 46 }, () => { const x = Math.floor(rnd() * W); return [x, farR[x] + 1 + Math.floor(rnd() * Math.max(1, nearR[x] - farR[x] - 1)), ["#fff6f0", "#ffd2e4", "#fff2a8", "#e6d8ff"][Math.floor(rnd() * 4)]]; });
+    // 들꽃: 멀리는 작은 십자 꽃, 앞쪽 양옆 꽃밭엔 큰 꽃. 수상자·이름표 자리는 비운다
+    const MEAD = Array.from({ length: 66 }, (_, i) => {
+      const side = i % 3 ? (i % 2 ? 1 : -1) : 0, x = Math.floor(side ? (side < 0 ? 4 + rnd() * 44 : 144 + rnd() * 44) : 4 + rnd() * (W - 8)), y = nearR[x] + 2 + Math.floor(rnd() * (H - nearR[x] - 4));
+      return [x, y, Math.floor(rnd() * FL.length), side && y > 93 ? 1.7 : 0];
+    }).filter(([x, y]) => !(x > 46 && x < 146 && y > 84)).sort((a, b) => a[1] - b[1]);
+    const TUFT = Array.from({ length: 40 }, () => { const x = Math.floor(rnd() * W); return [x, nearR[x] + 3 + Math.floor(rnd() * (H - nearR[x] - 4))]; });
+    const CLOUDS = [[24, 41, 1], [104, 35, 0.85], [158, 46, 1.1]];
+    const BUTTER = [[30, 76, 0, "#fff6d8"], [164, 72, 2.1, "#ffd84a"]];
+    const PETALS = Array.from({ length: 18 }, () => [rnd() * W, rnd() * H, 0.5 + rnd() * 0.7, rnd() * 6, rnd() < 0.6 ? 0 : 2]);
+    const [grainC, gcx] = mk(); // 종이 결
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const r = rnd(); if (r < 0.05) { gcx.fillStyle = "rgba(110,80,40,.05)"; gcx.fillRect(x, y, 1, 1); } else if (r > 0.95) { gcx.fillStyle = "rgba(255,255,255,.06)"; gcx.fillRect(x, y, 1, 1); } }
+    function cloud(g, x, y, s) {
+      const B = [[0, 0, 5], [6, -3, 6], [13, -1, 5], [7, 2, 5], [-5, 2, 3.5], [18, 2, 3.5]];
+      for (const [col, oy] of [["#d6e6f6", 1.5], ["#ffffff", 0]]) for (const [dx, dy, r] of B) { const R = r * s; for (let yy = -Math.floor(R); yy <= R; yy++) { const w = Math.sqrt(Math.max(0, R * R - yy * yy)); if (w >= 0.5) P(g, col, x + dx * s - w, y + dy * s + yy + oy, Math.round(w * 2), 1); } }
+    }
+    // 큰 꽃: 겹꽃잎(뒤 6장 짙게 · 앞 6장 밝게, 앞 꽃잎 사이엔 주름) + 노란 꽃술, 줄기 양옆으로 큰 잎. 수상자가 하나씩 튀어나올 때마다 통 하고 부푼다
+    function bigLeaf(g, bx, by, tx, ty) {
+      const L = Math.hypot(tx - bx, ty - by), ux = (tx - bx) / L, uy = (ty - by) / L;
+      for (let i = 0; i <= L * 2; i++) {
+        const t = i / (L * 2), w = 3.2 * Math.sin(Math.PI * Math.min(1, t * 1.1)), x = bx + ux * t * L, y = by + uy * t * L - Math.sin(Math.PI * t) * 1.5;
+        for (let k = -w; k <= w; k += 0.5) P(g, Math.abs(k) < 0.5 ? "#3f8f3c" : k * ux > 0 ? "#86d25e" : "#4ea442", x - uy * k, y + ux * k);
       }
     }
-    // 펼쳐진 책장(바닥에 놓인 면): 책등 쪽 골 그림자 + 넘어가는 책장 그림자
-    function restPage(side, id, sh, lit) {
-      for (let i = 0; i <= NS; i++) {
-        const s = i / NS, gd = s < 0.16 ? 0.42 * (1 - s / 0.16) ** 1.6 : 0, k = lit * (0.98 - gd - sh[i]), Z = RZ[i];
-        for (let r = 0; r <= D; r++) {
-          const x = BX + side * RX[i] * pw(r / D) + Z * SHX, y = YT + r - Z * KZ;
-          const edge = r === 0 || r === D || i === NS, n = edge ? 0 : ink(id, s, r);
-          put(x, y, K(edge ? EDGE : n ? inkCol[n] : PAPER, n ? Math.min(1, k + 0.05) : k));
+    function bigFlower(g, ms) {
+      const sw = Math.sin(ms / 1100) * 0.8;
+      let pulse = 0; for (let k = 0; k < 3; k++) { const e = ms - CAST - k * 204; if (e > 0 && e < 320) pulse = Math.max(pulse, Math.sin((e / 320) * Math.PI)); }
+      const S = 1 + 0.1 * pulse, cx = Math.round(FX + sw), cy = FY;
+      for (let y = cy + 8; y < 93; y++) { const x = Math.round(FX + sw * (1 - (y - cy) / (93 - cy))); P(g, "#3f8f3c", x, y, 2, 1); P(g, "#6cc04a", x, y); }
+      bigLeaf(g, FX, 78, FX - 15, 70); bigLeaf(g, FX + 1, 83, FX + 16, 75);
+      const R = Math.ceil(13 * S), fr = 4.6 * S, br = 4.4 * S;
+      for (let yy = -R; yy <= R; yy++) for (let xx = -R; xx <= R; xx++) {
+        let f1 = 9, f2 = 9, bb = 9;
+        for (let k = 0; k < 6; k++) {
+          const a = (k / 6) * 6.283 - 1.571, b = a + 0.524, d = Math.hypot(xx - Math.cos(a) * 5.4 * S, yy - Math.sin(a) * 5.4 * S) / fr;
+          if (d < f1) { f2 = f1; f1 = d; } else if (d < f2) f2 = d;
+          bb = Math.min(bb, Math.hypot(xx - Math.cos(b) * 7.4 * S, yy - Math.sin(b) * 7.4 * S) / br);
+        }
+        const r = Math.hypot(xx, yy);
+        const c = f1 <= 1 ? (f2 <= 1 && f2 - f1 < 0.14 && r > 4 ? "#f07aa8" : r < 5 * S ? "#ffd6e6" : xx + yy < -4 ? "#ffc0d8" : "#ff94bc")
+          : f1 <= 1 + 1 / fr ? "#c8467a" : bb <= 1 ? (xx + yy < -6 ? "#ff7eae" : "#f0609a") : bb <= 1 + 1 / br ? "#a8305e" : null;
+        if (c) P(g, c, cx + xx, cy + yy);
+      }
+      const cr = 3.6 * S;
+      for (let yy = -4; yy <= 4; yy++) for (let xx = -4; xx <= 4; xx++) { const r = Math.hypot(xx, yy); if (r > cr) continue; P(g, r > cr - 1 ? "#e8962a" : xx + yy < -2 ? "#fff2a8" : (xx * 3 + yy * 5) % 4 === 0 ? "#f0b030" : "#ffd84a", cx + xx, cy + yy); }
+    }
+    function world(g, ms) {
+      const sk = g.createLinearGradient(0, 0, 0, 78); sk.addColorStop(0, "#6aa4e4"); sk.addColorStop(0.55, "#bfe0f6"); sk.addColorStop(1, "#ffe6d2"); g.fillStyle = sk; g.fillRect(0, 0, W, H);
+      g.globalCompositeOperation = "lighter";
+      const hg = g.createRadialGradient(FX, FY, 0, FX, FY, 60); hg.addColorStop(0, "rgba(255,236,196,.5)"); hg.addColorStop(1, "rgba(255,236,196,0)"); g.fillStyle = hg; g.fillRect(0, 0, W, H);
+      g.globalCompositeOperation = "source-over";
+      for (const [x0, y, s] of CLOUDS) cloud(g, ((x0 + 25 + ms * 0.0025 * s) % (W + 50)) - 25, y, s); // 천천히 흘러 화면 밖으로 나가면 반대편에서 다시
+      for (let x = 0; x < W; x++) { P(g, "#a8d69c", x, farR[x], 1, H - farR[x]); P(g, "#ccecb4", x, farR[x]); }
+      for (const [x, y, c] of FARDOT) P(g, c, x, y);
+      for (let x = 0; x < W; x++) { P(g, "#7cc46a", x, nearR[x], 1, H - nearR[x]); P(g, "#a8de86", x, nearR[x]); }
+      const fg = g.createLinearGradient(0, 80, 0, H); fg.addColorStop(0, "rgba(40,110,50,0)"); fg.addColorStop(1, "rgba(40,110,50,.32)"); g.fillStyle = fg; g.fillRect(0, 80, W, H - 80);
+      g.fillStyle = "#5aa84e"; for (const [x, y] of TUFT) { g.fillRect(x, y, 1, 1); g.fillRect(x + 2, y, 1, 1); g.fillRect(x + 1, y - 1, 1, 1); }
+      bigFlower(g, ms);
+      for (const [x, y, c, s] of MEAD) {
+        if (s) { P(g, "#3f8f3c", x, y + 1, 1, 3); bloom(g, x, y, s, FL[c], 1); continue; }
+        P(g, "#3f8f3c", x, y + 2); g.fillStyle = FL[c][0]; g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); P(g, "#ffe27a", x, y); // 작은 십자 꽃
+      }
+      for (const [bx, by, ph, c] of BUTTER) { // 나비 둘
+        const x = Math.round(bx + Math.sin(ms / 1500 + ph) * 12), y = Math.round(by + Math.sin(ms / 640 + ph * 2) * 4);
+        P(g, "#5a3a2a", x, y - 1, 1, 2);
+        if (Math.floor(ms / 110 + ph * 5) % 2) { P(g, c, x - 2, y - 3, 2, 2); P(g, c, x + 1, y - 3, 2, 2); } else { P(g, c, x - 2, y - 1, 2, 1); P(g, c, x + 1, y - 1, 2, 1); }
+      }
+      g.drawImage(grainC, 0, 0);
+    }
+    // ── 장면 전환: 책장 넘기기. 세로 접힘선이 오른쪽 → 왼쪽으로 가며 종이 뒷면(괘선·비친 글씨)이 넘어오고, 그 아래로 다음 장이 드러난다 ──
+    const [pageC, pgx] = mk(), [tmpC, tmx] = mk(), timg = tmx.createImageData(W, H), t32 = new Uint32Array(timg.data.buffer);
+    const PX = (r, g, b, a = 255) => ((a << 24) | (Math.min(255, Math.round(b)) << 16) | (Math.min(255, Math.round(g)) << 8) | Math.min(255, Math.round(r))) >>> 0;
+    function turn(g, ms) {
+      const u = ease((ms - PT0) / (PT1 - PT0)), F = lerp(W + 1, -1, u), sl = -0.32 * Math.sin(Math.PI * u), C = 0.84; // sl: 아래 모서리가 먼저 넘어온다
+      page(pgx, ms); const src = new Uint32Array(pgx.getImageData(0, 0, W, H).data.buffer);
+      for (let y = 0; y < H; y++) {
+        const Fy = F + (y - 54) * sl, Ly = Fy - (W - Fy) * C, ruled = RULE.includes(y);
+        for (let x = 0; x < W; x++) {
+          const i = y * W + x;
+          if (x < Ly) { // 아직 그대로인 종이: 넘어오는 장 가장자리 밑에 그림자
+            let v = src[i]; const sh = x > Ly - 6 ? 1 - 0.22 * (1 - (Ly - x) / 6) : 1;
+            if (sh < 1) v = PX((v & 255) * sh, ((v >> 8) & 255) * sh, ((v >> 16) & 255) * sh);
+            t32[i] = v;
+          } else if (x < Fy) { // 넘어가는 장의 뒷면: 접히는 쪽은 그늘, 바깥 끝은 밝고 테두리, 글씨가 거꾸로 희미하게 비친다
+            const q = (Fy - x) / Math.max(1, Fy - Ly), k = 0.76 + 0.22 * Math.sin(q * Math.PI * 0.5) + (q > 0.04 && q < 0.14 ? 0.06 : 0) - (q > 0.985 ? 0.14 : 0);
+            const thru = INK.has(Math.round(Fy + (Fy - x) / C) * 200 + y), c = ruled ? [178, 200, 226] : thru ? [206, 214, 196] : [246, 238, 222];
+            t32[i] = PX(c[0] * k, c[1] * k, c[2] * k);
+          } else t32[i] = x < Fy + 7 ? PX(20, 16, 30, Math.round(80 * (1 - (x - Fy) / 7))) : 0; // 다음 장 위로 드리운 그림자
         }
       }
+      tmx.putImageData(timg, 0, 0); g.drawImage(tmpC, 0, 0);
     }
-    // 넘어가는 책장: 높이 순으로 칠하고, 앞면/뒷면을 다른 톤으로, 기울기에 따라 명암
-    function turnPage(pts, idF, idB, lit) {
-      const order = pts.map((p, i) => i).slice(1).sort((a, b) => pts[a][1] - pts[b][1]);
-      for (const i of order) {
-        const [X, Z, ph] = pts[i], s = i / NS, front = Math.cos(ph) + SHX * Math.sin(ph) >= 0;
-        const nx = front ? -Math.sin(ph) : Math.sin(ph), nz = front ? Math.cos(ph) : -Math.cos(ph);
-        const k = lit * (front ? 0.66 + 0.34 * Math.max(0, nx * LX + nz * LZ) : 0.6 + 0.3 * Math.max(0, nx * LX + nz * LZ));
-        const base = front ? PAPER : BACK, id = front ? idF : idB, curl = i >= NS - 1, flat = Math.abs(Math.cos(ph) + SHX * Math.sin(ph)) > 0.45; // 비스듬히 누운 부분은 글줄을 지운다(무늬처럼 깨지지 않게)
-        for (let r = 0; r <= D; r++) {
-          const x = BX + X * pw(r / D) + Z * SHX, y = YT + r - Z * KZ;
-          const edge = r === 0 || r === D, n = edge || curl || !flat ? 0 : ink(id, s, r);
-          put(x, y, curl ? K(EDGE, k * 0.86) : edge ? K(EDGE, k) : n ? K(inkCol[n], Math.min(1, k + 0.05)) : K(base, k));
-        }
-      }
-    }
-    function drawBook(g, ms) {
-      buf.fill(0); sR.fill(0); sL.fill(0);
-      // 지금 넘어가는 중인 책장들과, 다 넘어간 장 수
-      const fly = []; let landed = 0, started = 0;
-      for (let k = 0; k < NF; k++) { const f = (ms - FS[k]) / FD[k]; if (f >= 1) landed++; if (f > 0) started++; if (f > 0 && f < 1) fly.push([k, f]); }
-      // 넘기기 전: 오른쪽 책장 모서리가 두 번 들썩인다
-      if (ms > 100 && ms < FS[0]) { fly.push([0, 0.035 * Math.sin((Math.PI * (ms - 100)) / 700) ** 2]); started = 1; }
-      const prog = (landed + fly.reduce((a, [, f]) => a + ease(f), 0)) / NF;
-      const TwL = lerp(5, 10, prog), TwR = lerp(10, 5, prog), lit = 0.9 + 0.1 * bl;
-      const shapes = fly.map(([k, f]) => [k, turnShape(f)]);
-      for (const [, pts] of shapes) castShadow(pts);
-      for (let pass = 0; pass < 2; pass++) for (const arr of [sR, sL]) for (let j = NS; j > 0; j--) arr[j - 1] = Math.max(arr[j - 1], arr[j] * 0.9); // 부드럽게 번짐
-      cover(-1, TwL); cover(1, TwR);
-      // 책등: 앞에서 보이는 둥근 등 + 머리띠
-      const yb = YT + D + 3 + Math.max(TwL, TwR) * KZ;
-      for (let x = -5; x <= 5; x++) { const dy = Math.round(2.2 * (1 - (x / 5.5) ** 2)); for (let y = 0; y <= dy; y++) put(BX + x, yb + y, y === dy ? P(70, 20, 34) : P(118, 38, 58)); }
-      stack(-1, TwL); stack(1, TwR);
-      put(BX, YT + D + 1, P(220, 60, 70)); put(BX, YT + D + 2, P(236, 196, 96)); put(BX - 1, YT + D + 1, P(236, 196, 96)); put(BX + 1, YT + D + 1, P(236, 196, 96));
-      restPage(-1, landed ? 2 * (landed - 1) + 1 : 99, sL, lit);
-      restPage(1, 2 * started, sR, lit);
-      for (const [k, pts] of shapes) turnPage(pts, 2 * k, 2 * k + 1, lit);
-      cx.putImageData(img, 0, 0); g.drawImage(cv, 0, 0);
-    }
-    // 꽃 한 송이(open 0이면 봉오리)
-    function flower(g, x, y, r, col, open) {
-      if (open <= 0) { g.fillStyle = "#3a8a4a"; g.fillRect(x - 1, y - 2, 3, 3); g.fillStyle = col; g.fillRect(x, y - 3, 1, 2); return; }
-      const pr = 1 + r * 0.45 * open, d = 1 + r * 0.55 * open;
-      for (let k = 0; k < 6; k++) { const a = k / 6 * 6.283 + 0.3, px = x + Math.cos(a) * d, py = y + Math.sin(a) * d * 0.9; for (let yy = -pr; yy <= pr; yy++) for (let xx = -pr; xx <= pr; xx++) if (xx * xx + yy * yy <= pr * pr) { g.fillStyle = col; g.fillRect(Math.round(px + xx), Math.round(py + yy), 1, 1); if (yy < -pr * 0.35) { g.fillStyle = "#ffffff55"; g.fillRect(Math.round(px + xx), Math.round(py + yy), 1, 1); } } }
-      g.fillStyle = "#ffd84a"; g.fillRect(x - 1, y - 1, 3, 3); g.fillStyle = "#e89a2a"; g.fillRect(x, y, 1, 1);
-    }
-    // 줄기: 아래에서 위로 1픽셀씩, 끝으로 갈수록 droop만큼 휘어 고개를 떨군다
-    function stem(g, x0, y0, len, droop) {
-      let x = x0, y = y0; g.fillStyle = "#3a8a4a";
-      for (let i = 0; i < len; i++) { const a = droop * 2.3 * (i / Math.max(1, len)) ** 2; x += Math.sin(a); y -= Math.cos(a); g.fillRect(Math.round(x), Math.round(y), 1, 2); if (i === Math.round(len * 0.45) && len > 10) { g.fillStyle = "#5ab85a"; g.fillRect(Math.round(x) - 4, Math.round(y), 4, 2); g.fillRect(Math.round(x) + 1, Math.round(y) + 2, 4, 2); g.fillStyle = "#3a8a4a"; } }
-      return [Math.round(x), Math.round(y)];
-    }
-    // 책장 위 한 점(책등에서 X, 깊이 d)의 화면 좌표
-    const onPage = (X, d) => [Math.round(BX + X * pw(d) + RZ[restIdx(Math.abs(X))] * SHX), Math.round(YT + d * D - RZ[restIdx(Math.abs(X))] * KZ)];
-    const side = [[-24, 0.42, 15, "#ffd84a", 0], [25, 0.4, 17, "#7ad0ff", 120], [-37, 0.62, 10, "#ff9a5a", 260], [38, 0.6, 11, "#c89aff", 360], [-13, 0.78, 8, "#ffffff", 460], [14, 0.8, 9, "#ff7aa8", 540]]
-      .map(([X, d, h, col, dl]) => [...onPage(X, d), h, col, dl]);
-    // 책 둘레 들판에 번져 피는 꽃(가까운 것부터)
-    const FC = ["#ff7aa8", "#ffd84a", "#ffffff", "#ff9a5a", "#c89aff", "#7ad0ff"];
-    const garden = Array.from({ length: 34 }, (_, i) => {
-      const a = rnd() * Math.PI * 2, rr = 0.55 + rnd() * 0.6, x = Math.round(BX + Math.cos(a) * 78 * rr), y = Math.round(88 + Math.sin(a) * 12 * rr + 3);
-      return [x, Math.min(H - 3, y), FC[i % FC.length], Math.hypot(x - BX, (y - 80) * 3) * 6 + rnd() * 120];
-    }).filter(([x, y]) => !(x > 40 && x < 152 && y < 88) && !(x > 56 && x < 136)); // 책 앞(사람·이름표 자리)은 비운다
-    const motes = Array.from({ length: 34 }, () => [rnd(), rnd(), rnd()]);
     return {
-      // 수상자는 책장 가운데(origin)에서 튀어나와 책 앞 들판에 선다
-      cast: { ground: GY, at: BLOOM + 250, walk: 1100, from: "sides", origin: { x: BX, y: YT + Math.round(D / 2) } },
+      // 수상자는 큰 꽃 가운데(origin)에서 튀어나와 꽃 앞 들판에 선다
+      cast: { ground: GY, at: CAST, walk: 1100, from: "sides", origin: { x: FX, y: FY } },
       title: { color: "#fff6f0", shadow: "#2a1430", glow: "#ff9ac888" },
       back(g, ms) {
-        bl = ease((ms - BLOOM) / 900);
-        const sk = g.createLinearGradient(0, 0, 0, HZ);
-        sk.addColorStop(0, mix([16, 14, 42], [70, 80, 160], bl)); sk.addColorStop(1, mix([54, 40, 86], [255, 186, 170], bl));
-        g.fillStyle = sk; g.fillRect(0, 0, W, HZ);
-        for (const [x, y, r] of stars) { g.fillStyle = `rgba(255,248,230,${(0.4 + 0.6 * Math.sin(ms / 300 + r * 17)) * (1 - bl * 0.7)})`; g.fillRect(x, y, 1, 1); }
-        // 들판
-        const fd = g.createLinearGradient(0, HZ, 0, H); fd.addColorStop(0, mix([26, 38, 44], [96, 160, 96], bl)); fd.addColorStop(1, mix([34, 50, 50], [70, 136, 78], bl));
-        g.fillStyle = fd; g.fillRect(0, HZ, W, H - HZ);
-        g.fillStyle = mix([40, 56, 58], [120, 184, 110], bl); g.fillRect(0, HZ, W, 1);
-        g.fillStyle = mix([20, 30, 36], [60, 120, 70], bl); for (let i = 0; i < 46; i++) g.fillRect((i * 29 + 3) % W, HZ + 3 + ((i * 11) % (H - HZ - 4)), 1, 2);
-        // 책에서 번지는 빛(처음부터 은은하게, 꽃이 피면 환하게)
-        const glow = Math.max(0.35 + 0.15 * Math.sin(ms / 500), ms > GROW0 ? 0.6 : 0, bl);
-        g.globalCompositeOperation = "lighter";
-        const gg = g.createRadialGradient(BX, YT + 8, 0, BX, YT + 8, 64); gg.addColorStop(0, `rgba(255,214,170,${0.4 * glow})`); gg.addColorStop(1, "rgba(255,214,170,0)");
-        g.fillStyle = gg; g.fillRect(BX - 64, YT - 56, 128, 128); g.globalCompositeOperation = "source-over";
-        // 책 그림자(풀밭)
-        g.fillStyle = "rgba(0,0,0,.28)"; for (let y = 0; y < 5; y++) { const w = Math.round(56 - y * y * 1.4); g.fillRect(BX - w, YT + D + 6 + y, w * 2, 1); }
-        drawBook(g, ms);
-        // 가운데 골에서 줄기: 솟아오르다 고개를 떨구고(넘어짐) → 다시 일어나 꽃이 핀다
-        if (ms > GROW0) {
-          const len = Math.round(24 * ease((ms - GROW0) / 900));
-          const droop = ms < RISE ? ease((ms - GROW0 - 450) / 450) : 1 - ease((ms - RISE) / 550);
-          const [tx, ty] = stem(g, BX, YT + Math.round(D * 0.55), len, droop * 1.25);
-          flower(g, tx, ty, 10, "#ff7aa8", bl);
-        }
-        // 책장 위에서 따라 피는 꽃
-        for (const [x, y, h, col, dl] of side) {
-          const s = ms - BLOOM - dl; if (s <= 0) continue;
-          const [tx, ty] = stem(g, x, y, Math.round(h * ease(s / 500)), 0);
-          flower(g, tx, ty, 5, col, ease((s - 300) / 500));
-        }
-        // 책 둘레 들판으로 번지는 꽃밭
-        for (const [x, y, col, dl] of garden) {
-          const s = ms - BLOOM - 200 - dl; if (s <= 0) continue;
-          const h = Math.round(4 * ease(s / 300)); g.fillStyle = "#3a8a4a"; g.fillRect(x, y - h, 1, h + 1);
-          if (h >= 3) { g.fillStyle = "#5ab85a"; g.fillRect(x - 1, y - 1, 1, 1); }
-          flower(g, x, y - h, 2.4, col, ease((s - 200) / 400));
-        }
+        if (ms < PT0) return page(g, ms);
+        world(g, ms);
+        if (ms < PT1) turn(g, ms);
       },
       front(g, ms) {
-        // 피어오르는 빛 알갱이·꽃잎
-        if (bl > 0) for (const [a, b, r] of motes) { const y = YT + 4 - ((b * 70 + ms * 0.012 * (0.5 + r)) % 70), x = BX - 50 + a * 100 + Math.sin(ms / 500 + r * 9) * 3; g.fillStyle = r > 0.6 ? `rgba(255,154,200,${bl})` : `rgba(255,240,190,${bl * 0.9})`; g.fillRect(Math.round(x), Math.round(y), 1, 1); }
+        // 다음 장: 꽃잎이 흩날린다(넘어가는 종이 위로는 그리지 않는다)
+        const a = ease((ms - PT0 - 300) / 600); if (a <= 0) return;
+        const u = ease((ms - PT0) / (PT1 - PT0)), F = lerp(W + 1, -1, u) + 54 * 0.32 * Math.sin(Math.PI * u);
+        for (const [x0, y0, v, ph, k] of PETALS) {
+          const x = Math.round(((x0 + ms * 0.006 * v) % W) + Math.sin(ms / 500 + ph) * 2), y = Math.round((y0 + ms * 0.009 * v) % H);
+          if (x < F + 8) continue;
+          g.fillStyle = k ? `rgba(255,255,255,${a * 0.9})` : `rgba(255,150,190,${a})`;
+          g.fillRect(x, y, Math.floor(ms / 300 + ph) % 2 ? 2 : 1, 1);
+        }
       },
     };
   },
@@ -890,8 +949,10 @@ export const AWARD_SCENES_2 = {
   // [16 언 땅을 깨우는 햇살] 눈 덮인 언 들판(눈 더미 결·얼어붙은 웅덩이) → 언덕 너머로 낮은 봄 해가 떠올라 햇살이 들판에 닿는다
   // → 얼음·눈에 금이 퍼진다 → 눈이 가운데부터 녹아 젖은 흙 이랑과 물웅덩이가 드러나고 김이 오른다 → 이랑마다 새싹이 흙 둔덕 → 굽은 줄기 → 떡잎 → 본잎 순서로 돋는다
   // → 풀이 번지고 언덕에 나무가 하나씩 솟아 숲이 된다 → 수상자가 새싹처럼 땅에서 솟아오른다(15명)
+  //   12/17 수정: 땅(들판)을 화면 아래 1/3로 낮추고, 해를 크게(반지름 13) 키워 두 산 사이 골짜기로 떠오르게 — 타이틀 아래·사람 머리 위에 온전히 보이고 빛살이 굵게 돈다
   thaw() {
-    const GY = 80, HZ = 56, FH = H - HZ, SX = 96, TITLE = 2200;
+    const GY = 90, HZ = 74, FH = H - HZ, SX = 96, SY = 49, SR = 13, TITLE = 2200; // SY·SR: 다 떠오른 해의 중심 y·반지름
+    const sunY = (ms) => lerp(HZ + SR + 4, SY, ease((ms - 300) / 2600)); // 들판 아래(산 뒤)에서 골짜기 위로
     const CRK0 = 2450, MELT0 = 2950, MELT1 = 4250, SPR0 = 3350, GR0 = 4250, GR1 = 5500, TREE0 = 4200;
     let seed = 16; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     const mx = (a, b, t) => a.map((v, i) => v + (b[i] - v) * Math.max(0, Math.min(1, t)));
@@ -902,20 +963,20 @@ export const AWARD_SCENES_2 = {
     const noise = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, a = (i, j) => ng[((j & 63) * NG) + (i & 63)], sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy); return lerp(lerp(a(xi, yi), a(xi + 1, yi), sx), lerp(a(xi, yi + 1), a(xi + 1, yi + 1), sx), sy); };
     // 들판(HZ 아래) 픽셀마다 미리 계산: 녹는 순서 · 웅덩이 · 눈 결 · 이랑 · 풀 번지는 순서
     const N = W * FH, meltO = new Float32Array(N), pond = new Float32Array(N), snowC = new Uint32Array(N), furrow = new Float32Array(N), grassO = new Float32Array(N), speck = new Uint8Array(N);
-    const PONDS = [[46, 16, 15, 3.6], [140, 12, 13, 3], [74, 34, 19, 5], [152, 33, 15, 4.6], [108, 22, 10, 2.8], [22, 40, 12, 4]];
+    const PONDS = [[46, 10, 15, 2.4], [140, 8, 13, 2], [74, 22, 19, 3.3], [152, 21, 15, 3], [108, 14, 10, 1.9], [22, 26, 12, 2.6]]; // 들판 안 [x, y, 반폭, 반높이]
     const PX = (r, g, b) => ((255 << 24) | (Math.min(255, Math.max(0, Math.round(b))) << 16) | (Math.min(255, Math.max(0, Math.round(g))) << 8) | Math.min(255, Math.max(0, Math.round(r)))) >>> 0;
     const sh = (x, y) => noise(x / 9, y / 2.6) * 0.7 + noise(x / 4, y / 1.4) * 0.3; // 눈 더미 높이
     for (let y = 0; y < FH; y++) for (let x = 0; x < W; x++) {
       const i = y * W + x, v = (y + 0.5) / FH;
       let p = -9; for (const [px, py, rx, ry] of PONDS) p = Math.max(p, 1 - Math.hypot((x - px) / rx, (y - py) / ry));
       pond[i] = p;
-      const d = Math.hypot((x - SX) / 96, (y - 24) / 34);
+      const d = Math.hypot((x - SX) / 96, (y - FH * 0.46) / (FH * 0.65));
       meltO[i] = Math.max(0, Math.min(1, d * 0.72 + noise(x / 11, y / 4) * 0.34 - 0.06 - (p > 0 ? 0.08 : 0)));
       grassO[i] = noise(x / 7 + 20, y / 3 + 20) * 0.6 + d * 0.4;
       const gs = (sh(x, y) - sh(x, y + 1)) * 9 + (sh(x, y) - sh(x + 1, y)) * 3; // 위가 밝고 아래(그늘)가 푸르다
       const k = Math.max(0, Math.min(1, 0.68 + gs * 0.75)), tn = rnd() < 0.08 ? 10 : 0;
       snowC[i] = PX(lerp(176, 250, k) + tn * 0.4, lerp(194, 252, k) + tn * 0.3, lerp(226, 255, k));
-      const z = 1 / (v + 0.13); furrow[i] = v < 0.18 ? -1 : (z * 10.5) % 1;
+      const z = 1 / (v + 0.13); furrow[i] = v < 0.18 ? -1 : (z * 7) % 1; // 들판이 얕아진 만큼 이랑 수를 줄인다
       speck[i] = rnd() < 0.07 ? 1 : 0;
     }
     // 금: 웅덩이와 들판 몇 곳에서 지그재그로 뻗는다(픽셀마다 드러나는 시각)
@@ -928,8 +989,8 @@ export const AWARD_SCENES_2 = {
         if (br && s === Math.floor(len * 0.4)) crack(x, y, a + (rnd() < 0.5 ? 1 : -1) * 0.9, len * 0.55, t0 + s * 16, false);
       }
     };
-    for (const [px, py, rx] of PONDS) for (let k = 0; k < 3; k++) crack(px, py, rnd() * Math.PI * 2, rx * 1.4 + rnd() * 8, CRK0 + Math.hypot(px - SX, py - 24) * 4 + k * 60, true);
-    for (let k = 0; k < 10; k++) crack(SX + (rnd() - 0.5) * 110, 10 + rnd() * 36, rnd() * Math.PI * 2, 18 + rnd() * 16, CRK0 + 120 + k * 50, true);
+    for (const [px, py, rx] of PONDS) for (let k = 0; k < 3; k++) crack(px, py, rnd() * Math.PI * 2, rx * 1.4 + rnd() * 8, CRK0 + Math.hypot(px - SX, py - FH * 0.46) * 4 + k * 60, true);
+    for (let k = 0; k < 10; k++) crack(SX + (rnd() - 0.5) * 110, 6 + rnd() * (FH - 10), rnd() * Math.PI * 2, 18 + rnd() * 16, CRK0 + 120 + k * 50, true);
     const meltAt = (o) => MELT0 + (o / 1.1) * (MELT1 - MELT0);
     // 새싹: 이랑(밝은 둔덕) 줄을 따라 심는다. 앞줄일수록 크고 성글다
     const sprouts = [];
@@ -952,14 +1013,15 @@ export const AWARD_SCENES_2 = {
       ["...L...", "..lLl..", "Ll.s.lL", ".lldll.", "...s...", "...s...", "..mmm.."],
     ];
     const SPC = { s: [44, 112, 44], l: [120, 206, 88], L: [196, 244, 146], d: [62, 140, 56], m: [138, 102, 70] };
-    // 언덕(가까운 능선)과 먼 산
-    const hillY = (x) => 50 - 3.2 * Math.sin(x * 0.045 + 0.6) - 2.2 * Math.sin(x * 0.12 + 2.1);
-    const PEAKS = [[16, 9, 24], [52, 13, 27], [94, 8, 22], [134, 14, 29], [174, 10, 24]]; // 가운데 x, 높이, 반폭
-    const farY = (x) => { let best = 48, pk = PEAKS[0]; for (const p of PEAKS) { const y = 48 - p[1] * Math.max(0, 1 - Math.abs(x + 0.5 - p[0]) / p[2]); if (y < best) { best = y; pk = p; } } return [best, pk]; };
-    // 숲: 능선을 따라 나무가 차례로 솟는다(가운데부터)
+    // 언덕(가까운 능선)과 먼 산: 가운데는 낮은 골짜기(해가 떠오르는 자리), 양옆에 높은 산
+    const hillY = (x) => HZ - 5 - 2.4 * Math.sin(x * 0.045 + 0.6) - 1.6 * Math.sin(x * 0.12 + 2.1) + 2.5 * Math.exp(-(((x - SX) / 22) ** 2));
+    const FB = HZ - 3, PEAKS = [[12, 15, 26], [50, 19, 30], [96, 4, 34], [142, 20, 30], [181, 14, 24]]; // 먼 산 밑변 y · [가운데 x, 높이, 반폭]
+    const farY = (x) => { let best = FB, pk = PEAKS[0]; for (const p of PEAKS) { const y = FB - p[1] * Math.max(0, 1 - Math.abs(x + 0.5 - p[0]) / p[2]); if (y < best) { best = y; pk = p; } } return [best, pk]; };
+    // 숲: 능선을 따라 나무가 차례로 솟는다(가운데부터). 해 바로 아래는 비워 둔다
     const trees = [];
     for (let x = 2; x < W; x += 5 + rnd() * 4) {
-      const by = Math.round(hillY(x) + 1 + rnd() * 4), h = Math.round(7 + rnd() * 5 + (by - 48) * 0.6);
+      if (Math.abs(x - SX) < 19) continue;
+      const by = Math.round(hillY(x) + 1 + rnd() * 3), h = Math.round(6 + rnd() * 5 + (by - (HZ - 9)) * 0.5);
       trees.push([Math.round(x), by, h, rnd() < 0.55 ? 1 : 0, TREE0 + (Math.abs(x - SX) / 96) * 1000 + rnd() * 450]);
     }
     trees.sort((a, b) => a[1] - b[1]);
@@ -978,20 +1040,33 @@ export const AWARD_SCENES_2 = {
         const sk = g.createLinearGradient(0, 0, 0, HZ);
         sk.addColorStop(0, mix([96, 112, 160], [120, 186, 240], warm)); sk.addColorStop(0.75, mix([176, 180, 214], [214, 232, 246], warm)); sk.addColorStop(1, mix([226, 206, 214], [255, 240, 204], warm));
         g.fillStyle = sk; g.fillRect(0, 0, W, HZ);
-        // 해: 언덕 뒤에서 떠오른다 · 둘레 빛살이 천천히 돈다
-        const sy = lerp(62, 43, ease((ms - 400) / 2400)), sun = ease((ms - 900) / 1600);
-        const hl = g.createRadialGradient(SX, sy, 0, SX, sy, 40); hl.addColorStop(0, `rgba(255,236,180,${0.55 * sun + 0.15})`); hl.addColorStop(1, "rgba(255,236,180,0)"); g.fillStyle = hl; g.fillRect(SX - 40, sy - 40, 80, 80);
-        g.globalCompositeOperation = "lighter";
-        for (let i = 0; i < 16; i++) {
-          const a = (i / 16) * Math.PI * 2 + ms / 6000, L = (i % 2 ? 9 : 15) * sun;
-          g.fillStyle = `rgba(255,236,170,${0.22 * sun})`;
-          for (let r = 9; r < 9 + L; r++) g.fillRect(Math.round(SX + Math.cos(a) * r), Math.round(sy + Math.sin(a) * r), 1, 1);
+        // 해: 두 산 사이 골짜기 뒤에서 크게 떠오른다 · 굵은 빛살(긴 것·짧은 것 번갈아)이 천천히 돈다
+        const sy = sunY(ms), syr = Math.round(sy), sun = ease((ms - 700) / 1600);
+        const hl = g.createRadialGradient(SX, sy, 0, SX, sy, 64); hl.addColorStop(0, `rgba(255,238,184,${0.6 * sun + 0.2})`); hl.addColorStop(0.35, `rgba(255,226,160,${0.32 * sun + 0.08})`); hl.addColorStop(1, "rgba(255,226,160,0)"); g.fillStyle = hl; g.fillRect(SX - 64, sy - 64, 128, 128);
+        if (sun > 0) {
+          const R0 = SR + 2, NR = 20, CELL = (2 * Math.PI) / NR, rot = ms / 9000, ray = [];
+          for (let y = -R0 - 34; y <= R0 + 34; y++) for (let x = -R0 - 34; x <= R0 + 34; x++) {
+            const r = Math.hypot(x + 0.5, y + 0.5); if (r < R0) continue;
+            const a = Math.atan2(y + 0.5, x + 0.5) - rot, k = Math.round(a / CELL), long = !(k & 1); // 가장 가까운 빛살(짝수 번째는 긴 빛살)
+            const L = (long ? 32 : 14) * sun, f = (r - R0) / L; if (f > 1) continue;
+            const off = Math.abs(a - k * CELL) * r, w = (long ? 1.9 : 1.2) * (1 - f * 0.75); // 빛살 가운데에서 떨어진 거리(px) · 끝으로 갈수록 가늘게
+            if (off <= w) ray.push(x, y, (0.62 - 0.45 * f) * sun);
+          }
+          // 금빛으로 한 번(밝은 봄 하늘에서도 보이게) + 더해지는 빛으로 한 번(새벽엔 하얗게 타오르게)
+          for (let i = 0; i < ray.length; i += 3) { g.fillStyle = `rgba(255,214,110,${ray[i + 2] * 0.9})`; g.fillRect(SX + ray[i], syr + ray[i + 1], 1, 1); }
+          g.globalCompositeOperation = "lighter";
+          for (let i = 0; i < ray.length; i += 3) { g.fillStyle = `rgba(255,236,170,${ray[i + 2] * 0.6})`; g.fillRect(SX + ray[i], syr + ray[i + 1], 1, 1); }
+          const ig = g.createRadialGradient(SX, sy, SR - 2, SX, sy, SR + 7); ig.addColorStop(0, `rgba(255,250,220,${0.55 * sun})`); ig.addColorStop(1, "rgba(255,250,220,0)"); g.fillStyle = ig; g.fillRect(SX - SR - 8, sy - SR - 8, SR * 2 + 16, SR * 2 + 16);
         }
         g.globalCompositeOperation = "source-over";
-        for (let y = -7; y <= 7; y++) for (let x = -7; x <= 7; x++) { const d = Math.hypot(x + 0.5, y + 0.5) / 7.2; if (d <= 1) { g.fillStyle = d < 0.55 ? "#fffdf0" : d < 0.85 ? "#fff0b8" : "#ffd98a"; g.fillRect(SX + x, Math.round(sy) + y, 1, 1); } }
+        for (let y = -SR; y <= SR; y++) for (let x = -SR; x <= SR; x++) {
+          const d = Math.hypot(x + 0.5, y + 0.5) / (SR + 0.3); if (d > 1) continue;
+          const hi = (x + y) / SR < -0.7 && d > 0.55 && d < 0.85; // 왼쪽 위 반짝임
+          g.fillStyle = hi ? "#ffffff" : d < 0.52 ? "#fffef2" : d < 0.76 ? "#fff3c2" : d < 0.92 ? "#ffe08c" : "#ffc456"; g.fillRect(SX + x, syr + y, 1, 1);
+        }
         // 먼 산: 눈 덮인 능선(꼭대기는 끝까지 눈)
         for (let x = 0; x < W; x++) {
-          const [fy0, pk] = farY(x), fy = Math.round(fy0), lit = x + 0.5 < pk[0], capY = 48 - pk[1] * 0.5 + Math.sin(x * 0.7) * 0.8;
+          const [fy0, pk] = farY(x), fy = Math.round(fy0), lit = x + 0.5 < pk[0], capY = FB - pk[1] * 0.5 + Math.sin(x * 0.7) * 0.8;
           const body = lit ? mx([186, 192, 222], [146, 176, 196], warm) : mx([148, 158, 196], [108, 138, 166], warm), cap = lit ? [248, 250, 255] : [204, 214, 238];
           for (let y = fy; y < HZ; y++) { g.fillStyle = rgb(y < capY ? cap : body); g.fillRect(x, y, 1, 1); }
         }
@@ -1057,7 +1132,7 @@ export const AWARD_SCENES_2 = {
         // 들판 위로 비치는 햇살 웅덩이(녹는 곳을 비춘다)
         g.globalCompositeOperation = "lighter";
         const lp = ease((ms - 2300) / 600) * (1 - 0.6 * ease((ms - 4800) / 1200));
-        const pg = g.createRadialGradient(SX, 80, 0, SX, 80, 70); pg.addColorStop(0, `rgba(255,230,170,${0.24 * lp})`); pg.addColorStop(1, "rgba(255,230,170,0)"); g.fillStyle = pg; g.fillRect(0, HZ, W, FH);
+        const pg = g.createRadialGradient(SX, HZ + 14, 0, SX, HZ + 14, 70); pg.addColorStop(0, `rgba(255,230,170,${0.24 * lp})`); pg.addColorStop(1, "rgba(255,230,170,0)"); g.fillStyle = pg; g.fillRect(0, HZ, W, FH);
         g.globalCompositeOperation = "source-over";
         // 새싹
         for (const [x, y, s, t0, tall, fl] of sprouts) {
@@ -1072,7 +1147,7 @@ export const AWARD_SCENES_2 = {
       },
       front(g, ms) {
         // 해에서 들판으로 내려꽂히는 햇살 줄기
-        const ri = ease((ms - 2200) / 600) * (1 - 0.5 * ease((ms - 5200) / 1500)), sy = lerp(62, 43, ease((ms - 400) / 2400));
+        const ri = ease((ms - 2200) / 600) * (1 - 0.5 * ease((ms - 5200) / 1500)), sy = sunY(ms) + SR - 2; // 해 아랫단에서 퍼진다
         if (ri > 0) {
           g.globalCompositeOperation = "lighter";
           for (let i = 0; i < 6; i++) {
