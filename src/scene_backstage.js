@@ -27,31 +27,43 @@ export const SCENE_BACKSTAGE = {
     // ── 월드(384×108)를 한 번 그려 둔다: 오른쪽 절반 = 무대, 왼쪽 절반 = 무대 뒤 ──
     const WW = 384, wc = document.createElement("canvas"); wc.width = WW; wc.height = H; const w = wc.getContext("2d");
     {
-      // 무대 뒤 벽(어두운 벽돌) + 바닥(콘크리트)
-      w.fillStyle = "#1a1724"; w.fillRect(0, 0, 200, FLOOR);
-      for (let y = 4; y < FLOOR; y += 5) for (let x = ((y / 5) % 2) * 6; x < 200; x += 12) { w.fillStyle = "#211d2e"; w.fillRect(x, y, 11, 4); w.fillStyle = "#15121e"; w.fillRect(x, y + 4, 12, 1); }
-      for (let y = FLOOR; y < H; y++) { w.fillStyle = `rgb(${lerp(46, 30, (y - FLOOR) / 22) | 0},${lerp(42, 28, (y - FLOOR) / 22) | 0},${lerp(52, 36, (y - FLOOR) / 22) | 0})`; w.fillRect(0, y, 200, 1); }
-      w.fillStyle = "#3e3a4a"; w.fillRect(0, FLOOR, 200, 1);
-      // 밧줄·모래주머니(무대 장치)
-      for (const [x, len, bag] of [[6, 44, 1], [10, 30, 0], [14, 52, 1]]) { w.fillStyle = "#8a7a5a"; w.fillRect(x, 0, 1, len); if (bag) { w.fillStyle = "#7a5a3a"; w.fillRect(x - 2, len, 5, 6); w.fillStyle = "#5a402a"; w.fillRect(x - 2, len + 5, 5, 1); w.fillStyle = "#a07a50"; w.fillRect(x - 1, len + 1, 1, 3); } }
-      w.fillStyle = "#4a3e30"; w.fillRect(2, 62, 16, 2); for (let x = 4; x < 18; x += 3) { w.fillStyle = "#9a8a6a"; w.fillRect(x, 60, 1, 3); } // 핀 레일
-      // 책상(계약서·도장·계산기·머그) — 그려지는 소품은 매 프레임
-      w.fillStyle = "#5a4232"; w.fillRect(22, 76, 46, 3); w.fillStyle = "#7a5a42"; w.fillRect(22, 76, 46, 1); w.fillStyle = "#3a2a20"; w.fillRect(24, 79, 2, 7); w.fillRect(64, 79, 2, 7);
-      // 코르크판(사람 사진 넷 + 빨간 실)
-      w.fillStyle = "#6a4a2a"; w.fillRect(72, 47, 40, 22); w.fillStyle = "#b08050"; w.fillRect(73, 48, 38, 20);
-      for (let i = 0; i < 60; i++) { w.fillStyle = rnd() < 0.5 ? "#a07040" : "#c09060"; w.fillRect(73 + Math.floor(rnd() * 38), 48 + Math.floor(rnd() * 20), 1, 1); }
-      const PH = [[76, 51], [89, 50], [100, 53], [83, 59]];
-      w.strokeStyle = "#d02a2a"; w.lineWidth = 0.6; w.beginPath(); PH.forEach(([x, y], i) => (i ? w.lineTo(x + 3, y + 1) : w.moveTo(x + 3, y + 1))); w.stroke();
-      PH.forEach(([x, y], i) => { w.fillStyle = "#f4f0e8"; w.fillRect(x, y, 7, 8); w.fillStyle = ["#f6d2b0", "#e8b890", "#fbe0c8", "#c98a60"][i]; w.fillRect(x + 2, y + 2, 3, 3); w.fillStyle = ["#2a1a10", "#4a2e18", "#111018", "#7a4a20"][i]; w.fillRect(x + 2, y + 1, 3, 1); w.fillStyle = ["#ff5a7a", "#3ad0ff", "#ffd84a", "#5ae08a"][i]; w.fillRect(x + 1, y + 5, 5, 2); w.fillStyle = "#e03030"; w.fillRect(x + 3, y, 1, 1); });
-      // 화이트보드(체크리스트) — 체크는 매 프레임
-      w.fillStyle = "#8a8a98"; w.fillRect(118, 46, 38, 24); w.fillStyle = "#eef0f4"; w.fillRect(119, 47, 36, 22);
-      for (let r = 0; r < 4; r++) { w.fillStyle = "#9aa0b0"; w.fillRect(122, 50 + r * 5, 3, 3); w.fillStyle = "#eef0f4"; w.fillRect(123, 51 + r * 5, 1, 1); w.fillStyle = "#4a5a8a"; w.fillRect(127, 51 + r * 5, 14 + ((r * 7) % 10), 1); }
-      w.fillStyle = "#c0c4d0"; w.fillRect(119, 69, 36, 1);
-      // 조명 콘솔
-      w.fillStyle = "#2a2a34"; w.fillRect(160, 74, 30, 12); w.fillStyle = "#3a3a46"; w.fillRect(160, 74, 30, 2); w.fillStyle = "#15151c"; w.fillRect(161, 86, 2, 0);
-      // STAFF ONLY 표지 + 헤드셋 걸이
-      w.fillStyle = "#3a1a20"; w.fillRect(162, 50, 26, 8); w.fillStyle = "#e8d8c0"; for (let i = 0; i < 9; i++) if (i !== 4) w.fillRect(164 + i * 2.6, 53, 2, 2);
-      w.fillStyle = "#555"; w.fillRect(186, 62, 2, 1); w.fillStyle = "#222"; w.fillRect(183, 63, 1, 5); w.fillRect(188, 63, 1, 5); w.fillRect(184, 62, 4, 1); w.fillStyle = "#3a3a3a"; w.fillRect(182, 67, 2, 3); w.fillRect(188, 67, 2, 3);
+      // 무대 뒤 = 화려한 분장실: 자줏빛 벽(은은한 다마스크 무늬) + 금테 두른 아래 벽 + 윤나는 나무 바닥
+      for (let y = 0; y < FLOOR; y++) { const t = y / FLOOR; w.fillStyle = `rgb(${lerp(36, 58, t) | 0},${lerp(20, 30, t) | 0},${lerp(44, 52, t) | 0})`; w.fillRect(0, y, 200, 1); }
+      for (let y = 6; y < 64; y += 8) for (let x = ((y / 8) % 2) * 5; x < 200; x += 10) { w.fillStyle = "rgba(255,200,160,.05)"; w.fillRect(x + 1, y, 3, 1); w.fillRect(x, y + 1, 5, 1); w.fillRect(x + 2, y + 2, 1, 2); }
+      w.fillStyle = "#2a1620"; w.fillRect(0, 66, 200, FLOOR - 66); w.fillStyle = "#c8a048"; w.fillRect(0, 66, 200, 1); w.fillStyle = "#7a5a28"; w.fillRect(0, 67, 200, 1);
+      for (let x = 3; x < 200; x += 16) { w.fillStyle = "#3a2030"; w.fillRect(x, 70, 13, 13); w.fillStyle = "#1e0e16"; w.fillRect(x, 82, 13, 1); w.fillRect(x + 12, 70, 1, 13); }
+      for (let y = FLOOR; y < H; y++) { const t = (y - FLOOR) / 22; w.fillStyle = `rgb(${lerp(92, 60, t) | 0},${lerp(56, 36, t) | 0},${lerp(40, 28, t) | 0})`; w.fillRect(0, y, 200, 1); }
+      for (let x = 0; x < 200; x += 11) { w.fillStyle = "#4a2c20"; w.fillRect(x, FLOOR, 1, H - FLOOR); }
+      w.fillStyle = "rgba(255,220,180,.08)"; w.fillRect(0, FLOOR + 1, 200, 2); w.fillStyle = "#c8a048"; w.fillRect(0, FLOOR, 200, 1);
+      // 분장 거울(금테, 전구는 매 프레임) + 화장대
+      w.fillStyle = "#c8a048"; w.fillRect(4, 45, 49, 26); w.fillStyle = "#8a6a28"; w.fillRect(4, 70, 49, 1); w.fillRect(52, 45, 1, 26);
+      for (let y = 47; y < 69; y++) { const t = (y - 47) / 22; w.fillStyle = `rgb(${lerp(110, 70, t) | 0},${lerp(128, 84, t) | 0},${lerp(168, 120, t) | 0})`; w.fillRect(6, y, 45, 1); }
+      w.fillStyle = "rgba(255,255,255,.22)"; for (let k = 0; k < 3; k++) { w.beginPath(); w.moveTo(12 + k * 14, 47); w.lineTo(17 + k * 14, 47); w.lineTo(9 + k * 14, 69); w.lineTo(4 + k * 14, 69); w.fill(); }
+      w.fillStyle = "#7a3a2a"; w.fillRect(2, 71, 53, 3); w.fillStyle = "#a85a3a"; w.fillRect(2, 71, 53, 1); w.fillStyle = "#4a2018"; w.fillRect(4, 74, 49, FLOOR - 74);
+      for (const x of [10, 26, 42]) { w.fillStyle = "#2a0e0a"; w.fillRect(x, 76, 10, 8); w.fillStyle = "#e8b84a"; w.fillRect(x + 4, 79, 2, 1); }
+      // 코르크판: 금테 + 폴라로이드 넷(사람) + 빨간 실 + 금별 스티커
+      w.fillStyle = "#c8a048"; w.fillRect(57, 44, 37, 25); w.fillStyle = "#b07a48"; w.fillRect(58, 45, 35, 23);
+      for (let i = 0; i < 90; i++) { w.fillStyle = rnd() < 0.5 ? "#9a6a3a" : "#c8925a"; w.fillRect(58 + Math.floor(rnd() * 35), 45 + Math.floor(rnd() * 23), 1, 1); }
+      const PH = [[60, 47], [76, 46], [68, 56], [83, 56]];
+      w.strokeStyle = "#e03030"; w.lineWidth = 0.7; w.beginPath(); PH.forEach(([x, y], i) => (i ? w.lineTo(x + 4, y + 1) : w.moveTo(x + 4, y + 1))); w.stroke();
+      PH.forEach(([x, y], i) => {
+        w.fillStyle = "rgba(0,0,0,.3)"; w.fillRect(x + 1, y + 1, 9, 11); w.fillStyle = "#fbf8f0"; w.fillRect(x, y, 9, 11);
+        w.fillStyle = ["#ffe0ec", "#e0f2ff", "#fff4d0", "#e4ffe8"][i]; w.fillRect(x + 1, y + 1, 7, 7);
+        w.fillStyle = ["#f6d2b0", "#e8b890", "#fbe0c8", "#c98a60"][i]; w.fillRect(x + 3, y + 2, 3, 3); w.fillStyle = ["#2a1a10", "#4a2e18", "#111018", "#7a4a20"][i]; w.fillRect(x + 3, y + 1, 3, 1); w.fillRect(x + 2, y + 2, 1, 2);
+        w.fillStyle = ["#ff5a7a", "#3ad0ff", "#ffd84a", "#5ae08a"][i]; w.fillRect(x + 2, y + 5, 5, 3); w.fillStyle = "#e03030"; w.fillRect(x + 4, y, 1, 1);
+      });
+      for (const [x, y] of [[90, 46], [59, 64], [79, 66]]) { w.fillStyle = "#ffd84a"; w.fillRect(x, y + 1, 3, 1); w.fillRect(x + 1, y, 1, 3); }
+      // 체크리스트 보드: 파란 제목 띠 + 네 줄(체크는 매 프레임)
+      w.fillStyle = "#c8a048"; w.fillRect(97, 44, 37, 25); w.fillStyle = "#f4f2ec"; w.fillRect(98, 45, 35, 23); w.fillStyle = "#0029d2"; w.fillRect(98, 45, 35, 4); w.fillStyle = "#fff"; w.fillRect(101, 46, 14, 2);
+      for (let r = 0; r < 4; r++) { w.fillStyle = "#8a90a6"; w.fillRect(101, 51 + r * 4, 3, 3); w.fillStyle = "#f4f2ec"; w.fillRect(102, 52 + r * 4, 1, 1); w.fillStyle = "#3a4a7a"; w.fillRect(106, 52 + r * 4, 14 + ((r * 7) % 10), 1); }
+      // 의상 행거(크롬 봉 + 반짝이 드레스·턱시도·붉은 드레스) — 반짝임은 매 프레임
+      w.fillStyle = "#c8ccd8"; w.fillRect(137, 44, 54, 1); w.fillStyle = "#8a8e9a"; w.fillRect(138, 45, 1, FLOOR - 45); w.fillRect(189, 45, 1, FLOOR - 45); w.fillRect(135, FLOOR - 1, 6, 1); w.fillRect(187, FLOOR - 1, 6, 1);
+      const hanger = (x) => { w.fillStyle = "#d8dce8"; w.fillRect(x, 45, 1, 2); w.fillRect(x - 3, 47, 7, 1); };
+      hanger(149); for (let y = 48; y < 72; y++) { const hw2 = y < 56 ? 2.5 : 2.5 + (y - 56) * 0.38; w.fillStyle = y < 56 ? "#d8a838" : "#c8962a"; w.fillRect(Math.round(149 - hw2), y, Math.round(hw2 * 2) + 1, 1); w.fillStyle = "#f0d070"; w.fillRect(Math.round(149 - hw2), y, 1, 1); }
+      hanger(164); w.fillStyle = "#1c2240"; w.fillRect(159, 48, 11, 20); w.fillStyle = "#f4f4f8"; w.fillRect(163, 48, 3, 7); w.fillStyle = "#0e1226"; w.fillRect(161, 48, 2, 9); w.fillRect(166, 48, 2, 9); w.fillStyle = "#e03040"; w.fillRect(163, 49, 3, 1); w.fillStyle = "#e8b84a"; w.fillRect(164, 58, 1, 1); w.fillRect(164, 62, 1, 1);
+      hanger(180); for (let y = 48; y < 76; y++) { const hw2 = y < 55 ? 2 : 2 + (y - 55) * 0.45; w.fillStyle = "#c8203a"; w.fillRect(Math.round(180 - hw2), y, Math.round(hw2 * 2) + 1, 1); w.fillStyle = "#ff5a6a"; w.fillRect(Math.round(180 - hw2) + 1, y, 1, 1); }
+      // 조명 콘솔(앞쪽 오른쪽 바닥)
+      w.fillStyle = "#24242e"; w.fillRect(140, 75, 34, 11); w.fillStyle = "#3a3a48"; w.fillRect(140, 75, 34, 2); w.fillStyle = "#c8a048"; w.fillRect(140, 75, 34, 1);
       // 옆 막(무대와 무대 뒤 사이, 붉은 벨벳 주름 + 금술)
       for (let x = 192; x < 210; x++) { const f = Math.sin((x - 192) * 0.9); w.fillStyle = f > 0.3 ? "#c8283a" : f > -0.3 ? "#9a1a2a" : "#6a1020"; w.fillRect(x, 0, 1, FLOOR + 2); }
       w.fillStyle = "#e8b84a"; w.fillRect(196, 52, 8, 2); w.fillRect(199, 54, 2, 6);
@@ -73,33 +85,57 @@ export const SCENE_BACKSTAGE = {
         const up = Math.sin(ms / 95 + ph) > 0; P(g, "#8a5a5a", x - 4, y - (up ? 10 : 6), 2, 2); P(g, "#8a5a5a", x + 3, y - (up ? 10 : 6), 2, 2);
       }
     }
-    // ── 움직이는 소품(무대 뒤) ──
+    // ── 움직이는 소품(무대 뒤): 화장대 위 계약서·도장·계산기·꽃병, 체크리스트, 콘솔 ──
     const STAMPS = [3650, 4500];
     const CHECKS = [3900, 4250, 4650, 5000];
     function props(g, ms, cam) {
       const X = (x) => x - cam;
-      // 계약서 더미 + 맨 위 계약서
-      P(g, "#d8d0c0", X(28), 72, 16, 4); P(g, "#e8e2d4", X(29), 71, 15, 1); P(g, "#f6f2e8", X(30), 69, 14, 3);
-      for (let r = 0; r < 2; r++) P(g, "#9a9488", X(32), 70 + r, 8 - r * 3, 1);
-      // 도장: 들려 있다가 쾅 → 빨간 인주 동그라미가 남는다
-      let lift = 6; for (const t of STAMPS) { const e = ms - t; if (e > -260 && e < 0) lift = 6 * (-e / 260); else if (e >= 0 && e < 140) lift = 0; else if (e >= 140 && e < 420) lift = 6 * ((e - 140) / 280); }
-      const stamped = ms > STAMPS[0];
-      if (stamped) { P(g, "#d02a2a", X(40), 69, 3, 1); P(g, "#d02a2a", X(39), 70, 1, 1); P(g, "#d02a2a", X(43), 70, 1, 1); P(g, "#d02a2a", X(40), 71, 3, 1); P(g, "#e85050", X(41), 70); }
-      P(g, "#8a2a2a", X(39), 68 - lift, 5, 2); P(g, "#6a4a2a", X(40), 65 - lift, 3, 3); P(g, "#8a6a40", X(41), 62 - lift, 1, 3); P(g, "#b08a50", X(40), 61 - lift, 3, 1);
-      for (const t of STAMPS) { const e = (ms - t) / 300; if (e > 0 && e < 1) for (const s of [-1, 1]) P(g, `rgba(255,220,160,${1 - e})`, X(41) + s * (4 + e * 5), 69 - e * 3); }
-      // 계산기: 숫자가 돈다
-      P(g, "#3a3a44", X(48), 68, 11, 8); P(g, "#9ac8a0", X(49), 69, 9, 3);
-      const nTick = Math.floor(ms / 140); for (let k = 0; k < 2; k++) digit(g, (nTick * (k + 3) + k * 7) % 10, X(50) + k * 4, 69, "#1a3a20");
-      for (let k = 0; k < 6; k++) P(g, (Math.floor(ms / 210) + k) % 5 === 0 ? "#ffd84a" : "#6a6a78", X(49) + (k % 3) * 3, 73 + Math.floor(k / 3) * 2, 2, 1);
-      // 머그 + 김
-      P(g, "#e8e8f0", X(61), 71, 4, 5); P(g, "#c8c8d4", X(65), 72, 1, 2); P(g, "#5a3a20", X(62), 71, 2, 1);
-      for (let k = 0; k < 3; k++) { const t = ((ms / 1400 + k / 3) % 1); P(g, `rgba(220,220,235,${(1 - t) * 0.5})`, X(62) + Math.sin(t * 6 + k) * 1.2, 69 - t * 9); }
-      // 체크리스트: 하나씩 초록 체크
-      CHECKS.forEach((t, r) => { const e = ms - t; if (e <= 0) return; const n = Math.min(4, Math.floor(e / 50) + 1); const px = [[0, 1], [1, 2], [2, 1], [3, 0]]; for (let i = 0; i < n; i++) P(g, "#1fae5a", X(122) + px[i][0], 50 + r * 5 + px[i][1]); if (e < 300) P(g, `rgba(80,255,140,${(1 - e / 300) * 0.6})`, X(121), 49 + r * 5, 6, 5); });
-      // 콘솔: 슬라이더가 오르내리고 LED가 깜빡
-      for (let k = 0; k < 6; k++) { const v = Math.round(3 + 2.5 * Math.sin(ms / (380 + k * 70) + k)); P(g, "#15151c", X(163) + k * 4, 77, 1, 7); P(g, "#c8c8d4", X(162) + k * 4, 77 + v, 3, 1); P(g, (Math.floor(ms / 300) + k) % 3 ? "#3aff8a" : "#1a4a2a", X(163) + k * 4, 75, 1, 1); }
-      // STAFF ONLY 표지의 빨간 등
-      P(g, Math.floor(ms / 600) % 2 ? "#ff3a3a" : "#6a1a1a", X(186), 51, 1, 1);
+      // 계약서 더미(크게) + 맨 위 계약서: 줄글·서명선
+      P(g, "#cfc6b4", X(7), 66, 22, 5); P(g, "#e2dccd", X(8), 65, 21, 1); P(g, "#fbf8f0", X(8), 61, 20, 5);
+      P(g, "#7a7468", X(10), 62, 12, 1); P(g, "#9a9488", X(10), 64, 9, 1); P(g, "#2a2a4a", X(11), 65, 5, 1);
+      // 도장: 들려 있다가 쾅 → 빨간 인주 동그라미(크게)가 남는다
+      let lift = 8; for (const t of STAMPS) { const e = ms - t; if (e > -260 && e < 0) lift = 8 * (-e / 260); else if (e >= 0 && e < 140) lift = 0; else if (e >= 140 && e < 420) lift = 8 * ((e - 140) / 280); }
+      if (ms > STAMPS[0]) { const sx = X(21), sy = 62; P(g, "#d82a2a", sx, sy, 4, 1); P(g, "#d82a2a", sx - 1, sy + 1, 1, 2); P(g, "#d82a2a", sx + 4, sy + 1, 1, 2); P(g, "#d82a2a", sx, sy + 3, 4, 1); P(g, "#e85050", sx + 1, sy + 1, 2, 2); }
+      P(g, "#9a2a2a", X(20), 59 - lift, 7, 3); P(g, "#c03a3a", X(20), 59 - lift, 7, 1); P(g, "#6a4a2a", X(22), 55 - lift, 3, 4); P(g, "#a07a48", X(23), 51 - lift, 1, 4); P(g, "#d8b070", X(21), 50 - lift, 5, 2);
+      for (const t of STAMPS) { const e = (ms - t) / 320; if (e > 0 && e < 1) { for (const s of [-1, 1]) for (let k = 0; k < 2; k++) P(g, `rgba(255,220,160,${1 - e})`, X(23) + s * (5 + e * 6 + k * 2), 61 - e * 4 - k); } }
+      // 계산기(크게): 숫자 셋이 돌고 버튼이 깜빡
+      P(g, "#2c2c38", X(31), 57, 14, 14); P(g, "#44445a", X(31), 57, 14, 1); P(g, "#a8d8b0", X(32), 58, 12, 7);
+      const nTick = Math.floor(ms / 120); for (let k = 0; k < 3; k++) digit(g, (nTick * (k + 3) + k * 7) % 10, X(33) + k * 4, 59, "#163a1e");
+      for (let k = 0; k < 8; k++) P(g, (Math.floor(ms / 180) + k) % 5 === 0 ? "#ffd84a" : "#7a7a8a", X(32) + (k % 4) * 3, 66 + Math.floor(k / 4) * 2, 2, 1);
+      // 꽃병(분홍·노랑 꽃다발)
+      P(g, "#8ad0e8", X(47), 62, 5, 9); P(g, "#c8f0ff", X(47), 62, 1, 9);
+      for (const [dx, dy, c] of [[-1, -3, "#ff7aa8"], [3, -5, "#ffd84a"], [1, -7, "#ff9ac8"], [5, -2, "#fff2a8"], [-2, -6, "#ffb0cc"]]) { P(g, "#3f8f3c", X(49) + Math.round(dx / 2), 58 + dy + 2, 1, 5 - dy / 2); P(g, c, X(48) + dx, 58 + dy, 3, 2); P(g, "#fff8e0", X(49) + dx, 58 + dy); }
+      // 체크리스트: 하나씩 초록 체크(크게)
+      CHECKS.forEach((t, r) => { const e = ms - t; if (e <= 0) return; const n = Math.min(5, Math.floor(e / 45) + 1); const px = [[0, 1], [1, 2], [2, 1], [3, 0], [4, -1]]; for (let i = 0; i < n; i++) { P(g, "#1fae5a", X(101) + px[i][0], 52 + r * 4 + px[i][1], 1, 2); } if (e < 300) P(g, `rgba(80,255,140,${(1 - e / 300) * 0.6})`, X(100), 50 + r * 4, 7, 5); });
+      // 콘솔: 슬라이더 8개 + 레벨 미터(초록→노랑→빨강)
+      for (let k = 0; k < 8; k++) { const v = Math.round(3 + 2.5 * Math.sin(ms / (380 + k * 70) + k)); P(g, "#101016", X(143) + k * 4, 78, 1, 7); P(g, "#e8e8f0", X(142) + k * 4, 78 + v, 3, 1); }
+      for (let k = 0; k < 2; k++) { const lv = Math.round(4 + 3 * Math.abs(Math.sin(ms / 160 + k * 1.3))); for (let i = 0; i < lv; i++) P(g, i > 5 ? "#ff3a3a" : i > 3 ? "#ffd84a" : "#3aff8a", X(176) + k * 3, 84 - i, 2, 1); }
+    }
+    // ── 반짝이는 것들: 분장 거울 전구·벽 꼬마전구·의상 반짝이·레드카펫 ──
+    const BULBS = []; for (let x = 6; x <= 50; x += 5) BULBS.push([x, 43]); for (let y = 48; y <= 68; y += 5) { BULBS.push([1, y]); BULBS.push([54, y]); }
+    BULBS.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const FAIRY = []; for (const [xa, xb] of [[-4, 98], [94, 200]]) for (let x = xa + 3; x < xb; x += 6) { const t = (x - xa) / (xb - xa); FAIRY.push([x, Math.round(40 + 5 * Math.sin(Math.PI * t)), FAIRY.length]); }
+    const FCOL = ["255,216,74", "255,122,168", "255,246,216", "122,208,255"];
+    const SEQ = Array.from({ length: 40 }, () => { const k = Math.floor(rnd() * 3); return [[146, 152, 50, 71], [159, 169, 48, 67], [175, 185, 50, 75]][k].map((v, i) => (i < 2 ? v : v)).reduce((a, v, i, arr) => (i === 0 ? [lerp(arr[0], arr[1], rnd()), lerp(arr[2], arr[3], rnd()), rnd() * 6] : a), null); });
+    function glam(g, ms, cam, lit, carp) {
+      const X = (x) => x - cam;
+      // 벽 꼬마전구 줄(전선 + 전구): 처음엔 은은히, 조명이 무대 뒤를 비추면 환하게
+      g.strokeStyle = "rgba(40,30,30,.9)"; g.lineWidth = 0.5; g.beginPath(); FAIRY.forEach(([x, y], i) => (i && FAIRY[i - 1][0] < x ? g.lineTo(X(x), y) : g.moveTo(X(x), y))); g.stroke();
+      g.globalCompositeOperation = "lighter";
+      for (const [x, y, i] of FAIRY) { const a = (0.35 + 0.65 * lit) * (0.6 + 0.4 * Math.sin(ms / 260 + i * 1.7)), c = FCOL[i % 4]; P(g, `rgba(${c},${a})`, X(x), y + 1, 1, 2); if (lit > 0.2) { P(g, `rgba(${c},${a * 0.25})`, X(x) - 1, y, 3, 4); } }
+      // 분장 거울 전구: 조명이 돌기 시작하면 왼쪽부터 차례로 켜짐
+      BULBS.forEach(([x, y], i) => { const on = cl((ms - LIT0 - 200 - i * 45) / 120); P(g, on > 0 ? `rgba(255,244,200,${0.4 + 0.6 * on})` : "rgba(120,100,60,.6)", X(x), y, 2, 2); if (on > 0) { const gl = g.createRadialGradient(X(x) + 1, y + 1, 0, X(x) + 1, y + 1, 5); gl.addColorStop(0, `rgba(255,236,180,${0.35 * on})`); gl.addColorStop(1, "rgba(255,236,180,0)"); g.fillStyle = gl; g.fillRect(X(x) - 4, y - 4, 10, 10); } });
+      if (lit > 0) { const gl = g.createRadialGradient(X(28), 58, 0, X(28), 58, 30); gl.addColorStop(0, `rgba(255,230,190,${0.22 * lit})`); gl.addColorStop(1, "rgba(255,230,190,0)"); g.fillStyle = gl; g.fillRect(X(-2), 28, 60, 60); } // 거울에 비친 빛
+      // 의상 반짝이
+      for (const [x, y, ph] of SEQ) { const s = Math.sin(ms / 140 + ph * 5); if (s > 0.75 - lit * 0.3) P(g, `rgba(255,255,240,${0.5 + 0.5 * lit})`, X(x), y); }
+      g.globalCompositeOperation = "source-over";
+      // 레드카펫: 무대 쪽(오른쪽)에서 굴러 나와 수상자 자리 아래에 깔린다
+      if (carp > 0) {
+        const xe = lerp(206, 18, io(carp)), y0 = 89, y1 = 99;
+        P(g, "#8a1020", X(xe), y0, X(206) - X(xe), y1 - y0); P(g, "#c81a30", X(xe), y0 + 1, X(206) - X(xe), y1 - y0 - 3); P(g, "#e83a4a", X(xe), y0 + 1, X(206) - X(xe), 1);
+        P(g, "#e8b84a", X(xe), y0, X(206) - X(xe), 1); P(g, "#e8b84a", X(xe), y1 - 1, X(206) - X(xe), 1);
+        if (carp < 1) { P(g, "#a01428", X(xe) - 3, y0 - 2, 5, y1 - y0 + 2); P(g, "#e83a4a", X(xe) - 2, y0 - 2, 1, y1 - y0 + 2); P(g, "#e8b84a", X(xe) - 3, y0 - 2, 5, 1); } // 말린 카펫 뭉치
+      }
     }
     // ── 천장 트러스 + 조명(사람마다 한 대): 무대를 향하다가 → 차례로 돌아서 무대 뒤 바닥(사람 자리)을 비춘다 ──
     let SLOTS = [56, 82, 108, 134].map((x) => ({ x, y: 0 })); // castWalk onSlots로 실제 자리를 받는다
@@ -165,13 +201,14 @@ export const SCENE_BACKSTAGE = {
         g.drawImage(wc, -Math.round(cam), 0);
         // 무대 뒤 어둠(조명이 돌기 전엔 어둡다 → 조명이 무대 뒤를 비추면 따뜻하게 밝아짐)
         const lit = cl((ms - LIT0 - SLOTS.length * LITG) / 900);
-        const dark = lerp(0.58, 0.22, lit);
+        const dark = lerp(0.55, 0.06, lit), carp = cl((ms - LIT0 - SLOTS.length * LITG - 250) / 900);
         g.fillStyle = `rgba(6,4,16,${dark})`; g.fillRect(0, 0, Math.max(0, 200 - cam), H);
         if (lit > 0) { g.globalCompositeOperation = "lighter"; g.fillStyle = `rgba(255,200,140,${0.08 * lit})`; g.fillRect(0, 0, Math.max(0, 200 - cam), H); g.globalCompositeOperation = "source-over"; }
         // 무대 뒤 작업등(파르스름하게, 책상 위)
         if (cam < 190) { g.globalCompositeOperation = "lighter"; const wl = g.createRadialGradient(45 - cam, 66, 0, 45 - cam, 66, 26); wl.addColorStop(0, "rgba(150,190,255,.16)"); wl.addColorStop(1, "rgba(150,190,255,0)"); g.fillStyle = wl; g.fillRect(19 - cam, 40, 52, 50); g.globalCompositeOperation = "source-over"; }
         props(g, ms, cam);
         tapes(g, ms, cam);
+        glam(g, ms, cam, lit, carp);
         if (cam > 1) stageBeams(g, ms, cam);
         trussAndLamps(g, ms, cam);
         audience(g, ms, cam);
