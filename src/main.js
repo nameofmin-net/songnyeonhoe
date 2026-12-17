@@ -21,7 +21,7 @@ import { createStage } from "./stagebg.js";
 import { mountStadium } from "./stadium.js";
 import { sfx, setSound, soundOn, savedPref, setTrack, setMusic } from "./audio.js";
 import { mountController } from "./controller.js";
-import { playIntro, closeIntro } from "./intros.js";
+import { playIntro, closeIntro, INTROS } from "./intros.js";
 import { startPixmoji, fillPixText } from "./pixmoji.js";
 import { allTables, tableLabel, raceNow, adminKey, API, ALL, MAX, sortedByName, avatarURL, mountEntry, connectLive, sendJoin, sendCheers, resetAll, styleOf, chatItemHTML } from "./joinform.js";
 
@@ -1417,7 +1417,8 @@ async function doShow(sh) {
   showCur = sh;
   if (sh.step === prev && !isNew) return;
   stepClass(sh.step);
-  if (sh.step >= 1 && prev < 1) { sfx.drumroll(0.7); await wait(80); startWalkers(); if (sh.kind === "longsvc") { setTimeout(() => coinBurst(showCard.querySelector(".ls-prize")), 600); setTimeout(() => { sfx.fanfare(); sfx.applause(3); confettiRain(); stageBg.setMood("party"); stageBg.pulse("#39ff7a", 2); for (const id of sh.people) people.find((p) => p.d.id === id)?.emote("party"); }, 1400); } }
+  // 수상자 등장은 ② 단계에서만(애니메이션이 있는 공로상은 ①에서 바로 ③으로 건너뛴다)
+  if (sh.step === 1 && prev < 1) { sfx.drumroll(0.7); await wait(80); startWalkers(); if (sh.kind === "longsvc") { setTimeout(() => coinBurst(showCard.querySelector(".ls-prize")), 600); setTimeout(() => { sfx.fanfare(); sfx.applause(3); confettiRain(); stageBg.setMood("party"); stageBg.pulse("#39ff7a", 2); for (const id of sh.people) people.find((p) => p.d.id === id)?.emote("party"); }, 1400); } }
   if (sh.step === 0 && prev > 0) setTimeout(() => coinBurst(showCard.querySelector(".up-i .sh-prize")), 400);
   if (sh.step === 0) { cancelAnimationFrame(walkRaf); walkRaf = 0; walkers = []; showCard.querySelectorAll(".pp").forEach((e) => { e.classList.remove("here"); e.style.transform = ""; }); }
   if (sh.step === 2) { sfx.fanfare(); sfx.applause(3); confettiRain(); for (const id of sh.people) people.find((p) => p.d.id === id)?.emote("party"); }
@@ -2242,7 +2243,7 @@ if (params.has("debug")) window.__plaza = { get people() { return people; }, sty
 })();
 
 // 미리보기: ?intro=together
-{ const k = new URLSearchParams(location.search).get("intro"); if (k) setTimeout(() => playIntro(k, { title: "오래, 곁에 있어 주어서", sub: "케이뱅크 웹앱연간운영대행", people: [] }), 800); }
+{ const k = new URLSearchParams(location.search).get("intro"), pv = INTROS[k]?.preview; if (k) setTimeout(() => playIntro(k, { title: pv?.title || "오래, 곁에 있어 주어서", sub: pv?.sub || "케이뱅크 웹앱연간운영대행", people: [] }), 800); }
 // 미리보기: ?syncdemo — 가짜 투표로 싱크로율 공개 연출만 재생(서버·점수 영향 없음)
 if (params.has("syncdemo")) setTimeout(() => {
   const ids = people.filter((r) => !r.d.npc).map((r) => r.d.id), votes = {};

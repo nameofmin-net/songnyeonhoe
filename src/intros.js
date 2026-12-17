@@ -14,6 +14,7 @@
 //   메뉴의 intro 값으로 골라 커튼 앞에 재생하고, INTROS에 넣으면 관리자 드롭다운에 자동으로 뜬다.
 import { renderSprite, SW, SH } from "./characters.js";
 import { ALL } from "./joinform.js";
+import { AWARD_SCENES } from "./awardscenes.js";
 
 // 모든 장면은 192×108 픽셀 캔버스에 그린다(화면에 꽉 차게 pixelated로 키움)
 export const W = 192, H = 108;
@@ -64,7 +65,11 @@ export function titleCard(el, sh, opts = {}) {
   if (opts.shadow) tx.style.setProperty("--ts", opts.shadow);
   if (opts.glow) tx.style.setProperty("--tg", opts.glow);
   if (opts.sub) tx.style.setProperty("--sc", opts.sub);
-  const big = `${sh?.sub ? `<span class="pj">${sh.sub}</span>` : ""}<span class="aw">${sh?.title || opts.fallback || ""}</span>`;
+  // 상 이름이 길면 한 줄(화면 폭 90%)에 들어가게 글자 크기를 줄인다(한글 1칸, 공백·문장부호 0.55칸으로 어림)
+  const aw = sh?.title || opts.fallback || "";
+  const em = [...String(aw)].reduce((a, c) => a + (/[ㄱ-힣一-鿿]/.test(c) ? 1 : 0.55), 0);
+  const fit = Math.min(1, 90 / 7 / Math.max(1, em));
+  const big = `${sh?.sub ? `<span class="pj">${sh.sub}</span>` : ""}<span class="aw"${fit < 1 ? ` style="font-size:${fit.toFixed(3)}em"` : ""}>${aw}</span>`;
   const subDelay = opts.subDelay ?? 900;
   // ms: 인트로 시계(커튼이 열린 순간 0)
   return (ms) => {
@@ -91,7 +96,7 @@ export function castWalk(el, host, sh, opts = {}) {
     const back = rows === 2 && i % 2 === 1, k = rows === 2 ? i >> 1 : i, cnt = back ? nBack : nFront;
     const x = CX - (gap * (cnt - 1)) / 2 + k * gap;
     const fromL = from === "left" ? true : from === "right" ? false : x < CX;
-    return { front: spriteCanvas(ALL[id].style), walk: [0, 1, 2, 3].map((s) => spriteCanvas(ALL[id].style, 2, s)),
+    return { front: spriteCanvas(ALL[id].style), walk: [0, 1, 2, 3].map((s) => spriteCanvas(ALL[id].style, 2, s)), i,
       x: Math.round(x), y: back ? 0 : rows === 2 ? 12 : 0, back, fromL, delay: (from === "sides" ? Math.abs(x - CX) : fromL ? W - x : x) * STG, name: ALL[id].name };
   }).sort((a, b) => a.y - b.y); // 뒷줄 먼저 그린다
   // 이름표: 사람 발밑(캔버스 좌표 → %), 자리에 서면 나타난다
@@ -113,15 +118,19 @@ export function castWalk(el, host, sh, opts = {}) {
         const r = Math.min(1, Math.max(0, (ms - AT - w.delay) / WALKD)); if (r <= 0) continue;
         const sx = w.fromL ? offX - SW - 4 : W - offX + 4, x = Math.round(lerp(sx, w.x, 1 - (1 - r) ** 2));
         g.fillStyle = "#0003"; g.fillRect(x - 7, GY + w.y, 14, 2);
+        let lift = 0;
         if (r < 1) {
-          const st = Math.floor(ms / 110) % 4, im = w.walk[st];
-          if (w.fromL) g.drawImage(im, x - SW / 2, GY + w.y - SH + 1 - (st % 2));
-          else { g.save(); g.scale(-1, 1); g.drawImage(im, -x - SW / 2, GY + w.y - SH + 1 - (st % 2)); g.restore(); }
+          const st = Math.floor(ms / 110) % 4, im = w.walk[st]; lift = st % 2;
+          if (w.fromL) g.drawImage(im, x - SW / 2, GY + w.y - SH + 1 - lift);
+          else { g.save(); g.scale(-1, 1); g.drawImage(im, -x - SW / 2, GY + w.y - SH + 1 - lift); g.restore(); }
         } else {
-          const hop = ms > AT + WALKD + 500 && Math.floor(ms / 260 + w.x) % 6 === 0 ? 1 : 0;
-          g.drawImage(w.front, x - SW / 2, GY + w.y - SH + 1 - hop);
+          // 소품을 든 장면(우산 등)은 폴짝 뛰지 않는다
+          lift = !opts.prop && ms > AT + WALKD + 500 && Math.floor(ms / 260 + w.x) % 6 === 0 ? 1 : 0;
+          g.drawImage(w.front, x - SW / 2, GY + w.y - SH + 1 - lift);
           if (!w.el.classList.contains("on")) w.el.classList.add("on");
         }
+        // (선택) 사람마다 드는 소품: 장면의 prop(g, p)가 사람 위에 그린다
+        opts.prop?.(g, { x, foot: GY + w.y - lift, ms, r, fromL: w.fromL, i: w.i, n, cx: CX, stand: r >= 1 ? ms - AT - w.delay - WALKD : -1 });
       }
     },
   };
@@ -246,6 +255,8 @@ export const SCENES = {
       },
     };
   },
+  // 2026 프로젝트별 공로상 장면(awardscenes.js)
+  ...AWARD_SCENES,
 };
 const hexRGB = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 
@@ -253,12 +264,13 @@ const hexRGB = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16),
 export function defineIntro(spec) {
   return {
     label: spec.label,
+    preview: spec.preview, // 미리보기(?intro=키, introlab.html)용 상 이름·프로젝트명·수상자 이름
     play(host, sh, start) {
       return new Promise((done) => {
         const el = overlay(host), cv = el.querySelector("canvas"), g = cv.getContext("2d");
         g.imageSmoothingEnabled = false;
         const scene = SCENES[spec.scene]({ W, H });
-        const cast = castWalk(el, host, sh, { ...scene.cast, ...spec.cast });
+        const cast = castWalk(el, host, sh, { ...scene.cast, ...spec.cast, prop: scene.prop });
         const title = titleCard(el, sh, { ...scene.title, ...spec.title, fallback: spec.fallbackTitle });
         const DUR = spec.dur ?? scene.dur ?? cast.end;
         let fin = false, T0 = Infinity; // start가 끝나야 시계가 돈다(그 전엔 첫 장면에 멈춤)
@@ -282,7 +294,17 @@ export function defineIntro(spec) {
 // ── 인트로 목록(관리자 드롭다운) — 새 인트로는 여기에 한 줄 추가 ──
 export const INTROS = {
   // 케이뱅크 웹앱연간운영대행 '오래, 곁에 있어 주어서'
-  together: defineIntro({ label: "오래, 곁에 있어 주어서 — 사계절 나무", scene: "seasons", fallbackTitle: "오래, 곁에 있어 주어서" }),
+  // ── 2026 프로젝트별 공로상(엑셀 2026 탭 번호) ──
+  warmth: defineIntro({ label: "6 온기를 건네는 사람 — 언 로봇에 온기", scene: "warmth", fallbackTitle: "온기를 건네는 사람",
+    preview: { no: 6, title: "온기를 건네는 사람", sub: "KB스타뱅킹 sLLM 자연어 기반 AI 서비스 구축", names: ["성나혜"] } }),
+  sandtower: defineIntro({ label: "7 모래가 빌딩이 되기까지 — 모래알이 빌딩으로", scene: "sandtower", fallbackTitle: "모래가 빌딩이 되기까지",
+    preview: { no: 7, title: "모래가 빌딩이 되기까지", sub: "2026년 KB국민은행 UX 연간운영", names: ["정수경", "김여진", "최명신", "장다현", "김수정", "이유미", "박수아", "이래영", "최세열", "김승권", "김수호"] } }),
+  together: defineIntro({ label: "8 오래, 곁에 있어 주어서 — 사계절 나무", scene: "seasons", fallbackTitle: "오래, 곁에 있어 주어서",
+    preview: { no: 8, title: "오래, 곁에 있어 주어서", sub: "2026 케이뱅크 연간운영", names: ["서성원", "장명수", "최관영", "안준상"] } }),
+  hammer: defineIntro({ label: "9 망치질 만렙 — 무너진 벽, 다시 쌓기", scene: "hammer", fallbackTitle: "망치질 만렙",
+    preview: { no: 9, title: "망치질 만렙", sub: "현진시닝 통합장례 서비스 인프라 구축", names: ["김강석", "박진우", "최철원", "조윤서", "최용찬", "김영조", "김해욱"] } }),
+  bridge: defineIntro({ label: "10 마음을 번역하는 사람들 — 서울·베트남 빛 다리", scene: "bridge", fallbackTitle: "마음을 번역하는 사람들",
+    preview: { no: 10, title: "마음을 번역하는 사람들", sub: "신한은행 베트남 기업인터넷뱅킹 구축", names: ["조성환", "주상창", "박제경", "노수빈"] } }),
   // 템플릿 예시: 장면만 바꾸고 타이틀·수상자 등장은 그대로
   sunrise: defineIntro({ label: "새해 첫 해 — 해돋이 (예시)", scene: "sunrise", fallbackTitle: "새해 첫 해처럼" }),
 };

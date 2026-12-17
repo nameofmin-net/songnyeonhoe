@@ -16,6 +16,9 @@ const STEPS_UPL = [["상 소개", "설명 · 상금"], ["후보", "후보 등장
 const STEPS_COVER = [["표지", "시상 앞 타이틀 화면"]];
 const STEPS_LONG = [["상 이름", "N년 장기근속상"], ["수상자", "상금 · 수상자 · 축하"], ["설명", "설명 타이틀 · 설명"]];
 const STEPS_GIFT = [["선물", "번호를 눌러 열기"]];
+// 공로상에 시작 애니메이션이 있으면 수상자는 애니메이션 속에 나오므로 '수상자' 단계를 건너뛴다(상 이름 → 상 설명)
+export const skipWho = (m) => !!(m && m.kind === "merit" && m.intro);
+const STEPS_MERIT_INTRO = [STEPS_MERIT[0], STEPS_MERIT[2]];
 export const stepsOf = (kind) => (kind === "upleaders" ? STEPS_UPL : kind === "cover" ? STEPS_COVER : kind === "gift" ? STEPS_GIFT : kind === "longsvc" ? STEPS_LONG : STEPS_MERIT);
 const COVERS = ["프로젝트 공로상", "장기근속상", "올해의 유플리더스", "휴식타임"];
 // 올해의 유플리더스 상 목록(상금 기본값). 설명은 행사 자료에 있는 루키만 미리 채움.
@@ -312,7 +315,7 @@ export function mountController({ entries, dock = null }) {
         <div class="rrow"><button class="ib" data-a="greset" ${busy ? "disabled" : ""} aria-label="전부 닫기">↺</button><span style="flex:1"></span><button class="ib red" data-a="stop" ${busy ? "disabled" : ""} aria-label="끝내기">■</button></div>
       </div>`;
     }
-    const st = show.step, STEPS = stepsOf(m.kind), last = STEPS.length - 1;
+    const sk = skipWho(show), st = sk ? (show.step >= 2 ? 1 : 0) : show.step, STEPS = sk ? STEPS_MERIT_INTRO : stepsOf(m.kind), last = STEPS.length - 1;
     return `<div class="remote">
       <h3>● ${esc(m.name)}</h3>
       <div class="steps">${STEPS.map(([t], i) => `<div class="${i < st ? "done" : i === st ? "cur" : ""}">${t}</div>`).join("")}</div>
@@ -622,9 +625,9 @@ export function mountController({ entries, dock = null }) {
     if (a === "gopen" && show) { busy = true; render(); try { const r = await call("/api/gift/open", { sid: show.sid, n: +b.dataset.n }); menus = r.menus; } catch {} setTimeout(() => { busy = false; render(); }, 2500); render(); return; }
     if (a === "greset" && show) { if (!confirm("열린 번호를 전부 다시 닫을까요?")) return; try { const r = await call("/api/gift/reset", { sid: show.sid }); menus = r.menus; } catch {} return render(); }
     if (a === "play") { if (show && !confirm("지금 재생 중인 무대를 바꿀까요?")) return; return go({ sid, step: 0 }); }
-    if (a === "next" && show) return go({ sid: show.sid, step: show.step + 1 });
-    if (a === "again" && show) { await go({ sid: show.sid, step: 1 }); setTimeout(() => go({ sid: show.sid, step: 2 }), 1300); return; }
-    if (a === "prev" && show) return go({ sid: show.sid, step: show.step - 1 });
+    if (a === "next" && show) return go({ sid: show.sid, step: skipWho(show) && show.step === 0 ? 2 : show.step + 1 });
+    if (a === "again" && show) { const sk = skipWho(show); await go({ sid: show.sid, step: sk ? 0 : 1 }); setTimeout(() => go({ sid: show.sid, step: 2 }), sk ? 700 : 1300); return; }
+    if (a === "prev" && show) return go({ sid: show.sid, step: skipWho(show) && show.step === 2 ? 0 : show.step - 1 });
     if (a === "stop") return go({ sid: 0, step: -1 });
     if (a === "modeon" || a === "modeoff") {
       busy = true; render();
