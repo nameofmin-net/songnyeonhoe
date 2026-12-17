@@ -73,7 +73,7 @@ export default {
     E.at(BIG - 0.8, () => E.fx.tone({ f: 200, f2: 700, dur: 0.75, vol: 0.06, type: "sawtooth", cut: 1400 }));
     E.at(BIG, () => {
       E.fx.boom(); E.fx.laser(); E.shake = 5; E.flash = BIG; E.combo++; E.T("cb", `COMBO ×${E.combo}`, W - 46, 18, "ga-chip");
-      for (let k = 0; k < 46; k++) { const a = Math.random() * Math.PI * 2, v = 50 + Math.random() * 140; E.parts.push({ x: cx, y: 58, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, g: 120, l: 0.8 + Math.random() * 0.5, s: 2, c: ["#ffd84a", "#fff3b0", "#7af0ff", "#ffffff"][k % 4] }); }
+      for (let k = 0; k < 46; k++) { const a = Math.random() * Math.PI * 2, v = 50 + Math.random() * 140; E.parts.push({ x: cx, y: 70, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, g: 120, l: 0.8 + Math.random() * 0.5, s: 2, c: ["#ffd84a", "#fff3b0", "#7af0ff", "#ffffff"][k % 4] }); }
     });
     E.at(BIG + 0.1, () => { E.T("pf", "PERFECT!", cx, 30, "ga-yr"); E.fx.fanfare(); });
   },
@@ -155,10 +155,10 @@ export default {
       }
     }
     // 마지막 금색 큰 블록: 지평선에서 날아와 머리 위에 멈칫 → 두 손으로 내리친다
-    const BY = 56;
+    const BY = 68, BS = 28; // 머리(꼭대기 y≈96) 바로 위에서 잡는다
     if (vr && t > BIG - 0.9 && t < BIG + 0.7) {
-      if (t < BIG) { const p = eo((t - (BIG - 0.9)) / 0.7), wob = Math.sin(t * 40) * (p >= 1 ? 1 : 0); d.ell(cx, lerp(HZ, BY, p), Math.round(lerp(4, 26, p)), Math.round(lerp(3, 22, p)), "#ffd84a", 0.12 * p); d.ell(cx, lerp(HZ, BY, p), Math.round(lerp(3, 20, p)), Math.round(lerp(2, 18, p)), "#ffd84a", 0.12 * p); cube(cx + wob, lerp(HZ, BY, p), lerp(4, 30, p), "#ffc81a"); }
-      else { const k = (t - BIG) / 0.7; for (const hs of [-1, 1]) { g.save(); g.translate(Math.round(cx + hs * (4 + k * 90)), Math.round(BY + k * 14 + k * k * 70)); g.rotate(hs * k * 1.4); g.beginPath(); g.rect(hs < 0 ? -22 : 0, -22, 22, 44); g.clip(); cube(0, 0, 30, "#ffc81a", 1 - k * 0.6, false); g.restore(); } d.ringE(cx, BY + 6, 10 + k * 130, 6 + k * 50, "#ffd84a", 0.6 * (1 - k)); if (k < 0.25) d.R(cx - 1, BY - 30, 3, 70, "#ffffff", 1 - k / 0.25); }
+      if (t < BIG) { const p = eo((t - (BIG - 0.9)) / 0.7), wob = Math.sin(t * 40) * (p >= 1 ? 1 : 0); d.ell(cx, lerp(HZ, BY, p), Math.round(lerp(4, 26, p)), Math.round(lerp(3, 22, p)), "#ffd84a", 0.12 * p); d.ell(cx, lerp(HZ, BY, p), Math.round(lerp(3, 20, p)), Math.round(lerp(2, 18, p)), "#ffd84a", 0.12 * p); cube(cx + wob, lerp(HZ, BY, p), lerp(4, BS, p), "#ffc81a"); }
+      else { const k = (t - BIG) / 0.7; for (const hs of [-1, 1]) { g.save(); g.translate(Math.round(cx + hs * (4 + k * 90)), Math.round(BY + k * 14 + k * k * 70)); g.rotate(hs * k * 1.4); g.beginPath(); g.rect(hs < 0 ? -20 : 0, -20, 20, 40); g.clip(); cube(0, 0, BS, "#ffc81a", 1 - k * 0.6, false); g.restore(); } d.ringE(cx, BY + 6, 10 + k * 130, 6 + k * 50, "#ffd84a", 0.6 * (1 - k)); if (k < 0.25) d.R(cx - 1, BY - 30, 3, 70, "#ffffff", 1 - k / 0.25); }
     }
     // ---------- 모델 ----------
     // 팔: 쉬는 자리 → (블록 직전) 뒤로 젖혔다가 → 베고 → 돌아온다
@@ -168,11 +168,12 @@ export default {
       for (const h of evs) {
         const k = t - h;
         const big = h === BIG, pre = big ? 0.3 : 0.18;
-        if (k > -pre && k <= -0.04) { const q = eo((k + pre) / (pre - 0.04)); hx = lerp(hx, cx + sd * (big ? 7 : 34), q); hy = lerp(hy, big ? FEET - 100 : FEET - 74, q); ang = lerp(ang, big ? sd * -0.15 : sd * -0.6, q); }
-        else if (k > -0.04 && k <= 0.08) { const q = (k + 0.04) / 0.12; hx = lerp(cx + sd * (big ? 7 : 34), cx + sd * (big ? 10 : 26), q); hy = lerp(big ? FEET - 100 : FEET - 74, FEET - 30, q); ang = lerp(big ? sd * -0.15 : sd * -0.6, sd * 0.9, q); trail = 1; }
+        const upX = cx + sd * (big ? 9 : 34), upY = big ? FEET - 82 : FEET - 74, upA = big ? sd * -0.1 : sd * -0.6;
+        if (k > -pre && k <= -0.04) { const q = eo((k + pre) / (pre - 0.04)); hx = lerp(hx, upX, q); hy = lerp(hy, upY, q); ang = lerp(ang, upA, q); }
+        else if (k > -0.04 && k <= 0.08) { const q = (k + 0.04) / 0.12; hx = lerp(upX, cx + sd * (big ? 12 : 26), q); hy = lerp(upY, FEET - 30, q); ang = lerp(upA, sd * 0.9, q); trail = 1; }
         else if (k > 0.08 && (k < 0.35 || big)) {
-          const q = eo((k - 0.08) / 0.27), tx = big ? cx + sd * 30 : hx, ty = big ? FEET - 84 - Math.abs(Math.sin((k - 0.3) * 9)) * 3 * (k > 0.3 ? 1 : 0) : hy, ta = big ? sd * -0.45 : ang;
-          hx = lerp(cx + sd * (big ? 10 : 26), tx, q); hy = lerp(FEET - 30, ty, q); ang = lerp(sd * 0.9, ta, q); trail = Math.max(0, 1 - q * 3);
+          const q = eo((k - 0.08) / 0.27), tx = big ? cx + sd * 25 : hx, ty = big ? FEET - 79 - Math.abs(Math.sin((k - 0.3) * 9)) * 2 * (k > 0.3 ? 1 : 0) : hy, ta = big ? sd * -0.35 : ang;
+          hx = lerp(cx + sd * (big ? 12 : 26), tx, q); hy = lerp(FEET - 30, ty, q); ang = lerp(sd * 0.9, ta, q); trail = Math.max(0, 1 - q * 3);
         }
       }
       return { hx, hy, ang, trail };
@@ -200,9 +201,9 @@ export default {
       // 컨트롤러(실제 스프라이트) + 팔 + 휘두른 자국
       if (PR && t >= 1.6) for (const sd of [-1, 1]) {
         const sw = swing(sd), cv = sd < 0 ? PR.L : PR.R; if (!cv) continue;
-        const shx = cx + sd * 15, shy = FEET - 40;
+        const shx = cx + sd * 14, shy = FEET - 38, ex = (shx + sw.hx) / 2 + sd * 5, ey = (shy + sw.hy) / 2 + 2; // 팔꿈치는 바깥으로 살짝
         if (sw.trail > 0) for (let k = 0; k < 7; k++) { const a = -1.2 + k * 0.35; d.R(sw.hx + sd * Math.cos(a) * 18 - sd * 10, sw.hy - 12 + Math.sin(a) * 22, 3, 3, sd < 0 ? "#ff7ab0" : "#7ab0ff", sw.trail * (0.2 + k * 0.1)); }
-        d.line(shx, shy, sw.hx, sw.hy, top, 1, 5); d.R(sw.hx - 2, sw.hy - 2, 5, 5, skin);
+        d.line(shx, shy, ex, ey, top, 1, 5); d.line(ex, ey, sw.hx, sw.hy, top, 1, 4); d.line(ex, ey, sw.hx, sw.hy, shade(top, -0.18), 1, 1); d.R(sw.hx - 2, sw.hy - 2, 5, 5, skin); d.R(sw.hx - 2, sw.hy + 2, 5, 1, shade(skin, -0.2));
         g.save(); g.translate(Math.round(sw.hx), Math.round(sw.hy)); g.rotate(sw.ang); g.drawImage(cv, Math.round(-cv.width / 2), Math.round(-cv.height * 0.7)); g.restore();
       }
     }
