@@ -216,6 +216,8 @@
   body.full.tv .col.left .panel.wait { display: none; }
   body.full.tv .col.left .panel { background: #1c1624e6; }
   body.full.tv .col.left .panel.pres { flex: 1 1 0; }
+  /* QR은 오른쪽 위에 따로 */
+  body.full.tv.plazaon .col.left .panel.qrbox { position: fixed; top: 1.2vh; right: 1.2vh; width: 15vw; z-index: 20; }
   /* 입장 알림도 무대 크기에 비례(1920 기준 글자 23·18px), 왼쪽 아래 QR 배지와 안 겹치게 폭 제한 */
   body.full #announce { bottom: 4%; max-width: 60%; gap: .75cqw; padding: .6cqw 1.15cqw .6cqw .75cqw; }
   body.full #announce img { width: 1.9cqw; height: 2.95cqw; }

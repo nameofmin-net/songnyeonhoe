@@ -682,12 +682,14 @@ function drawOverlay() {
 
   // 현수막(퀴즈 운동장·싱크로율 화면에선 숨김 — 싱크로율 질문판·정답판 뒤로 비쳐 글자가 겹쳐 보였다)
   if (!quizVis && !officeOn && !syncSt.vis) {
-    const cx = CX * S, cy = 30 * S;
-    c.font = `bold ${big}px Galmuri14, "Apple SD Gothic Neo", sans-serif`;
-    const t = "🎉 2026 U PLEAT 송년회 🎉", tw = c.measureText(t).width + 24;
-    pixelBox(c, cx - tw / 2, cy - big * 0.9, tw, big * 1.8, u * 2, "#b8332f", "#1c1624");
-    c.fillStyle = "#ffe08a"; fillPixText(c, t, cx, cy + 1, big);
-    placed.push([cx - tw / 2, cy - big * 0.9, tw, big * 1.8]);
+    // 상단 카드: 파란 판에 큰 글자(광장 폭의 80%를 넘지 않게 글자 크기를 맞춤)
+    const t = "2026 UPPY AWARD & YEAR-END PARTY", cx = CX * S, cy = 30 * S;
+    let bf = Math.round(big * 1.5); c.font = `bold ${bf}px Galmuri14, "Apple SD Gothic Neo", sans-serif`;
+    const fitW = W * S * 0.8, mw = c.measureText(t).width; if (mw + bf * 2 > fitW) { bf = Math.floor((bf * fitW) / (mw + bf * 2)); c.font = `bold ${bf}px Galmuri14, "Apple SD Gothic Neo", sans-serif`; }
+    const tw = c.measureText(t).width + bf * 2, th = bf * 2;
+    pixelBox(c, cx - tw / 2, cy - th / 2, tw, th, u * 2, "#0029d2", "#0a1440");
+    c.fillStyle = "#ffffff"; fillPixText(c, t, cx, cy + 1, bf);
+    placed.push([cx - tw / 2, cy - th / 2, tw, th]);
   }
 
   // 게임 문제 띠(OX·싱크로율) 밑으로는 잡담 말풍선을 띄우지 않는다(띠가 캔버스 위에 덮여 글자가 잘림)
