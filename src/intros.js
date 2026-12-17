@@ -166,8 +166,9 @@ export function castWalk(el, host, sh, opts = {}) {
     const x = Math.round(CX - (gap * (cnt - 1)) / 2 + k * gap);
     const fromL = from === "left" ? true : from === "right" ? false : x < CX;
     const st = styleOf(id); // 광장에서 바꾼 옷(서버 저장분)을 그대로
+    const org = opts.originOf?.(x, back ? 0 : rows === 2 ? 12 : 0); // (선택) 사람마다 튀어나오는 자리(pop)
     return { front: spriteCanvas(st), walk: [0, 1, 2, 3].map((s) => spriteCanvas(st, 2, s)), i, id,
-      x, y: back ? 0 : rows === 2 ? 12 : 0, back, fromL, name: ALL[id].name, dur: WALKD, delay: 0 };
+      x, y: back ? 0 : rows === 2 ? 12 : 0, back, fromL, name: ALL[id].name, dur: WALKD, delay: 0, ox: org?.x, oy: org?.y };
   });
   // 입장 순서(지연)와 한 사람 입장 시간
   const per = Math.min(170, 1300 / Math.max(1, n));
@@ -176,6 +177,8 @@ export function castWalk(el, host, sh, opts = {}) {
     // 같은 속도로 한 줄: 먼 자리(앞사람)부터 출발, 앞사람과 14px 간격
     const sx = (w) => (w.fromL ? offX - SW - 4 : W - offX + 4), v = (visW + SW) / WALKD;
     [...wk].sort((a, b) => (a.fromL ? b.x - a.x : a.x - b.x)).forEach((w, r) => { w.delay = (r * 14) / v; w.dur = Math.abs(w.x - sx(w)) / v; });
+  } else if (ENTER === "pop" && opts.popGap) {
+    [...wk].sort((a, b) => a.x - b.x).forEach((w, r) => { w.delay = r * opts.popGap; });
   } else if (ENTER === "door" || ENTER === "pop") {
     [...wk].sort((a, b) => Math.abs(b.x - OX) - Math.abs(a.x - OX)).forEach((w, r) => { w.delay = r * per * (ENTER === "pop" ? 1.2 : 1.6); });
   } else [...wk].sort((a, b) => hash(a.i + 1) - hash(b.i + 1)).forEach((w, r) => { w.delay = r * per; });
@@ -205,6 +208,7 @@ export function castWalk(el, host, sh, opts = {}) {
   const CANOPY = ["#ff5a5a", "#ffd84a", "#5ad0ff", "#8aff8a", "#ff9ad8", "#ffffff"];
   const BEAM = opts.color || "160,220,255";
   const endT = Math.max(...wk.map((w) => w.delay + w.dur));
+  opts.onSlots?.(wk.map((w) => ({ x: w.x, y: w.y, delay: w.delay, i: w.i, back: w.back }))); // (선택) 장면이 사람 자리·순서를 알아야 할 때(예: 사람마다 꽃 한 송이)
   return {
     n, offX, visW,
     // 모두 서서 이름표까지 뜨는 데 걸리는 시간(인트로 길이 계산용)
@@ -258,11 +262,12 @@ export function castWalk(el, host, sh, opts = {}) {
             shadow(g, x, gy, r);
           } else if (ENTER === "pop") {
             const e = ease(r), s = 0.45 + 0.55 * Math.min(1, r * 1.6);
-            x = Math.round(lerp(OX, w.x, r)); foot = lerp(OY, gy, e) - Math.sin(r * Math.PI) * 20;
+            const ox = w.ox ?? OX, oy = w.oy ?? OY;
+            x = Math.round(lerp(ox, w.x, r)); foot = lerp(oy, gy, e) - Math.sin(r * Math.PI) * 20;
             shadow(g, x, gy, r);
             const im = w.front, ww = Math.round(SW * s), hh = Math.round(SH * s);
             g.drawImage(im, x - Math.round(ww / 2), Math.round(foot) - hh + 1, ww, hh);
-            if (r < 0.3) { g.fillStyle = `rgba(255,240,180,${1 - r / 0.3})`; for (let k = 0; k < 6; k++) { const a = k * 1.047 + w.i; g.fillRect(Math.round(OX + Math.cos(a) * r * 30), Math.round(OY + Math.sin(a) * r * 20), 1, 1); } }
+            if (r < 0.3) { g.fillStyle = `rgba(255,240,180,${1 - r / 0.3})`; for (let k = 0; k < 6; k++) { const a = k * 1.047 + w.i; g.fillRect(Math.round(ox + Math.cos(a) * r * 30), Math.round(oy + Math.sin(a) * r * 20), 1, 1); } }
           }
         } else {
           // 선 다음: 착지 연출 + 자세
