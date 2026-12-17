@@ -1,9 +1,10 @@
-// ⏱ 게임 제한시간(OX·초성·싱크로율 문제마다 20초) — 서버가 문제를 열 때 endAt(서버 시각)을 함께 보낸다.
+// ⏱ 게임 제한시간(초성·싱크로율 20초, OX 10초) — 서버가 문제를 열 때 endAt(서버 시각)을 함께 보낸다.
 //   모든 화면은 아래 serverNow(왕복 측정으로 맞춘 서버 시계)로 남은 시간을 센다.
 //   광장 화면: mountStageTimer(host, getGame, now) → 오른쪽 위 큰 타이머(진행 막대 포함)
 //   휴대폰: timerTag(endAt, dur) 를 게임 상자 안에 넣고 startPhoneTimers(now) 한 번 → 0초가 되면 상자에 .timeup(입력 잠금)
-//   10초 남으면 붉어지며 깜빡이고, 0초면 '시간 종료!'
+//   10초 남으면(제한시간이 짧으면 절반 남았을 때) 붉어지며 깜빡이고, 0초면 '시간 종료!'
 export const WARN = 10000;
+const warnAt = (dur) => Math.min(WARN, (dur || 20000) / 2);
 const left = (endAt, now) => Math.max(0, endAt - now);
 
 // ⏲ 서버 시계: 광장 PC·폰 모두 이 시계로 남은 시간을 센다(기기 시계는 몇 초씩 틀린 경우가 많음).
@@ -62,7 +63,7 @@ export function mountStageTimer(host, getGame, now = serverNow) {
     const g = getGame();
     const on = !!(g && g.phase === "ask" && g.endAt);
     el.classList.toggle("on", on); if (!on) { lastTxt = ""; return 100; }
-    const l = left(g.endAt, now()), over = l <= 0, warn = !over && l <= WARN;
+    const l = left(g.endAt, now()), over = l <= 0, warn = !over && l <= warnAt(g.dur);
     const txt = over ? "시간 종료!" : String(Math.ceil(l / 1000));
     if (txt !== lastTxt) { num.textContent = txt; unit.hidden = over; lastTxt = txt; }
     el.classList.toggle("warn", warn); el.classList.toggle("over", over);
@@ -74,7 +75,7 @@ export function mountStageTimer(host, getGame, now = serverNow) {
 
 // 휴대폰: 게임 상자 안에 넣을 타이머 태그(그리는 순간부터 숫자를 채워 둔다 — 다음 0.1초 틱까지 빈칸으로 깜빡이지 않게)
 export const timerTag = (endAt, dur) => { if (!endAt) return ""; const l = left(endAt, phoneNow());
-  return `<div class="gt${l <= 0 ? " over" : l <= WARN ? " warn" : ""}" data-end="${endAt}" data-dur="${dur || 20000}">⏱ <span>${fmtPhone(l)}</span></div>`; };
+  return `<div class="gt${l <= 0 ? " over" : l <= warnAt(dur) ? " warn" : ""}" data-end="${endAt}" data-dur="${dur || 20000}">⏱ <span>${fmtPhone(l)}</span></div>`; };
 export function startPhoneTimers(now = serverNow) {
   injectCSS(); phoneNow = now;
   run(() => {
@@ -83,7 +84,7 @@ export function startPhoneTimers(now = serverNow) {
       const l = left(+t.dataset.end, now()), over = l <= 0; next = Math.min(next, untilNext(l));
       const txt = fmtPhone(l);
       const sp = t.querySelector("span"); if (sp.textContent !== txt) sp.textContent = txt;
-      t.classList.toggle("warn", !over && l <= WARN); t.classList.toggle("over", over);
+      t.classList.toggle("warn", !over && l <= warnAt(+t.dataset.dur)); t.classList.toggle("over", over);
       // 0초: 이 게임 상자의 버튼·입력을 잠근다(서버도 마감 뒤 답은 받지 않음)
       const box = t.closest(".mob-quiz, .mob-sync, .mob-cho"); if (box) box.classList.toggle("timeup", over);
     }

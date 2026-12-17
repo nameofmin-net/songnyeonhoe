@@ -17,7 +17,7 @@ function cors(req) {
   };
 }
 // 게임 문제마다 제한시간(OX·초성·싱크로율). 끝난 뒤 LATE ms까지는 네트워크 지연으로 보고 받아 준다
-const GAME_T = 20000, LATE = 1500;
+const GAME_T = 20000, QUIZ_T = 10000, LATE = 1500; // 문제마다 제한시간: 초성·싱크로율 20초, OX 퀴즈 10초
 // 🔤 초성 퀴즈: 먼저 맞힌 1~5등에게 차례로 점수(맞힌 사람의 테이블에). 달리기 1등 +300, 싱크로율 +100과 같은 단위로 50점씩 내려간다
 const CHO_PTS = [300, 250, 200, 150, 100];
 const json = (req, data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8", ...cors(req) } });
@@ -372,7 +372,7 @@ export class Room extends DurableObject {
       }
       if (path === "/api/quiz/ctl") {
         const act = String(body.action || ""), n = this.quizQs.length;
-        const ask = (idx, out) => { this.votes = new Map(); this.quiz = { on: true, idx, total: n, phase: "ask", q: this.quizQs[idx].q, out, startScores: this.quiz?.startScores || { ...this.scores }, at: Date.now(), endAt: Date.now() + GAME_T, dur: GAME_T }; };
+        const ask = (idx, out) => { this.votes = new Map(); this.quiz = { on: true, idx, total: n, phase: "ask", q: this.quizQs[idx].q, out, startScores: this.quiz?.startScores || { ...this.scores }, at: Date.now(), endAt: Date.now() + QUIZ_T, dur: QUIZ_T }; };
         if (act === "start") { if (!n) return json(req, { error: "no questions" }, 400); await this.stopOthers("quiz"); this.votes = new Map(); this.quiz = { on: true, idx: -1, total: n, phase: "ready", q: "", out: [], startScores: { ...this.scores }, at: Date.now() }; }
         else if (act === "reveal" && this.quiz) { const qq = this.quizQs[this.quiz.idx]; const c = { O: 0, X: 0 }; for (const v of this.votes.values()) c[v]++; const ans = qq ? qq.a : "O", out = new Set(this.quiz.out || []); for (const [k, v] of this.votes) if (v !== ans) out.add(k);
           for (const a of this.list()) if (!this.votes.has(a.id)) out.add(a.id); /* 입력 안 한 사람도 탈락 */ this.quiz = { ...this.quiz, phase: "reveal", a: ans, exp: qq?.exp || "", counts: c, out: [...out] }; }

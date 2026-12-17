@@ -2711,7 +2711,7 @@ if (ADMINPC) {
     if (isSet && !set.firstChild) set.innerHTML = `<iframe src="admin.html" title="설정"></iframe>`;
   });
 }
-// ⏱ 게임 제한시간: OX·싱크로율·초성 문제를 푸는 동안 오른쪽 위에 20초 타이머(10초 남으면 붉게)
+// ⏱ 게임 제한시간: OX(10초)·싱크로율·초성(20초) 문제를 푸는 동안 오른쪽 위에 타이머(10초 또는 절반 남으면 붉게)
 mountStageTimer(stage, () => quizSt.q || syncSt.s || choSt.c, raceNow);
 if (params.has("debug")) window.__plaza = { get people() { return people; }, styleOf, ride, explode: () => explodeTree(), leaveAll: () => { for (const id of [...present.keys()]) leave(id); }, show: (sh) => applyShow(sh), quiz: (q, v) => applyQuiz(q, v), vote: onVote, race: (r) => { applyRace(r); scoreVis(); }, sync: (q, v) => { applySync(q, v); scoreVis(); }, cho: (c) => { applyCho(c); scoreVis(); }, get qs() { return quizSt; }, ceremony: (on) => setCeremony(on), office: () => toggleOffice(), get ov() { return ovDbg; }, arrive: (id, m) => arrive(id, m || ""), emote: (m) => onEmote(m), out: (id) => kickOut(id), get present() { return present; } };
 (document.fonts?.ready ?? Promise.resolve()).then(() => requestAnimationFrame(tick));
