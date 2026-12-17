@@ -1291,10 +1291,12 @@ export const AWARD_SCENES_2 = {
           const ig = g.createRadialGradient(SX, sy, SR - 2, SX, sy, SR + 7); ig.addColorStop(0, `rgba(255,250,220,${0.55 * sun})`); ig.addColorStop(1, "rgba(255,250,220,0)"); g.fillStyle = ig; g.fillRect(SX - SR - 8, sy - SR - 8, SR * 2 + 16, SR * 2 + 16);
         }
         g.globalCompositeOperation = "source-over";
-        for (let y = -SR; y <= SR; y++) for (let x = -SR; x <= SR; x++) {
-          const d = Math.hypot(x + 0.5, y + 0.5) / (SR + 0.3); if (d > 1) continue;
-          const hi = (x + y) / SR < -0.7 && d > 0.55 && d < 0.85; // 왼쪽 위 반짝임
-          g.fillStyle = hi ? "#ffffff" : d < 0.52 ? "#fffef2" : d < 0.76 ? "#fff3c2" : d < 0.92 ? "#ffe08c" : "#ffc456"; g.fillRect(SX + x, syr + y, 1, 1);
+        // 12/17 피드백 '해가 구슬 같다': 왼쪽 위 반짝임·진한 주황 테두리·동심원 단계를 빼고, 거의 흰 원판이 가장자리에서 빛으로 번지게(체크 디더)
+        for (let y = -SR - 3; y <= SR + 3; y++) for (let x = -SR - 3; x <= SR + 3; x++) {
+          const d = Math.hypot(x + 0.5, y + 0.5) / (SR + 0.3); if (d > 1.2) continue;
+          if (d > 1) { if ((x + y) & 1 || d > 1.12 + ((x * 7 + y * 3) & 1) * 0.08) continue; g.fillStyle = `rgba(255,226,122,${0.85 * (1 - (d - 1) / 0.2)})`; }
+          else g.fillStyle = d < 0.42 || (d < 0.62 && !((x + y) & 1) && d < 0.42 + ((x * 5 + y * 11) % 4) * 0.06) ? "#fffbe2" : "#ffec96"; // 노랑 한 가지 면 + 가운데만 밝게(경계는 디더, 입체 음영 없이)
+          g.fillRect(SX + x, syr + y, 1, 1);
         }
         // 먼 산: 눈 덮인 능선(꼭대기는 끝까지 눈)
         for (let x = 0; x < W; x++) {
