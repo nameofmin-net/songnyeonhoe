@@ -1864,9 +1864,9 @@ function worldShot() {
     return lit > 20 ? c : null;
   } catch { return null; }
 }
-function adCast(sh) {
+function adCast(sh, off = 0) {
   const ps = people.filter((p) => !p.d.npc).sort((a, b) => a.d.id - b.d.id);
-  const k = ps.length ? Math.floor((sh.lastAt || sh.at || 0) / 7) % ps.length : -1, pick = ps[k], rest = ps.filter((p) => p !== pick);
+  const k = ps.length ? (Math.floor((sh.lastAt || sh.at || 0) / 7) + off * 5) % ps.length : -1, pick = ps[k], rest = ps.filter((p) => p !== pick);
   const crowd = [...new Set(Array.from({ length: Math.min(8, rest.length) }, (_, i) => rest[(k * 7 + i * 13) % rest.length]))].map((p) => p.style);
   return { model: pick ? { name: pick.name, style: pick.style } : null, crowd, race: raceBest, snapshot: worldShot };
 }
@@ -1899,6 +1899,18 @@ async function doGift(sh, isNew) {
   if ((sh.step || 0) !== (prev?.step || 0)) return giftStep(sh, prev?.step || 0);
   if (sh.last && sh.lastAt !== prev?.lastAt) {
     giftAds.stop();
+    // 📺 12/17 사용자 요청: 번호를 열면 대표님 모션 없이 바로 그 상품 광고(약 7초) → 목록. 마지막 2개를 함께 열면 광고 두 편을 이어서.
+    //   실제 사진이 나오는 아웃트로에서 팡파르·박수·꽃가루. 광고를 끈 메뉴(ads:false)만 아래 대표님 연출
+    if (sh.ads !== false) {
+      const find = (n) => (sh.gifts || []).find((x) => x.n === n) || { name: "" }, stale = () => showCur?.sid !== sh.sid || showCur?.lastAt !== sh.lastAt;
+      for (const [i, n] of (sh.last2 ? [sh.last, sh.last2] : [sh.last]).entries()) {
+        const g = find(n);
+        if (!(await giftAds.play({ n, name: g.name, photo: giftSrc(sh.sid, g) }, { ...adCast(sh, i), onOutro() { sfx.fanfare(); sfx.applause(2); confettiRain(); } }))) return;
+        if (stale()) return;
+      }
+      showCard.innerHTML = giftHTML(showCur); showEl.classList.remove("gm-go"); giftAds.hide();
+      return;
+    }
     // 뽑기 마스터가 상자를 꺼내 손바닥 위에 → 살짝 열었다 닫기 두 번 → 안경 번쩍 → 두근두근 → 활짝! 선물은 상자에서 튀어나와 오른쪽에
     const pop = showCard.querySelector(".g-pop"), two = !!sh.last2;
     const find = (n) => (sh.gifts || []).find((x) => x.n === n) || { name: "" };
@@ -1916,17 +1928,6 @@ async function doGift(sh, isNew) {
       },
     });
     if (showCur?.sid !== sh.sid || showCur?.lastAt !== sh.lastAt) return;
-    // 📺 한 개만 열었으면 그 상품 광고(약 7초) → 광고가 덮은 채로 대표님이 내려가고 목록을 다시 그린 뒤 광고를 걷어낸다
-    if (!two && sh.ads !== false) {
-      const g = find(sh.last);
-      pop.classList.add("gm-out"); // 선물 카드는 광고가 들어오며 빠진다(카드가 광고 위에 겹쳐 보이지 않게)
-      if (!(await giftAds.play({ n: sh.last, name: g.name, photo: giftSrc(sh.sid, g) }, adCast(sh)))) return;
-      if (showCur?.sid !== sh.sid || showCur?.lastAt !== sh.lastAt) return;
-      await giftMaster.rest();
-      if (showCur?.sid !== sh.sid) return;
-      showCard.innerHTML = giftHTML(showCur); showEl.classList.remove("gm-go"); giftAds.hide();
-      return;
-    }
     await wait(1100); pop.classList.add("gm-out");
     await wait(350);
     if (showCur?.sid !== sh.sid || showCur?.lastAt !== sh.lastAt) return;

@@ -695,7 +695,7 @@ export function createGiftAds(host) {
     const my = ++run, sc = SCENES[key] || SCENES.gift; cancelAnimationFrame(raf);
     if (!opts.keep) clear();
     E = env(ctx); E.dur = sc.dur; E.tt = 0; show();
-    layer.insertAdjacentHTML("beforeend", `<div class="ga-badge"><b>AD</b>${opts.special ? "SPECIAL REWARD" : "잠깐 광고"}</div>` + (E.model.name ? `<div class="ga-model">모델 <u>${esc(E.model.name)}</u></div>` : ""));
+    layer.insertAdjacentHTML("beforeend", `<div class="ga-badge"><b>AD</b>${opts.special ? "SPECIAL REWARD" : gift.n ? `잠깐 광고 · ${gift.n}번 선물` : "잠깐 광고"}</div>` + (E.model.name ? `<div class="ga-model">모델 <u>${esc(E.model.name)}</u></div>` : ""));
     sc.init?.(E);
     const OUT = opts.outro ?? 3.0, t0 = now(); let last = t0;
     return new Promise((res) => {
@@ -703,7 +703,7 @@ export function createGiftAds(host) {
         if (my !== run) { if (E?.ducked) duckBgm(false); return res(false); }
         const n = now(), t = n - t0, dt = Math.min(0.05, n - last); last = n; E.tt = t;
         frame(E, sc, Math.min(t, sc.dur + OUT + 0.4), dt);
-        if (t >= sc.dur && !E.outro) { E.outro = true; outro(gift, sc, opts); }
+        if (t >= sc.dur && !E.outro) { E.outro = true; outro(gift, sc, opts); ctx.onOutro?.(); }
         if (t >= sc.dur + OUT) { if (E.ducked) { duckBgm(false); E.ducked = false; } return res(true); }
         raf = requestAnimationFrame(step);
       };
