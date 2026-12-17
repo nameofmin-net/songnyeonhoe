@@ -350,14 +350,15 @@ button:disabled { opacity: .45; filter: grayscale(.6); cursor: default; }
 .mob.syncing .mob-chat, .mob.syncing .mob-in, .mob.syncing .mob-quiz { display: none; }
 .mob-sync { flex: 1; overflow-y: auto; background: #0b0a1a; color: #fff; display: flex; } .mob-sync[hidden] { display: none; }
 .sy-in { margin: auto; width: 100%; padding: 22px 16px; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
-.sy-n { font-size: 13px; letter-spacing: .08em; color: #ff8ad8; } .sy-q { font-size: 24px; line-height: 1.4; word-break: keep-all; }
+.sy-n { font-size: 13px; letter-spacing: .08em; color: #ff8ad8; } .sy-q { font-size: 24px; line-height: 1.4; word-break: keep-all; text-wrap: balance; }
 .sy-in p { margin: 0; font-size: 14px; line-height: 1.6; color: #c9c0dc; } .sy-in p b { color: #ffd84a; font-weight: normal; }
-.sy-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
-.sy-btns button { font: inherit; font-size: 20px; min-height: 92px; padding: 10px; color: #1c1624; background: var(--c); border: 3px solid #0b0a1a; box-shadow: 0 5px 0 #000; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; word-break: keep-all; }
+.sy-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 100%; } .sy-btns.n3 button:last-child { grid-column: 1 / -1; }
+.sy-btns button { font: inherit; font-size: 20px; min-height: 92px; padding: 10px; color: #1c1624; background: var(--c); border: 3px solid #0b0a1a; box-shadow: 0 5px 0 #000; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; word-break: keep-all; text-wrap: balance; overflow-wrap: anywhere; }
 .sy-btns button.on { outline: 4px solid #fff; transform: translateY(3px); box-shadow: 0 2px 0 #000; }
 .sy-btns button:disabled { opacity: .35; } .sy-btns button.best { opacity: 1; outline: 5px solid #fff; box-shadow: 0 0 24px var(--c); }
 .sy-btns button small { font-size: 14px; }
-.sy-btns.long button { font-size: 16px; line-height: 1.3; word-break: keep-all; text-wrap: balance; }
+.sy-btns.long button { font-size: 16px; line-height: 1.3; } .sy-btns.xl button { font-size: 15px; padding: 10px 6px; }
+.sy-tie { font-size: 15px; color: #1c1624; background: #ffd84a; padding: 2px 8px; }
 .sy-st { font-size: 15px; color: #c9c0dc; min-height: 1.4em; } .sy-st b { font-size: 22px; color: #ffd84a; font-weight: normal; }
 .sy-win { width: 100%; padding: 12px; background: #1c1630; border: 2px solid #3a2f52; display: flex; flex-direction: column; gap: 8px; align-items: center; }
 .sy-win small { font-size: 13px; color: #c9c0dc; } .sy-win div { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
@@ -784,14 +785,16 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
         mob.classList.toggle("syncing", !!q);
         sbox.hidden = !q;
         if (!q) return;
-        if (q.phase === "ready") { sbox.innerHTML = `<div class="sy-in"><div class="sy-n">SYNC TEST</div><div class="sy-q">🔗 싱크로율 테스트</div><p>① 질문이 나오면 <b>가장 많은 사람이 고를 것 같은 답</b>을 골라요.<br>② 공개하면 다 같이 고른 답으로 모여요.<br>③ 정답 자리에 <b>우리 테이블이 가장 많이 모이면 +100점!</b><br>말하면 반칙! 눈빛으로만 🤫</p></div>`; return; }
+        if (q.phase === "ready") { sbox.innerHTML = `<div class="sy-in"><div class="sy-n">SYNC TEST</div><div class="sy-q">🔗 싱크로율 테스트</div><p>① 질문이 나오면 <b>가장 많은 사람이 고를 것 같은 답</b>을 골라요.<br>② 공개하면 다 같이 고른 답으로 모여요.<br>③ 정답 자리에 <b>우리 테이블이 가장 많이 모이면 +100점!</b><br>답이 동점이면 모두 정답이에요.<br>말하면 반칙! 눈빛으로만 🤫</p></div>`; return; }
         const myT = me !== null ? tableOf(me) : "";
         if (q.phase === "end") { sbox.innerHTML = mobRank("RESULT", q.startScores || {}); return; }
-        const pick = syncPick[q.idx], rev = q.phase === "reveal";
+        const pick = syncPick[q.idx], rev = q.phase === "reveal", len = Math.max(...q.opts.map((o) => [...o].length));
+        // 정답 = 가장 많이 고른 답(동점이면 모두). 예전 서버 형식(best 하나)도 읽는다
+        const B = !rev ? [] : Array.isArray(q.bests) ? q.bests : q.best >= 0 && q.counts?.[q.best] ? [q.best] : [];
         sbox.innerHTML = `<div class="sy-in">${q.phase === "ask" ? timerTag(q.endAt, q.dur) : ""}<div class="sy-n">Q${q.idx + 1} / ${q.total}</div><div class="sy-q">${esc(q.q)}</div>
-          <div class="sy-btns n${q.opts.length}${q.opts.some((o) => [...o].length > 10) ? " long" : ""}">${q.opts.map((o, i) => `<button data-spick="${i}" class="${pick === i ? "on" : ""} ${rev && q.best === i ? "best" : ""}" style="--c:${SYNC_COLORS[i]}" ${rev ? "disabled" : ""}>${esc(o)}${rev ? `<small>${q.counts?.[i] ?? 0}명</small>` : ""}</button>`).join("")}</div>
-          ${rev ? `<div class="sy-win">${Object.keys(q.gain || {}).length ? `<small>정답에 가장 많이 모인 팀 · +100</small><div>${Object.keys(q.gain).map((t) => `<b class="${t === myT ? "me" : ""}">${esc(tableLabel(t))}</b>`).join("")}</div>${q.gain[myT] ? `<p>🎉 우리 테이블 +100점!</p>` : ""}` : `<small>점수 받은 팀이 없어요</small>`}</div>` : ""}
-          <div class="sy-st">${rev ? (pick === q.best ? "찌찌뽕! 🙌 나도 정답" : pick === undefined ? "안 골랐어요" : "아깝다 😅") : pick !== undefined ? "골랐어요! 바꿔도 돼요" : "모두가 고를 것 같은 답은?"}</div></div>`;
+          <div class="sy-btns n${q.opts.length}${len > 10 ? " long" : ""}${len > 15 ? " xl" : ""}">${q.opts.map((o, i) => `<button data-spick="${i}" class="${pick === i ? "on" : ""} ${B.includes(i) ? "best" : ""}" style="--c:${SYNC_COLORS[i]}" ${rev ? "disabled" : ""}>${esc(o)}${rev ? `<small>${q.counts?.[i] ?? 0}명</small>` : ""}</button>`).join("")}</div>
+          ${rev ? `<div class="sy-win">${B.length > 1 ? `<span class="sy-tie">🤝 동점! 정답이 ${B.length}개</span>` : ""}${Object.keys(q.gain || {}).length ? `<small>정답에 가장 많이 모인 팀 · +100</small><div>${Object.keys(q.gain).map((t) => `<b class="${t === myT ? "me" : ""}">${esc(tableLabel(t))}</b>`).join("")}</div>${q.gain[myT] ? `<p>🎉 우리 테이블 +100점!</p>` : ""}` : `<small>점수 받은 팀이 없어요</small>`}</div>` : ""}
+          <div class="sy-st">${rev ? (B.includes(pick) ? "찌찌뽕! 🙌 나도 정답" : pick === undefined ? "안 골랐어요" : "아깝다 😅") : pick !== undefined ? "골랐어요! 바꿔도 돼요" : "모두가 고를 것 같은 답은?"}</div></div>`;
       };
       sbox.addEventListener("click", async (e) => {
         const b = e.target.closest("[data-spick]"); if (!b || !syncState || syncState.phase !== "ask") return;

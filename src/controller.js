@@ -383,7 +383,8 @@ export function mountController({ entries, dock = null }) {
     if (sync.phase === "ready") return `<div class="rrow"><button class="big next" data-a="snext" ${busy ? "disabled" : ""}>Q1 ▶</button>${stop}</div>`;
     if (sync.phase === "end") { const sc = sync.scores || [], avg = sc.length ? Math.round(sc.reduce((a, b) => a + b, 0) / sc.length) : 0; return `<h3>최종 싱크로율 ${avg}%</h3><div class="rrow"><span style="flex:1"></span>${stop}</div>`; }
     const c = sync.opts.map(() => 0); Object.values(svotes).forEach((v) => { if (c[v] !== undefined) c[v]++; });
-    return `<h3>Q${sync.idx + 1}/${sync.total}${sync.phase === "reveal" ? ` · ${sync.rate}%` : ""}</h3><div class="qq">${esc(sync.q)}</div><div class="cnt">${sync.opts.map((o, i) => `${esc(o)} ${c[i]}`).join(" · ")}</div>
+    const B = sync.phase !== "reveal" ? [] : Array.isArray(sync.bests) ? sync.bests : sync.best >= 0 && sync.counts?.[sync.best] ? [sync.best] : []; // 정답(동점이면 여럿)에 ★
+    return `<h3>Q${sync.idx + 1}/${sync.total}${sync.phase === "reveal" ? ` · ${sync.rate}%${B.length > 1 ? ` · 동점 ${B.length}개` : ""}` : ""}</h3><div class="qq">${esc(sync.q)}</div><div class="cnt">${sync.opts.map((o, i) => `${B.includes(i) ? "★" : ""}${esc(o)} ${c[i]}`).join(" · ")}</div>
       <div class="rrow">${sync.phase === "ask" ? `<button class="big next" data-a="sreveal" ${busy ? "disabled" : ""}>👁 공개</button>` : `<button class="big next" data-a="snext" ${busy ? "disabled" : ""}>${sync.idx + 1 < sync.total ? `Q${sync.idx + 2} ▶` : "🏁"}</button>`}${stop}</div>`;
   }
   function renderSyncEdit() {
@@ -619,7 +620,7 @@ export function mountController({ entries, dock = null }) {
       busy = true; render();
       try {
         const r = await call("/api/sync/ctl", { action }); sync = r.sync; msg = "";
-        if (action === "reveal" && sync?.phase === "reveal") { const n = Object.keys(sync.gain || {}).length; msg = n ? `✓ ${n}개 테이블 +100점 반영` : "최다 답에 선 테이블이 없어요"; }
+        if (action === "reveal" && sync?.phase === "reveal") { const n = Object.keys(sync.gain || {}).length, nb = (sync.bests || []).length; msg = n ? `✓ ${nb > 1 ? `동점 정답 ${nb}개 · ` : ""}${n}개 테이블 +100점 반영` : nb ? "정답에 선 테이블이 없어요" : "아무도 고르지 않았어요"; }
         if (action !== "reveal") svotes = {};
       } catch (err) { msg = err.message === "forbidden" ? "" : "광장에 보내지 못했어요."; }
       setTimeout(() => { busy = false; render(); }, 900); render();
