@@ -25,6 +25,7 @@ import { mountController } from "./controller.js";
 import { playIntro, closeIntro, revealIntro, INTROS } from "./intros.js";
 import { startPixmoji, fillPixText } from "./pixmoji.js";
 import { createGiftMaster } from "./giftmaster.js";
+import { createCredits } from "./credits.js";
 import { allTables, tableLabel, raceNow, adminKey, API, ALL, MAX, sortedByName, avatarURL, mountEntry, connectLive, sendJoin, sendCheers, resetAll, styleOf, chatItemHTML } from "./joinform.js";
 
 const H = 360;
@@ -1253,6 +1254,7 @@ function onChat(m) {
 // ---------- 시상식: 빨간 커튼 무대 (어드민 컨트롤러가 재생) ----------
 const showEl = $("#show"), showCard = showEl.querySelector(".sh-card");
 const curtain = createCurtain(showEl.querySelector(".curtain"));
+const credits = createCredits(showEl); // 🎬 엔딩 크레딧 화면(전사자 명단은 staff.js)
 let showCur = null, showChain = Promise.resolve();
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const HAPPY = ["감사합니다! 🙏", "제가요?! 😆", "와 대박!", "팀원들 덕분이에요!", "내년에도 열심히!", "기분 최고 ✨", "상금은요? 💰", "엄마 나 상 받았어!", "꺅! 🎉", "눈물 날 것 같아요 🥹", "다 같이 받은 상이에요!", "사랑합니다 💖"];
@@ -1387,6 +1389,7 @@ async function closeCurtain() {
   flushLeaves(); // 게임에서 넘어올 때: 커튼이 덮은 뒤 게임 화면 정리
   await Promise.race([done, wait(250)]);
   closeIntro(); // 이전 메뉴의 인트로 장면은 커튼이 닫힌 뒤 걷는다
+  credits.stop(); // 엔딩 크레딧도 커튼 뒤에서 걷는다
 }
 function openCurtain() { sfx.curtain(); showEl.classList.remove("closed"); return curtain.open(); }
 async function doShow(sh) {
@@ -1402,6 +1405,7 @@ async function doShow(sh) {
   }
   if (sh.kind === "upleaders") return doUpl(sh, isNew);
   if (sh.kind === "gift") return doGift(sh, isNew);
+  if (sh.kind === "credits") return doCredits(sh, isNew);
   if (sh.kind === "cover") {
     if (!isNew) return;
     showCur = { ...sh, step: 0 };
@@ -1640,6 +1644,16 @@ async function doGift(sh, isNew) {
   }
   showCard.innerHTML = giftHTML(showCur);
 }
+// ---------- 🎬 엔딩 크레딧: ① 상영 ② 타이틀 복귀(NEW GAME 잠금 해제) ③ NEW GAME (화면은 credits.js) ----------
+async function doCredits(sh, isNew) {
+  if (!isNew) { showCur = { ...sh }; return credits.step(sh); }
+  showCur = { ...sh };
+  await closeCurtain();
+  stopRace(); cancelAnimationFrame(walkRaf); walkRaf = 0; walkers = []; stopPix();
+  showEl.classList.remove("up", "mt", "s0", "s1", "s2", "s3"); showCard.innerHTML = "";
+  showEl.classList.add("on"); credits.start(sh);
+  sfx.drumroll(0.5); await wait(450); openCurtain();
+}
 async function doUpl(sh, isNew) {
   if (isNew) {
     showCur = { ...sh, step: 0 };
@@ -1663,7 +1677,7 @@ async function doUpl(sh, isNew) {
   if (sh.step === 0) { cancelAnimationFrame(walkRaf); walkRaf = 0; walkers = []; showCard.querySelectorAll(".up-c .pp").forEach((e) => { e.classList.remove("here", "go"); e.style.transform = ""; }); }
   if (sh.step === 2) sfx.fanfare();
 }
-function applyShow(sh) { if (document.body.classList.contains("awarding") !== !!sh) { document.body.classList.toggle("awarding", !!sh); resize(); } if (sh && officeOn) { officeOn = false; setTv(false); for (const r of people) if (r.seat?.office || r.seat?.leave) r.seat = null; document.body.classList.toggle("office", officeOn), $("#presT").textContent = "송년회 참석 중"; $("#waitT").textContent = "아직 도착 전"; } setTrack(sh ? "award" : quizOn() ? "quiz" : "carol"); showChain = showChain.then(() => doShow(sh)).catch(() => {}); }
+function applyShow(sh) { if (document.body.classList.contains("awarding") !== !!sh) { document.body.classList.toggle("awarding", !!sh); resize(); } if (sh && officeOn) { officeOn = false; setTv(false); for (const r of people) if (r.seat?.office || r.seat?.leave) r.seat = null; document.body.classList.toggle("office", officeOn), $("#presT").textContent = "송년회 참석 중"; $("#waitT").textContent = "아직 도착 전"; } setTrack(sh ? (sh.kind === "credits" ? "ending" : "award") : quizOn() ? "quiz" : "carol"); showChain = showChain.then(() => doShow(sh)).catch(() => {}); }
 
 // ---------- 기본 메뉴: OX 퀴즈 ----------
 var quizSt = { q: null, votes: {}, dollFront: false };

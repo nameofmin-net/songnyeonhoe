@@ -17,10 +17,11 @@ const STEPS_COVER = [["표지", "시상 앞 타이틀 화면"]];
 const STEPS_LONG = [["상 이름", "N년 장기근속상"], ["수상자", "상금 · 수상자 · 축하"], ["설명", "설명 타이틀 · 설명"]];
 const STEPS_GIFT = [["선물", "번호를 눌러 열기"]];
 const STEPS_SPECIAL = [["애니메이션", "상 이름 · 마지막 장면 반복"], ["공개", "수상자 등장 · 이름 공개"], ["축하", "상 이름 · 수상자 · 축하"]];
+const STEPS_CREDITS = [["상영", "시상 · 함께한 사람들 · THANK YOU"], ["타이틀", "NEW GAME 잠금 해제"], ["NEW GAME", "로딩 → 2027 새 게임 타이틀"]];
 // 공로상에 시작 애니메이션이 있으면 수상자는 애니메이션 속에 나오므로 '수상자' 단계를 건너뛴다(상 이름 → 상 설명)
 export const skipWho = (m) => !!(m && m.kind === "merit" && m.intro);
 const STEPS_MERIT_INTRO = [STEPS_MERIT[0], STEPS_MERIT[2]];
-export const stepsOf = (kind) => (kind === "upleaders" ? STEPS_UPL : kind === "cover" ? STEPS_COVER : kind === "gift" ? STEPS_GIFT : kind === "longsvc" ? STEPS_LONG : kind === "special" ? STEPS_SPECIAL : STEPS_MERIT);
+export const stepsOf = (kind) => (kind === "upleaders" ? STEPS_UPL : kind === "cover" ? STEPS_COVER : kind === "gift" ? STEPS_GIFT : kind === "longsvc" ? STEPS_LONG : kind === "special" ? STEPS_SPECIAL : kind === "credits" ? STEPS_CREDITS : STEPS_MERIT);
 const COVERS = ["프로젝트 공로상", "특별상", "장기근속상", "올해의 유플리더스", "휴식타임"];
 // 올해의 유플리더스 상 목록(상금 기본값). 설명은 행사 자료에 있는 루키만 미리 채움.
 export const UPL_AWARDS = [
@@ -85,8 +86,8 @@ const CSS = `
 .ctl .steps div.cur { color: #1c1624; background: #ffd84a; border-color: #fff3b0; }
 .ctl .remote .next { font-size: 20px; padding: 20px; }
 .ctl .remote .row { display: flex; gap: 8px; } .ctl .remote .row button { flex: 1; }
-.ctl .ktabs { display: flex; border: 2px solid #4a3f6a; }
-.ctl .ktabs button { flex: 1; font: inherit; font-size: 14px; padding: 11px 6px; background: #15101f; color: #9a90b0; border: 0; cursor: pointer; }
+.ctl .ktabs { display: flex; flex-wrap: wrap; border: 2px solid #4a3f6a; }
+.ctl .ktabs button { flex: 1 0 auto; white-space: nowrap; font: inherit; font-size: 14px; padding: 11px 6px; background: #15101f; color: #9a90b0; border: 0; cursor: pointer; }
 .ctl .ktabs button.on { background: #2f50d8; color: #fff; }
 .ctl .ktabs button.on.m { background: #ffd84a; color: #1c1624; }
 .ctl .awards { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -247,7 +248,7 @@ export function mountController({ entries, dock = null }) {
     if (view === "score") return renderScore();
     if (view === "cho") return renderChoEdit();
     const m = show && menus.find((x) => x.sid === show.sid), pc = el.classList.contains("pc");
-    const tagOf = (k) => (k === "upleaders" ? ["u", "🏆"] : k === "cover" ? ["c", "📜"] : k === "gift" ? ["c", "🎁"] : k === "longsvc" ? ["c", "🎖"] : k === "special" ? ["", "⭐"] : ["", "🏅"]);
+    const tagOf = (k) => (k === "upleaders" ? ["u", "🏆"] : k === "cover" ? ["c", "📜"] : k === "gift" ? ["c", "🎁"] : k === "longsvc" ? ["c", "🎖"] : k === "special" ? ["", "⭐"] : k === "credits" ? ["c", "🎬"] : ["", "🏅"]);
     const qst = quiz ? (quiz.phase === "end" ? "끝" : quiz.phase === "award" ? "점수" : quiz.phase === "ready" ? "대기" : `Q${quiz.idx + 1}`) : `${quizQs.length}문제`;
     const G = {
       quiz: () => `<div class="bi" data-tok="g:quiz">
@@ -454,8 +455,8 @@ export function mountController({ entries, dock = null }) {
       <div class="ctl-head"><b>${draft.sid ? "메뉴 수정" : "새 메뉴"}</b>${kbHint()}<button data-a="back">취소</button></div>
       <div class="ctl-body ed-b">
         <div class="ed"><div class="ed-l">
-        <div class="ktabs"><button data-a="kind" data-v="merit" class="m ${draft.kind === "merit" ? "on" : ""}">🏅 공로상</button><button data-a="kind" data-v="special" class="${draft.kind === "special" ? "on" : ""}">⭐ 특별상</button><button data-a="kind" data-v="upleaders" class="${draft.kind === "upleaders" ? "on" : ""}">🏆 유플리더스</button><button data-a="kind" data-v="cover" class="${draft.kind === "cover" ? "on" : ""}">📜 표지</button><button data-a="kind" data-v="longsvc" class="${draft.kind === "longsvc" ? "on" : ""}">🎖 장기근속</button><button data-a="kind" data-v="gift" class="${draft.kind === "gift" ? "on" : ""}">🎁 선물</button></div>
-        ${draft.kind === "upleaders" ? uplFormHTML() : draft.kind === "cover" ? coverFormHTML() : draft.kind === "gift" ? giftFormHTML() : draft.kind === "longsvc" ? longFormHTML() : draft.kind === "special" ? specialFormHTML() : meritFormHTML()}
+        <div class="ktabs"><button data-a="kind" data-v="merit" class="m ${draft.kind === "merit" ? "on" : ""}">🏅 공로상</button><button data-a="kind" data-v="special" class="${draft.kind === "special" ? "on" : ""}">⭐ 특별상</button><button data-a="kind" data-v="upleaders" class="${draft.kind === "upleaders" ? "on" : ""}">🏆 유플리더스</button><button data-a="kind" data-v="cover" class="${draft.kind === "cover" ? "on" : ""}">📜 표지</button><button data-a="kind" data-v="longsvc" class="${draft.kind === "longsvc" ? "on" : ""}">🎖 장기근속</button><button data-a="kind" data-v="gift" class="${draft.kind === "gift" ? "on" : ""}">🎁 선물</button><button data-a="kind" data-v="credits" class="${draft.kind === "credits" ? "on" : ""}">🎬 엔딩</button></div>
+        ${draft.kind === "upleaders" ? uplFormHTML() : draft.kind === "cover" ? coverFormHTML() : draft.kind === "gift" ? giftFormHTML() : draft.kind === "longsvc" ? longFormHTML() : draft.kind === "special" ? specialFormHTML() : draft.kind === "credits" ? creditsFormHTML() : meritFormHTML()}
         </div>${ppl ? `<div class="ed-r">${ppl}</div>` : ""}</div>
         <div class="msg">${esc(msg)}</div>
         <div class="cta-c">${draft.sid ? `<button class="ghost del" data-a="del" data-sid="${draft.sid}" ${busy ? "disabled" : ""}>🗑 삭제</button>` : ""}<button class="big" data-a="save" ${busy ? "disabled" : ""}>저장</button></div>
@@ -506,6 +507,14 @@ export function mountController({ entries, dock = null }) {
         <div class="f">빠른 선택<div class="awards">${COVERS.map((n) => `<button data-a="cover" data-v="${esc(n)}" class="${draft.title === n ? "on" : ""}">${esc(n)}</button>`).join("")}</div></div>
         <label class="f">제목<input type="text" data-f="title" maxlength="40" value="${esc(draft.title)}" placeholder="예) 장기근속상"></label>
         <label class="f">메뉴명<input type="text" data-f="name" maxlength="30" value="${esc(draft.name)}" placeholder="비우면 자동"></label>`;
+  }
+  // 🎬 엔딩 크레딧: 수상자·전 직원 이름은 자동(시상 메뉴·명단에서). 첫 화면 제목과 마지막 새 게임 타이틀만 정한다
+  function creditsFormHTML() {
+    return `
+        <p class="f" style="margin:0;font-size:13px;line-height:1.6;color:#9a90b0">① 상영: 시상(등록된 상·수상자) → 함께한 사람들(전 직원) → THANK YOU 순서로 약 90초 동안 올라가요.<br>② 타이틀: NEW GAME 자물쇠가 풀려요. ③ NEW GAME: 대표님이 누르는 순간 → 새 게임 타이틀.</p>
+        <label class="f">첫 화면 제목<input type="text" data-f="title" maxlength="40" value="${esc(draft.title)}" placeholder="1회차 CLEAR"></label>
+        <label class="f">새 게임 타이틀 <small style="color:#7a7090">③ 마지막 화면 큰 글씨. 비우면 2027</small><input type="text" data-f="sub" maxlength="24" value="${esc(draft.sub)}" placeholder="예) AX GAME CHANGER"></label>
+        <label class="f">메뉴명<input type="text" data-f="name" maxlength="30" value="${esc(draft.name)}" placeholder="비우면 엔딩 크레딧"></label>`;
   }
   // ⭐ 특별상: 애니메이션이 상 이름 → 문구(한 줄씩 장면에 맞춰) → 수상자·상 이름 공개 순서로 보여 준다
   function specialFormHTML() {
@@ -665,7 +674,7 @@ export function mountController({ entries, dock = null }) {
     if (a === "qreveal") return qctl("reveal");
     if (a === "qnext") return qctl("next");
     if (a === "qstop") return qctl("stop");
-    if (a === "kind") { draft.kind = b.dataset.v; if (draft.kind === "longsvc" && !draft.title) draft.title = "장기근속상"; if (draft.kind === "gift" && !draft.giftRows) draft.giftRows = [{ n: 1, name: "", src: "" }]; return renderEdit(); }
+    if (a === "kind") { draft.kind = b.dataset.v; if (draft.kind === "longsvc" && !draft.title) draft.title = "장기근속상"; if (draft.kind === "gift" && !draft.giftRows) draft.giftRows = [{ n: 1, name: "", src: "" }]; if (draft.kind === "credits" && !draft.title) draft.title = "1회차 CLEAR"; return renderEdit(); }
     if (a === "gadd") { const rows = draft.giftRows; rows.push({ n: rows.reduce((m, r) => Math.max(m, +r.n || 0), 0) + 1, name: "", src: "" }); renderEdit(); el.querySelector(".ctl-body").scrollTop = 1e6; return; }
     if (a === "gdel") { draft.giftRows.splice(+b.dataset.i, 1); const sc = el.querySelector(".ctl-body").scrollTop; renderEdit(); el.querySelector(".ctl-body").scrollTop = sc; return; }
     if (a === "cover") { draft.title = b.dataset.v; const sc = el.querySelector(".ctl-body").scrollTop; renderEdit(); el.querySelector(".ctl-body").scrollTop = sc; return; }
@@ -707,6 +716,10 @@ export function mountController({ entries, dock = null }) {
         draft.gifts = rows.map((r) => ({ n: +r.n, name: String(r.name).trim(), keep: !!r.keep && !r.imgData, imgData: r.imgData || undefined }));
         draft.people = [];
         if (!draft.name.trim()) draft.name = draft.title.trim();
+      } else if (draft.kind === "credits") {
+        if (!draft.title.trim()) draft.title = "1회차 CLEAR";
+        if (!draft.name.trim()) draft.name = "엔딩 크레딧";
+        draft.people = [];
       } else if (draft.kind === "cover") {
         if (!draft.title.trim()) { msg = "제목을 적거나 골라 주세요."; return renderEdit(); }
         if (!draft.name.trim()) draft.name = draft.title.trim() + " 표지";
