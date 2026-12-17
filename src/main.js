@@ -40,6 +40,12 @@ if (FULL) document.body.classList.add("full");
 const W = (() => { if (FULL) return 640; const aw = innerWidth - 24 - LEFTW - 300 - 24, ah = innerHeight - 20; if (innerWidth < 1000) return 640; return Math.max(400, Math.min(760, Math.round((H * aw / ah) / 2) * 2)); })();
 setQuizW(W);
 const CX = W / 2, FY = 216; // 광장 중심
+// 📱 입장 QR 배지(TV 전체 화면만, 광장 좌표): 왼쪽 아래 화단 위. 게임·시상 중엔 숨김
+// 배지 자리(+이름표 몫)로는 사람이 걸어 들어가지 않는다(blocked) — 배지가 캐릭터·글자를 가리지 않게
+const QRB = FULL ? { x0: 4, y0: 262, x1: 76, y1: 356 } : null;
+const inQR = (x, y) => !!QRB && x < QRB.x1 + 10 && y > QRB.y0 - 8;
+const qrShown = () => !!QRB && !document.body.classList.contains("awarding") && !document.body.classList.contains("scoring");
+let qrVis = false; // 지금 배지가 떠 있는지(tick이 장면에 맞춰 켜고 끈다)
 const TY = 148; // 대형 트리 밑동(위쪽 12시 방향, 예전 단상 자리)
 const params = new URLSearchParams(location.search);
 // 휴대폰에서는 광장 대신 입장(채팅) 페이지로
@@ -227,6 +233,7 @@ function buildProps() {
 function blocked(x, y) {
   if (typeof quizSt !== "undefined" && quizSt.q) return x < 12 || x > W - 12 || y < WALL + 16 || y > H - 6;
   if (x < 12 || x > W - 12 || y < FLOOR_TOP + 10 || y > H - 6) return true;
+  if (inQR(x, y)) return true;
   if (officeOn) {
     for (const b of OFFICE.blocks) if (x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]) return true;
     const t = OFFICE.tree; return (((x - t.x) / 62) ** 2 + ((y - t.y + 8) / 16) ** 2 < 1);
@@ -316,7 +323,8 @@ class Resident {
     return s;
   }
   get busy() { return this.state === "chat" || this.state === "ride" || this.fx.some((f) => f.loop); }
-  say(text, dur) { this.speech = { text, until: performance.now() / 1000 + (dur ?? 2.4 + text.length * 0.09) }; }
+  // prio 1 = 사람이 직접 한 말(채팅·입장 인사·이모티콘), 0 = 저절로 나오는 잡담(자리가 없으면 생략됨 — drawOverlay)
+  say(text, dur, prio = 0) { const now = performance.now() / 1000; this.speech = { text, until: now + (dur ?? 2.4 + text.length * 0.09), at: now, prio }; }
   pop(kind) { this.icon = { kind: kind ?? choose(ICON_KEYS), t: 0, dur: rnd(1.8, 2.8) }; }
   play(mod, loop, dur) {
     const fx = createFx(mod, { x: Math.round(this.x), y: Math.round(this.y), actor: this.actor, seed: this.d.id * 7 + Math.floor(Math.random() * 99) });
@@ -338,10 +346,11 @@ class Resident {
     }
   }
   pickTarget() {
+    const stuck = blocked(this.x, this.y); // 막힌 곳(QR 배지 자리 등)에 들어와 있으면 길 검사 없이 빠져나간다
     for (let i = 0; i < 30; i++) {
       const a = Math.random() * Math.PI * 2, d = rnd(30, 150);
       const tx = this.x + Math.cos(a) * d, ty = this.y + Math.sin(a) * d * 0.7;
-      if (!blocked(tx, ty) && clearPath(this.x, this.y, tx, ty)) { this.tx = tx; this.ty = ty; return true; }
+      if (!blocked(tx, ty) && (stuck || clearPath(this.x, this.y, tx, ty))) { this.tx = tx; this.ty = ty; return true; }
     }
     return false;
   }
@@ -379,7 +388,7 @@ class Resident {
       if (this.entering > 1.75) {
         this.entering = undefined;
         this.play(confetti, false); sfx.pop();
-        if (this.message) this.say(this.message, 7);
+        if (this.message) this.say(this.message, 7, 1);
       }
       return;
     }
@@ -396,6 +405,8 @@ class Resident {
     if (this.state === "ride") return; // 업혀 가는 중: 위치는 npcRide()가 정한다
     if (this.seat && this.state !== "chat") { this.seatLogic(dt); return; }
     if (this.state === "walk") {
+      // 자리(시상식 좌석 등)로 걸어가던 중 자리가 풀리면 목표가 없다 → 그대로 두면 좌표가 NaN이 돼 캐릭터가 사라지고 트리 폭발 때 멈춤
+      if (!Number.isFinite(this.tx + this.ty)) { this.tx = this.x; this.ty = this.y; }
       const dx = this.tx - this.x, dy = this.ty - this.y, d = Math.hypot(dx, dy);
       if (d < 1.5) { this.state = "idle"; this.timer = rnd(1.2, 4.5); if (Math.random() < 0.55) this.dir = 0; if (Math.random() < 0.6) this.react(); return; }
       const vx = (dx / d) * this.speed, vy = (dy / d) * this.speed;
@@ -406,7 +417,7 @@ class Resident {
         const ex = nx - o.x, ey = (ny - o.y) * 1.6, e = Math.hypot(ex, ey);
         if (e > 0 && e < 10) { nx += (ex / e) * 12 * dt; ny += (ey / e) * 8 * dt; }
       }
-      if (!blocked(nx, ny)) { this.x = nx; this.y = ny; } else { this.state = "idle"; this.timer = rnd(0.3, 1); }
+      if (!blocked(nx, ny) || blocked(this.x, this.y)) { this.x = nx; this.y = ny; } else { this.state = "idle"; this.timer = rnd(0.3, 1); }
       if (Math.abs(vx) > Math.abs(vy) * 0.9) { this.dir = 2; this.flip = vx < 0; } else this.dir = vy > 0 ? 0 : 1;
       if (Math.random() < dt * (this.d.npc ? 0.09 : 0.04)) this.say(choose(gameLines() || this.d.lines || LINES));
     } else if (this.state === "chat") {
@@ -481,14 +492,14 @@ class Resident {
     this.state = "idle"; this.dir = 0; this.flip = false; this.pending = null;
     const hold = (t) => (this.timer = Math.max(this.timer, t));
     if (kind === "cheers") { this.play(beer, false); sfx.cheers(); this.hop = 0.5; hold(1.9); }
-    else if (kind === "wave") { this.say("안녕하세요! 👋", 2.6); this.hop = 0.6; hold(1.6); }
+    else if (kind === "wave") { this.say("안녕하세요! 👋", 2.6, 1); this.hop = 0.6; hold(1.6); }
     else if (kind === "heart") { this.play(charmed, true, 2.4); hold(2.4); }
     else if (kind === "party") { this.play(confetti, false); sfx.pop(); this.pop("star"); this.hop = 0.6; hold(2.6); }
     else if (kind === "dance") { this.dance = 2.6; this.pop("note"); hold(2.6); }
-    else if (kind === "laugh") { this.say("ㅋㅋㅋㅋㅋ", 2.2); this.pop("sweat"); this.hop = 0.9; hold(1.6); }
+    else if (kind === "laugh") { this.say("ㅋㅋㅋㅋㅋ", 2.2, 1); this.pop("sweat"); this.hop = 0.9; hold(1.6); }
     else if (kind === "wow") { this.play(exclamation, false); hold(1.4); }
     else if (kind === "sleepy") { this.play(sleep, true, 3.2); hold(3.2); }
-    else if (kind === "focus") { this.say("집중!!! 📢", 2.8); this.hop = 0.9; this.play(confetti, false); hold(2.4); focusBlast(this); }
+    else if (kind === "focus") { this.say("집중!!! 📢", 2.8, 1); this.hop = 0.9; this.play(confetti, false); hold(2.4); focusBlast(this); }
     else if (kind === "kick") kickStart(this, people.find((p) => p.d.id === m?.target));
   }
   /** 복장 변경: 변신 이펙트를 틀고, 섬광이 가장 밝을 때 새 옷으로 바꾼다 */
@@ -616,7 +627,7 @@ function pixelBox(c, x, y, w, h, u, fill, ink) {
   c.fillStyle = fill;
   c.fillRect(x + u, y + u, w - 2 * u, h - 2 * u);
 }
-function wrap(c, text, maxW) {
+function wrap(c, text, maxW, max = 3) {
   if (c.measureText(text).width <= maxW) return [text];
   const out = []; let cur = "";
   for (const word of text.split(/(?<= )/)) {
@@ -628,56 +639,108 @@ function wrap(c, text, maxW) {
     }
   }
   if (cur.trim()) out.push(cur.trimEnd());
-  return out.slice(0, 3);
+  if (out.length <= max) return out;
+  // 줄이 넘치면 마지막 줄 끝을 …로(말이 잘린 걸 알 수 있게)
+  let l = [...out[max - 1]];
+  while (l.length && c.measureText(l.join("") + "…").width > maxW) l.pop();
+  return [...out.slice(0, max - 1), l.join("").trimEnd() + "…"];
 }
+const hitBox = (a, x, y, w, h) => x < a[0] + a[2] && x + w > a[0] && y < a[1] + a[3] && y + h > a[1];
 function drawOverlay() {
-  const c = octx, u = Math.max(1, Math.round(S / 1.5));
+  const c = octx, u = Math.max(1, Math.round(S / 1.5)), SWp = W * S, SHp = H * S;
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
   c.clearRect(0, 0, ov.width, ov.height);
   c.textAlign = "center"; c.textBaseline = "middle";
-  const big = S >= 4 ? 22 : S >= 2 ? 15 : 11;
-  const small = S >= 4 ? 15 : S >= 2 ? 11 : 10;
+  // TV 전체 화면: 글자도 무대 크기에 비례(어느 해상도든 1920×1080과 같은 구도). 그 밖(관리자 PC·휴대폰)은 읽히는 최소 크기 유지
+  const big = FULL ? Math.round(S * 6) : S >= 4 ? 22 : S >= 2 ? 15 : 11;
+  const small = FULL ? S * 3.7 : S >= 4 ? 15 : S >= 2 ? 11 : 10;
   const nameF = Math.round(small * 1.3), talkF = Math.round(small * 1.5);
+  const placed = []; // 말풍선끼리 겹치지 않게 이미 놓인 사각형(현수막·말풍선)
+  // 왼쪽 아래 QR 배지가 떠 있으면 그 높이의 글자는 배지 오른쪽으로 비켜 선다
+  const qr = qrVis ? QRB : null, minX = (y) => (qr && y > qr.y0 * S ? qr.x1 * S + 4 : 4);
 
-  // 현수막(퀴즈 운동장에선 숨김)
-  if (!quizVis && !officeOn) {
+  // 현수막(퀴즈 운동장·싱크로율 스튜디오에선 숨김 — 문제 띠 뒤로 비쳐 보임)
+  if (!quizVis && !officeOn && !(syncSt.vis && syncSt.scene)) {
     const cx = CX * S, cy = 30 * S;
     c.font = `bold ${big}px Galmuri14, "Apple SD Gothic Neo", sans-serif`;
     const t = "🎉 2026 U PLEAT 송년회 🎉", tw = c.measureText(t).width + 24;
     pixelBox(c, cx - tw / 2, cy - big * 0.9, tw, big * 1.8, u * 2, "#b8332f", "#1c1624");
-    c.fillStyle = "#ffe08a"; fillPixText(c, t, cx, cy + 1, parseFloat(c.font) || 12);
+    c.fillStyle = "#ffe08a"; fillPixText(c, t, cx, cy + 1, big);
+    placed.push([cx - tw / 2, cy - big * 0.9, tw, big * 1.8]);
+  }
+
+  // 게임 문제 띠(OX·싱크로율) 밑으로는 잡담 말풍선을 띄우지 않는다(띠가 캔버스 위에 덮여 글자가 잘림)
+  if (!rot && (quizVis || syncSt.vis)) {
+    const o = ov.getBoundingClientRect();
+    for (const el of [$("#quizBar"), $("#syncBar")]) if (el && !el.hidden && el.offsetWidth) { const b = el.getBoundingClientRect(); placed.push([b.left - o.left, b.top - o.top, b.width, b.height]); }
   }
 
   const list = [...people].sort((a, b) => a.y - b.y);
-  // 이름표
+  // 이름표: 서로 겹치면 양옆으로 벌린다(각자 이름표 폭의 60%까지, 부드럽게 이동)
   c.font = `${nameF}px Galmuri14, "Apple SD Gothic Neo", sans-serif`;
+  const tags = [];
   for (const r of list) {
-    if (r.hidden || r.zapped || r.state === "ride" || r.state === "sit") continue;
-    const x = r.x * S, y = (r.y + 3) * S + nameF * 0.6;
+    if (r.hidden || r.zapped || r.state === "ride" || r.state === "sit" || !Number.isFinite(r.x + r.y)) { r.tagDx = undefined; continue; }
     const label = quizVis && !r.d.npc ? `${String(r.d.id + 1).padStart(3, "0")} ${r.name}` : r.name;
-    const tw = c.measureText(label).width + 10;
+    const h = Math.round(nameF * 1.3), y = Math.min((r.y + 3) * S + nameF * 0.6, SHp - h * 0.55); // 맨 아래 줄도 화면 밖으로 안 잘리게
+    tags.push({ r, label, x: r.x * S, y, w: c.measureText(label).width + 10, h, dx: 0 });
+  }
+  for (let k = 0; k < 3; k++) for (let i = 0; i < tags.length; i++) for (let j = i + 1; j < tags.length; j++) {
+    const a = tags[i], b = tags[j];
+    if (Math.abs(a.y - b.y) >= (a.h + b.h) / 2) continue;
+    const ax = a.x + a.dx, bx = b.x + b.dx, o = (a.w + b.w) / 2 + 2 - Math.abs(ax - bx);
+    if (o <= 0) continue;
+    const sg = ax < bx || (ax === bx && a.r.d.id < b.r.d.id) ? 1 : -1;
+    a.dx -= (sg * o) / 2; b.dx += (sg * o) / 2;
+  }
+  for (const t of tags) {
+    const lim = t.w * 0.6, dx = Math.max(-lim, Math.min(lim, t.dx));
+    t.r.tagDx = t.r.tagDx === undefined ? dx : t.r.tagDx + (dx - t.r.tagDx) * 0.25;
+    const x = (t.fx = Math.max(minX(t.y + t.h / 2) + t.w / 2, Math.min(SWp - t.w / 2 - 2, t.x + t.r.tagDx)));
     c.fillStyle = "rgba(20,14,30,0.72)";
-    c.fillRect(Math.round(x - tw / 2), Math.round(y - nameF * 0.62), Math.round(tw), Math.round(nameF * 1.3));
-    c.fillStyle = r.d.npc ? "#ffd84a" : r.style.gender === "M" ? "#a8d4ff" : "#ffc2dc";
-    fillPixText(c, label, x, y + 1, parseFloat(c.font) || 12);
+    c.fillRect(Math.round(x - t.w / 2), Math.round(t.y - nameF * 0.62), Math.round(t.w), t.h);
+    c.fillStyle = t.r.d.npc ? "#ffd84a" : t.r.style.gender === "M" ? "#a8d4ff" : "#ffc2dc";
+    fillPixText(c, t.label, x, t.y + 1, nameF);
   }
-  // 말풍선
+  // 말풍선: 사람이 직접 한 말(채팅·입장 인사)을 먼저, 오래된 것부터 자리를 잡는다.
+  // 직접 한 말은 다른 말풍선과 겹치면 위로 비켜 쌓고(긴 꼬리), 저절로 나온 잡담은 자리가 없으면 생략한다.
   c.font = `${talkF}px Galmuri14, "Apple SD Gothic Neo", sans-serif`;
-  for (const r of list) {
-    if (!r.speech || r.zapped) continue;
-    const x = r.x * S, top = (r.y - PH - 4 - (r.state === "ride" ? r.lift + 2 : 0)) * S - (r.icon ? 14 * S : 0) - (r.beering ? 18 * S : 0);
-    const lines = wrap(c, r.speech.text, talkF * 11), lh = talkF * 1.35;
-    const tw = Math.max(...lines.map((l) => c.measureText(l).width)) + talkF * 1.4, th = lh * lines.length + talkF * 0.8;
-    const bx = Math.round(Math.min(Math.max(x - tw / 2, 4), W * S - tw - 4)), by = Math.round(top - th - 6 * u);
-    pixelBox(c, bx, by, tw, th, u * 2, "#ffffff", "#1c1624");
-    // 꼬리
-    c.fillStyle = "#1c1624";
-    c.fillRect(Math.round(x - 3 * u), by + th - u, 6 * u, 3 * u); c.fillRect(Math.round(x - u), by + th + 2 * u, 2 * u, 2 * u);
-    c.fillStyle = "#ffffff"; c.fillRect(Math.round(x - 2 * u), by + th - 2 * u, 4 * u, 3 * u);
-    c.fillStyle = "#1c1624";
-    lines.forEach((l, i) => fillPixText(c, l, bx + tw / 2, by + th / 2 + 1 + (i - (lines.length - 1) / 2) * lh, talkF));
+  const bubs = list.filter((r) => r.speech && !r.zapped && !r.speech.skip).sort((a, b) => b.speech.prio - a.speech.prio || a.speech.at - b.speech.at), draw = [];
+  for (const r of bubs) {
+    const sp = r.speech, x = r.x * S, top = (r.y - PH - 4 - (r.state === "ride" ? r.lift + 2 : 0)) * S - (r.icon ? 14 * S : 0) - (r.beering ? 18 * S : 0);
+    if (sp.lf !== talkF) { sp.lf = talkF; sp.lines = wrap(c, sp.text, talkF * (sp.prio ? 13 : 11), sp.prio ? 5 : 3); sp.tw = Math.max(...sp.lines.map((l) => c.measureText(l).width)) + talkF * 1.4; }
+    const th = talkF * 1.35 * sp.lines.length + talkF * 0.8, tw = sp.tw;
+    const by0 = Math.max(2 * u, Math.round(top - th - 6 * u)), X = (f) => Math.round(Math.min(Math.max(x - tw / 2 + f * tw, minX(by0 + th)), SWp - tw - 4));
+    let bx = X(0), by = by0;
+    if (sp.prio) {
+      // 빈자리 찾기: 제자리 → 위로 한 칸씩 쌓기, 말한 사람이 말풍선 폭 안에 남는 만큼 좌우로도(가장 덜 움직이는 자리)
+      let best = null;
+      for (const f of [0, -0.45, 0.45]) for (let k = 0, cx = X(f), cy = by0, hit; k < 6; k++) {
+        if (!(hit = placed.find((p) => hitBox(p, cx, cy, tw, th)))) { const cost = by0 - cy + Math.abs(cx - bx) * 0.8; if (!best || cost < best[2]) best = [cx, cy, cost]; break; }
+        if ((cy = Math.round(hit[1] - th - 3 * u)) < 2 * u) break;
+      }
+      const [tx0, ty0] = best || [bx, by0]; // 어디에도 자리가 없으면 제자리(겹쳐도 말은 보이게)
+      sp.ox = sp.ox === undefined ? tx0 - bx : sp.ox + (tx0 - bx - sp.ox) * 0.3; sp.oy = sp.oy === undefined ? ty0 - by0 : sp.oy + (ty0 - by0 - sp.oy) * 0.3;
+      bx = Math.round(bx + sp.ox); by = Math.round(by0 + sp.oy);
+    } else if (placed.some((p) => hitBox(p, bx, by, tw, th))) { sp.skip = true; continue; }
+    placed.push([bx, by, tw, th]);
+    draw.push({ sp, bx, by, by0, tw, th, tx: Math.max(bx + 4 * u, Math.min(bx + tw - 4 * u, x)) }); // 꼬리는 말풍선 폭 안에서 말한 사람 쪽
   }
+  // 위로 비켜 쌓인 말풍선의 긴 꼬리를 먼저(다른 말풍선 뒤로 지나가게) 그린 뒤 말풍선들을 그린다
+  c.fillStyle = "#1c1624";
+  for (const d of draw) if (d.by0 - d.by > 4 * u) c.fillRect(Math.round(d.tx - u), d.by + d.th, 2 * u, d.by0 - d.by + 2 * u);
+  for (const { sp, bx, by, tw, th, tx } of draw) {
+    const fill = sp.prio ? "#fff6d6" : "#ffffff", lh = talkF * 1.35, n = sp.lines.length;
+    pixelBox(c, bx, by, tw, th, u * 2, fill, "#1c1624");
+    c.fillStyle = "#1c1624";
+    c.fillRect(Math.round(tx - 3 * u), by + th - u, 6 * u, 3 * u); c.fillRect(Math.round(tx - u), by + th + 2 * u, 2 * u, 2 * u);
+    c.fillStyle = fill; c.fillRect(Math.round(tx - 2 * u), by + th - 2 * u, 4 * u, 3 * u);
+    c.fillStyle = "#1c1624";
+    sp.lines.forEach((l, i) => fillPixText(c, l, bx + tw / 2, by + th / 2 + 1 + (i - (n - 1) / 2) * lh, talkF));
+  }
+  ovDbg = { placed, tags, S };
 }
+let ovDbg = null; // ?debug 점검용: 마지막 프레임의 말풍선·이름표 자리
 
 // ---------- 참석 명단 ----------
 let people = [];
@@ -735,6 +798,7 @@ function renderLists(highlight) {
   $("#presN").textContent = pres.length;
   const m = pres.filter(([id]) => ALL[id].style.gender === "M").length;
   $("#presMF").textContent = `남 ${m} · 여 ${pres.length - m}`;
+  $("#qrN").textContent = pres.length ? `지금 ${pres.length}명 참석 중` : "첫 번째로 입장해요!"; // TV 입장 QR 배지
   $("#waitList").innerHTML = !waiting.length ? `<li class="empty">모두 도착했어요 🎉</li>` : sortedByName(waiting).map((id) =>
     `<li><img src="${avatarURL(id, 2, true)}" alt=""><span class="nm ${ALL[id].style.gender}">${ALL[id].name}</span></li>`).join("");
   $("#presList").innerHTML = pres.length ? pres.map(([id, v]) =>
@@ -759,7 +823,7 @@ function arrive(id, message, { silent = false, at = Date.now() } = {}) {
       r.message = message;
       const st = styleOf(id);
       if (JSON.stringify(st) !== JSON.stringify(r.swap ? r.swap.st : r.style)) r.transformTo(st);
-      if (changed) r.say(message, 6);
+      if (changed) r.say(message, 6, 1);
     }
     renderLists(id);
     return;
@@ -857,6 +921,8 @@ function tick(nowMs) {
 
   frame.color.fill(0); frame.light.set(staticLight);
   const Q = quizVis, SY = !Q && syncSt.vis && syncSt.scene;
+  const qv = qrShown() && !Q && !SY; // 입장 QR 배지는 광장 장면에서만
+  if (qv !== qrVis) { qrVis = qv; $("#qrBadge").classList.toggle("on", qv); }
   if (Q) frame.light.set(quizScene.light); else if (SY) drawSyncLights(now); else { if (officeOn) frame.light.set(officeScene.light); drawGarland(now); }
   let dollY = 0;
   if (Q && quizSt.drop) {
@@ -1115,7 +1181,7 @@ setInterval(() => {
   if (!officeOn || ceremony?.on || quizVis) return;
   const used = people.filter((p) => p.seat?.office);
   if (used.length >= Math.min(OFFICE.seats.length, Math.ceil(people.length * 0.5))) return;
-  const free = OFFICE.seats.filter((q) => !used.some((p) => p.seat.x === q.x && p.seat.y === q.y));
+  const free = OFFICE.seats.filter((q) => !inQR(q.x, q.y) && !used.some((p) => p.seat.x === q.x && p.seat.y === q.y)); // QR 배지 밑 자리는 비움
   const cand = people.filter((p) => !p.seat && !p.d.npc && p.entering === undefined && (p.state === "walk" || p.state === "idle"));
   if (!free.length || !cand.length) return;
   const r = choose(cand), q = choose(free), inK = q.kind === "bar" || q.kind === "coffee" || q.kind === "water";
@@ -1176,7 +1242,7 @@ function focusBlast(me) {
 function kickStart(me, v) {
   if (!v || v === me || v.hidden || v.out || me.dash) { if (v && !v.out) launchOut(v, 1); else me.say("어디 갔지? 🤔", 2); return; }
   if (me.seat && !quizOn()) me.seat = null;
-  me.say(choose(["거기 서! 👊", "각오해라!", "잠깐 이리 와봐요", "너로 정했다!"]), 1.6);
+  me.say(choose(["거기 서! 👊", "각오해라!", "잠깐 이리 와봐요", "너로 정했다!"]), 1.6, 1);
   // 날아갈 쪽: 공간이 넉넉한 쪽(둘 다 넓으면 때리는 사람 반대쪽)
   const room = (s) => { let k = 0; while (k < 160 && !blocked(v.x + s * (k + 6), v.y)) k += 6; return k; };
   const rr = room(1), rl = room(-1), away = v.x >= me.x ? 1 : -1;
@@ -1186,7 +1252,7 @@ function kickStart(me, v) {
 }
 function kickHit(me, v, ux) {
   me.state = "idle"; me.dir = 2; me.flip = v.x < me.x; me.timer = Math.max(me.timer, 1.6); me.hop = 0.5;
-  me.say(choose(["에잇! 👊", "날아가라~!", "하앗!", "홈런!! ⚾"]), 1.8);
+  me.say(choose(["에잇! 👊", "날아가라~!", "하앗!", "홈런!! ⚾"]), 1.8, 1);
   if (v.out) return;
   sfx.boom?.(); shakeStage();
   for (let i = 0; i < 20; i++) { const a = (Math.random() - 0.5) * 1.6 + (ux > 0 ? 0 : Math.PI); tree.dust.push({ x: v.x, y: v.y - 12, vx: Math.cos(a) * rnd(60, 160), vy: Math.sin(a) * rnd(40, 100), c: C(i % 2 ? "#ffd84a" : "#ffffff"), ash: C("#e8d6b0"), life: 0.4, t: 0, sp: true }); }
@@ -1196,7 +1262,7 @@ function launchOut(v, ux) {
   if (v.hidden || v.state === "ride") { leave(v.d.id); renderLists(); return; }
   v.seat = null; v.dash = null; v.dance = 0; v.pending = null; v.entering = undefined; v.shove = 0;
   v.state = "idle"; v.kx = ux * 330; v.ky = rnd(-30, 10); v.out = { t: 0 };
-  v.say(choose(["으아아아~ 😵‍💫", "다시 올 거야아~", "이렇게 끝나다니!", "나 아직 못 먹었는데~"]), 2);
+  v.say(choose(["으아아아~ 😵‍💫", "다시 올 거야아~", "이렇게 끝나다니!", "나 아직 못 먹었는데~"]), 2, 1);
 }
 // 서버가 퇴장 처리한 사람: 날리러 오는 중이면 맞고 날아가게 두고, 아니면 바로 날린다
 function kickOut(id) {
@@ -1263,7 +1329,7 @@ function onChat(m) {
   renderChat(m.cid); sfx.chat();
   // 광장의 그 캐릭터가 말풍선으로 말한다
   const r = people.find((p) => p.d.id === m.who);
-  if (r && !r.hidden) r.say(m.text, 3 + m.text.length * 0.12);
+  if (r && !r.hidden) r.say(m.text, 3 + Math.min(m.text.length, 60) * 0.12, 1);
 }
 
 // ---------- 시상식: 빨간 커튼 무대 (어드민 컨트롤러가 재생) ----------
@@ -2527,17 +2593,24 @@ if (ADMINPC) {
 }
 // ⏱ 게임 제한시간: OX·싱크로율·초성 문제를 푸는 동안 오른쪽 위에 20초 타이머(10초 남으면 붉게)
 mountStageTimer(stage, () => quizSt.q || syncSt.s || choSt.c, raceNow);
-if (params.has("debug")) window.__plaza = { get people() { return people; }, styleOf, ride, explode: () => explodeTree(), leaveAll: () => { for (const id of [...present.keys()]) leave(id); }, show: (sh) => applyShow(sh), quiz: (q, v) => applyQuiz(q, v), vote: onVote, race: (r) => { applyRace(r); scoreVis(); }, sync: (q, v) => { applySync(q, v); scoreVis(); }, cho: (c) => { applyCho(c); scoreVis(); }, get qs() { return quizSt; }, ceremony: (on) => setCeremony(on), office: () => toggleOffice(), arrive: (id, m) => arrive(id, m || ""), emote: (m) => onEmote(m), out: (id) => kickOut(id), get present() { return present; } };
+if (params.has("debug")) window.__plaza = { get people() { return people; }, styleOf, ride, explode: () => explodeTree(), leaveAll: () => { for (const id of [...present.keys()]) leave(id); }, show: (sh) => applyShow(sh), quiz: (q, v) => applyQuiz(q, v), vote: onVote, race: (r) => { applyRace(r); scoreVis(); }, sync: (q, v) => { applySync(q, v); scoreVis(); }, cho: (c) => { applyCho(c); scoreVis(); }, get qs() { return quizSt; }, ceremony: (on) => setCeremony(on), office: () => toggleOffice(), get ov() { return ovDbg; }, arrive: (id, m) => arrive(id, m || ""), emote: (m) => onEmote(m), out: (id) => kickOut(id), get present() { return present; } };
 (document.fonts?.ready ?? Promise.resolve()).then(() => requestAnimationFrame(tick));
 
-// 입장 QR: 이미지 대신 캔버스에 직접 그린다(TV·크롬캐스트 브라우저 호환)
-(function drawQR() {
-  const c = document.getElementById("qrc"); if (!c) return;
-  const n = QR.length, q = 3, k = Math.floor(256 / (n + q * 2));
+// 입장 QR: 이미지 대신 캔버스에 직접 그린다(TV·크롬캐스트 브라우저 호환). q = 흰 여백 칸 수
+function drawQR(c, q = 3, px = 256) {
+  if (!c) return;
+  const n = QR.length, k = Math.floor(px / (n + q * 2));
   c.width = c.height = k * (n + q * 2);
   const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.fillStyle = "#000";
   QR.forEach((row, y) => { for (let x = 0; x < n; x++) if (row[x] === "1") g.fillRect((x + q) * k, (y + q) * k, k, k); });
-})();
+}
+drawQR(document.getElementById("qrc"));
+// TV 전체 화면 배지: 몇 m 떨어져서도 찍히게 크게(화면 높이의 약 17%), 4K에서도 또렷하게 큰 캔버스로
+if (QRB) {
+  const b = $("#qrBadge");
+  Object.assign(b.style, { left: (QRB.x0 / W) * 100 + "%", top: (QRB.y0 / H) * 100 + "%", width: ((QRB.x1 - QRB.x0) / W) * 100 + "%", height: ((QRB.y1 - QRB.y0) / H) * 100 + "%" });
+  drawQR(b.querySelector("canvas"), 2, 480);
+}
 
 // 미리보기: ?intro=together
 { const k = new URLSearchParams(location.search).get("intro"), pv = INTROS[k]?.preview; if (k) setTimeout(() => playIntro(k, { title: pv?.title || "오래, 곁에 있어 주어서", sub: pv?.sub || "케이뱅크 웹앱연간운영대행", people: [] }), 800); }
