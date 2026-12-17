@@ -272,7 +272,7 @@ export function mountController({ entries, dock = null }) {
         ${cho && !pc ? `<div class="remote">${choRemoteHTML()}</div>` : ""}
         </div>`,
       race: () => `<div class="bi" data-tok="g:race">
-        <div class="item base ${race ? "live" : ""}"><span class="drag" aria-label="순서 바꾸기">⋮⋮</span><span class="ic">🏃</span><span class="nm">테이블 달리기 <small>${race ? (race.phase === "ready" ? "대기" : race.phase === "run" ? "달리는 중" : "결과") : "20초"}</small></span>
+        <div class="item base ${race ? "live" : ""}"><span class="drag" aria-label="순서 바꾸기">⋮⋮</span><span class="ic">🏃</span><span class="nm">테이블 달리기 <small>${race ? (race.practice ? "연습 · " : "") + (race.phase === "ready" ? "대기" : race.phase === "run" ? "달리는 중" : "결과") : "20초"}</small></span>
           ${race ? "" : `<button class="ib go" data-a="rready" ${busy ? "disabled" : ""} aria-label="열기">▶</button>`}</div>
         ${race && !pc ? `<div class="remote">${raceRemoteHTML()}</div>` : ""}
         </div>`,
@@ -328,8 +328,15 @@ export function mountController({ entries, dock = null }) {
     }
     for (const [q, top] of keep) { const n = el.querySelector(q); if (n) n.scrollTop = top; }
   }
+  // 🏃 달리기: 대기 중엔 연습 판/본게임을 고르고 출발. 연습 판은 점수 없음 → 끝나면 '본게임 준비'로 넘어간다
   function raceRemoteHTML() {
-    return `<div class="rrow">${race.phase === "run" ? `<span class="big next" style="text-align:center">🏃 달리는 중…</span>` : `<button class="big next" data-a="rstart" ${busy ? "disabled" : ""}>${race.phase === "end" ? "↺ 다시 달리기" : "🔫 출발"}</button>`}<button class="ib red" data-a="rstop" ${busy ? "disabled" : ""} aria-label="끝내기">■</button></div>${race.phase === "end" ? `<div class="cnt">자동 지급: ${Object.entries(race.gain || {}).map(([t, g]) => `${esc(tableLabel(t))} +${g}`).join(" · ") || "없음"}</div><div class="rrow"><button class="big next" data-a="rrank" ${busy || race.showRank ? "disabled" : ""}>${race.showRank ? "등수 표시 중" : "🏆 등수 보기"}</button></div>` : ""}`;
+    const pr = !!race.practice, dis = busy ? "disabled" : "";
+    const stop = `<button class="ib red" data-a="rstop" ${dis} aria-label="끝내기">■</button>`;
+    if (race.phase === "ready") return `<div class="ktabs"><button data-a="rprac" data-v="1" class="${pr ? "on" : ""}" ${dis}>🧪 연습 판 (점수 없음)</button><button data-a="rprac" data-v="0" class="${pr ? "" : "on"}" ${dis}>🏁 본게임</button></div>
+      <div class="rrow"><button class="big next" data-a="rstart" ${dis}>${pr ? "🔫 연습 출발" : "🔫 본게임 출발"}</button>${stop}</div>`;
+    if (race.phase === "run") return `<div class="rrow"><span class="big next" style="text-align:center">🏃 ${pr ? "연습 판 " : ""}달리는 중…</span>${stop}</div>`;
+    if (pr) return `<div class="cnt">🧪 연습 판이라 점수는 들어가지 않았어요</div><div class="rrow"><button class="big next" data-a="rmain" ${dis}>🏁 본게임 준비</button>${stop}</div><div class="rrow"><button class="big" data-a="rstart" ${dis}>↺ 연습 한 번 더</button></div>`;
+    return `<div class="rrow"><button class="big next" data-a="rstart" ${dis}>↺ 다시 달리기</button>${stop}</div><div class="cnt">자동 지급: ${Object.entries(race.gain || {}).map(([t, g]) => `${esc(tableLabel(t))} +${g}`).join(" · ") || "없음"}</div><div class="rrow"><button class="big next" data-a="rrank" ${busy || race.showRank ? "disabled" : ""}>${race.showRank ? "등수 표시 중" : "🏆 등수 보기"}</button></div>`;
   }
   // 테이블 점수 카드(점수 화면 · PC 오른쪽 칸 공용)
   function scoreGridHTML() {
@@ -655,10 +662,10 @@ export function mountController({ entries, dock = null }) {
       } catch (err) { msg = err.message === "forbidden" ? "" : "광장에 보내지 못했어요."; }
       setTimeout(() => { busy = false; render(); }, 900); render();
     };
-    const rctl = async (action) => {
+    const rctl = async (action, extra = {}) => {
       if (action === "stop" && !confirm("달리기를 끝내고 광장으로 돌아갈까요?")) return;
       busy = true; render();
-      try { const r = await call("/api/race/ctl", { action }); race = r.race; msg = ""; } catch (err) { msg = err.message === "forbidden" ? "" : "광장에 보내지 못했어요."; }
+      try { const r = await call("/api/race/ctl", { action, ...extra }); race = r.race; msg = ""; } catch (err) { msg = err.message === "forbidden" ? "" : "광장에 보내지 못했어요."; }
       setTimeout(() => { busy = false; render(); }, 900); render();
     };
     const addScore = async (tables, delta) => { try { const r = await call("/api/admin/score", { tables, delta }); scores = r.scores; } catch { msg = "점수를 저장하지 못했어요."; } };
@@ -684,7 +691,9 @@ export function mountController({ entries, dock = null }) {
     if (a === "creveal") return cctl("reveal");
     if (a === "cnext") return cctl("next");
     if (a === "cstop") return cctl("stop");
-    if (a === "rready") return rctl("ready");
+    if (a === "rready") return rctl("ready", { practice: true }); // 처음 열면 연습 판부터
+    if (a === "rmain") return rctl("ready", { practice: false }); // 연습 끝 → 본게임 대기(설명 화면)
+    if (a === "rprac") return rctl("practice", { practice: b.dataset.v === "1" });
     if (a === "rstart") return rctl("start");
     if (a === "rrank") return rctl("rank");
     if (a === "rstop") return rctl("stop");

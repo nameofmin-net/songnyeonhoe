@@ -821,11 +821,11 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
         clearInterval(tick); clearInterval(flushT); raceAbort?.abort(); raceAbort = null;
         if (!r) { raceKey = ""; return; }
         if (key !== raceKey) { if (raceKey.startsWith("run") && r.phase === "end") flush(); raceKey = key; if (r.phase !== "end") { taps = 0; sent = 0; } }
-        if (r.phase === "ready") { rbox.innerHTML = `<div class="rc-in"><div class="sy-n">TABLE RACE</div><div class="sy-q">🏃 테이블 달리기</div><div class="rc-tb">${myT ? `우리 팀 <b>${esc(tableLabel(myT))}</b>` : "테이블 배정이 없어서 응원만 해요 📣"}</div><p>출발 신호가 나오면 20초 동안<br><b>왼발 · 오른발을 번갈아</b> 최대한 빨리!<br>같은 발을 연속으로 누르면 안 쳐져요<br>1·2·3등 테이블 +300 · +200 · +100</p></div>`; return; }
+        if (r.phase === "ready") { rbox.innerHTML = `<div class="rc-in"><div class="sy-n">TABLE RACE${r.practice ? " · 연습 판" : ""}</div><div class="sy-q">🏃 테이블 달리기</div><div class="rc-tb">${myT ? `우리 팀 <b>${esc(tableLabel(myT))}</b>` : "테이블 배정이 없어서 응원만 해요 📣"}</div><p>출발 신호가 나오면 20초 동안<br><b>왼발 · 오른발을 번갈아</b> 최대한 빨리!<br>같은 발을 연속으로 누르면 안 쳐져요<br>${r.practice ? "<b>🧪 연습 판 · 점수는 없어요</b>" : "1·2·3등 테이블 +300 · +200 · +100"}</p></div>`; return; }
         if (r.phase === "end" && r.showRank) { rbox.innerHTML = mobRank("TABLE RACE RESULT", r.startScores || {}); return; }
         if (r.phase === "end") {
           const tbs = Object.keys(r.totals || {}).map((t) => ({ t, avg: (r.totals[t] || 0) / (r.players[t] || 1) })).sort((a, b) => b.avg - a.avg), rank = tbs.findIndex((x) => x.t === myT) + 1;
-          rbox.innerHTML = `<div class="rc-in"><div class="sy-n">FINISH</div><div class="sy-q">${rank === 1 ? "🏆 우리 팀 1등!" : rank ? `우리 팀 ${rank}등` : "경기 끝!"}</div>
+          rbox.innerHTML = `<div class="rc-in"><div class="sy-n">${r.practice ? "🧪 연습 끝! 곧 본게임" : "FINISH"}</div><div class="sy-q">${rank === 1 ? "🏆 우리 팀 1등!" : rank ? `우리 팀 ${rank}등` : "경기 끝!"}</div>
             ${r.gain?.[myT] ? `<div class="sy-win"><p>우리 테이블 +${r.gain[myT]}점!</p></div>` : ""}<ol class="rc-rank">${tbs.slice(0, 5).map((x, i) => `<li class="${x.t === myT ? "me" : ""}"><b>${i + 1}</b>${esc(tableLabel(x.t))}<small class="rc-avg">평균 ${x.avg.toFixed(1)}걸음 · ${r.players?.[x.t] || 0}명</small>${r.gain?.[x.t] ? `<i>+${r.gain[x.t]}</i>` : ""}</li>`).join("")}</ol></div>`;
           return;
         }

@@ -267,20 +267,20 @@
   #show .mm-dt { white-space: pre-line; }
   /* 설명 타이틀: 글자 크기 고정(길면 두 줄로 균형 있게 나눔) */
   #show .mm-dt.dt-fix { font-size: 4.9cqw; text-wrap: balance; max-width: 90cqw; }
-  /* 공로상·장기근속상 마지막 장(.pin): 파란 칩(프로젝트명·상 이름)은 무대 위 빨간 휘장에 고정, 설명 타이틀·설명은 정해진 높이에서 아래로 흐른다(글 길이로 가운데 맞춤 X).
+  /* 공로상·장기근속상·유플리더스 마지막 장(.pin): 파란 칩(프로젝트명·상 이름)은 무대 위 빨간 휘장에 고정, 설명 타이틀·설명은 정해진 높이에서 아래로 흐른다(글 길이로 가운데 맞춤 X).
      글자 크기는 fitDt가 정함(줄마다 한 줄, 최대 두 줄) */
-  #show .mm-2.pin { justify-content: flex-start; padding-top: 8.6cqh; gap: 3.4cqh; }
-  #show .mm-2.pin > .chips { position: absolute; left: 0; right: 0; top: -7.7cqh; }
-  #show .mm-2.pin .chip { font-size: 2cqw; line-height: 1; padding: 1.1cqh 1.7cqw 1.3cqh; box-shadow: 0 0 0 .3cqw #1c1624, .45cqw .45cqw 0 .3cqw #0009; }
-  #show .mm-2.pin .mm-dt { max-width: 86cqw; line-height: 1.22; }
+  #show .mm-2.pin, #show .up-1.pin { justify-content: flex-start; padding-top: 8.6cqh; gap: 3.4cqh; }
+  #show .mm-2.pin > .chips, #show .up-1.pin > .chips { position: absolute; left: 0; right: 0; top: -7.7cqh; }
+  #show .up-1.pin .chip, #show .mm-2.pin .chip { font-size: 2cqw; line-height: 1; padding: 1.1cqh 1.7cqw 1.3cqh; box-shadow: 0 0 0 .3cqw #1c1624, .45cqw .45cqw 0 .3cqw #0009; }
+  #show .mm-2.pin .mm-dt, #show .up-1.pin .mm-dt { max-width: 86cqw; line-height: 1.22; }
   #show .up-why { max-width: 70cqw; font-size: 2.4cqw; line-height: 1.6; }
   #show .mm-desc.long { font-size: 1.8cqw; line-height: 1.5; max-width: 88cqw; } #show .up-why.long { font-size: 2cqw; max-width: 80cqw; }
   #show .up-0 { justify-content: flex-start; padding-top: 8cqh; gap: 1.4cqh; } /* 맨 위 '올해의 유플리더스'가 트러스 조명 줄 아래에 오게 */
-  #show .up-top { font-size: 2.2cqw; color: #fff; }
+  /* 후보 화면도 공로상 수상자 화면처럼: 위는 파란 칩(올해의 유플리더스) + 노란 칩(후보 N명), 이름표는 파란 상자 */
+  #show .up-0 .chip.hu { background: #ffd84a; color: #1c1624; }
   #show .up-big { color: #ffd84a; font-size: 7cqw; line-height: 1.1; text-shadow: .45cqw .45cqw 0 #0029d2; max-width: 88cqw; word-break: keep-all; text-wrap: balance; } /* 후보 화면 상 이름: 길이와 상관없이 고정 */
-  #show .up-hu { margin-top: 4cqh; font-size: 3.4cqw; color: #fff; text-shadow: .3cqw .3cqw 0 #0029d2; }
   #show .up-0 .up-c { margin-top: 5cqh; gap: 0 4cqw; }
-  #show .up-0 .pp b { font-size: 2.4cqw; background: none; color: #ffd84a; text-shadow: .25cqw .25cqw 0 #0029d2; display: flex; flex-direction: column; align-items: center; gap: .6cqh; }
+  #show .up-0 .pp b { font-size: 2.4cqw; font-weight: 700; background: #0029d2; color: #fff; padding: .2cqh .8cqw; display: flex; flex-direction: column; align-items: center; gap: .6cqh; }
   #show .up-0 .pp b small { margin: 0; color: #fff; font-size: 1.4cqw; text-shadow: none; }
   /* 후보는 무대 바닥 위에 선다: 발끝을 바닥(무대 배경 74~86% 높이) 가운데쯤에, 이름·직급은 발밑 한 줄(맨 앞 조명 줄 86%에 걸리지 않게). 카드가 9cqh 아래서 시작하니 그만큼 뺀다
      한 줄로만(넘치면 화면 밖으로 떨어지므로) — 7명 이상이면 .many로 작게 */
@@ -393,6 +393,17 @@
   @keyframes rvRest { from { opacity: 0; transform: translateY(40%); } to { opacity: 1; transform: none; } }
   .rv-lab { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; } /* 레인 번호는 사람보다 위 */
   #raceView .rv-cd { z-index: 5; } #raceView .rv-end { z-index: 6; }
+  /* 달리기 대기: 규칙 설명판(싱크로율 시작 화면과 같은 구성) · 연습 판 표시 */
+  #raceView .rv-rule { position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%); z-index: 6; display: flex; flex-direction: column; align-items: center; gap: .8cqh; padding: 2.6cqh 3.4cqw 3cqh; background: #0b0a1aee; border: .35cqw solid #5ae08a; box-shadow: 0 0 3cqw #5ae08a55; animation: zoomIn .5s cubic-bezier(.22,1.3,.36,1); }
+  #raceView .rv-rule[hidden] { display: none; }
+  #raceView .rv-rule > small { font-size: 1.7cqw; letter-spacing: .12em; color: #9ad8b0; } #raceView .rv-rule > b { font-weight: normal; font-size: 4cqw; color: #fff; text-shadow: .3cqw .3cqw 0 #0029d2; }
+  #raceView .rv-rule ol { list-style: none; margin: 1.4cqh 0 0; padding: 0; display: flex; flex-direction: column; gap: 1.8cqh; text-align: left; }
+  #raceView .rv-rule li { white-space: nowrap; display: flex; align-items: flex-start; gap: 1.2cqw; font-size: 2.3cqw; line-height: 1.4; color: #f4eefc; }
+  #raceView .rv-rule li small { display: block; margin-top: .5cqh; font-size: 1.6cqw; color: #b8b0d0; }
+  #raceView .rv-rule em { font-style: normal; flex: none; width: 3.2cqw; height: 3.2cqw; border-radius: 50%; background: #5ae08a; color: #1c1624; display: grid; place-items: center; font-size: 1.8cqw; }
+  #raceView .rv-rule u { text-decoration: none; color: #ffd84a; } #raceView .rv-rule strong { font-weight: normal; color: #1c1624; background: #ffd84a; padding: 0 .5cqw; }
+  #raceView .rv-prac { position: absolute; left: 2cqw; top: 2.4cqh; z-index: 7; padding: .8cqh 1.4cqw; background: #5ae08a; color: #1c1624; font-size: 1.8cqw; box-shadow: .3cqw .3cqw 0 #0007; }
+  #raceView .rv-prac[hidden] { display: none; }
   .rv-run { position: absolute; transform: translate(-50%, -100%); transition: left .8s linear; height: calc(13cqh * var(--s)); }
   .rv-run img { height: 100%; image-rendering: pixelated; animation: rvBob .26s steps(2) infinite; filter: drop-shadow(0 .4cqh 0 #0007); }
   .rv-dust { position: absolute; right: 70%; bottom: 0; width: 120%; height: 40%; pointer-events: none; display: none; }

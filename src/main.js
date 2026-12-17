@@ -1678,11 +1678,12 @@ async function doShow(sh) {
 function uplHTML(sh) {
   const cands = [sh.winner, ...(sh.rivals || [])].filter((id) => ALL[id]); // 고른 순서 그대로
   // ① 상 소개(어떤 사람에게 주는 상인지) ② 후보 등장 ③ 상 이름 + 상 설명 타이틀(+상금)
+  // ③은 공로상·장기근속상 마지막 장과 같은 .pin: 칩(상 이름)은 빨간 휘장에 고정, 설명 타이틀·설명은 정해진 높이에서 아래로
   // ③ 설명 타이틀은 공로상처럼 두 줄까지(fitDt, 최대 4.9cqw) — 긴 문구가 네 줄로 꺾이며 설명을 맨 앞 조명 줄까지 밀어내지 않게
   return `<div class="up-p up-i"><div class="chips"><span class="chip">올해의 유플리더스</span></div><div class="lk"><div class="lk-big">${esc(sh.title)}</div></div>${sh.desc ? `<p class="mm-desc up-why${sh.desc.length > 200 ? " long" : ""}">${esc(sh.desc)}</p>` : ""}${sh.prizeOn && sh.prize ? `<div class="sh-prize">상금 : ${esc(sh.prize)}</div>` : ""}</div>
-    <div class="up-p up-0"><div class="up-top">올해의 유플리더스</div><div class="up-big">${esc(sh.title)}</div><div class="up-hu">후보</div><div class="ppl up-c${cands.length > 6 ? " many" : ""}">${cands.map((id) => `<div class="pp" data-id="${id}"><div class="bub"></div><div class="emo"></div><canvas width="${SW}" height="${SH}"></canvas><b>${esc(ALL[id].name)}${ALL[id].rank ? `<small>${ALL[id].rank}</small>` : ""}</b></div>`).join("")}</div></div>
-    <div class="up-p up-1"><div class="chips"><span class="chip">${esc(sh.title)}</span></div>
-      ${sh.descTitle ? `<div class="mm-dt dt-fix" style="font-size:${fitDt(sh.descTitle, 4.9)}">${esc(sh.descTitle)}</div>` : ""}${sh.quote ? `<p class="mm-desc">${esc(sh.quote)}</p>` : ""}</div>`;
+    <div class="up-p up-0"><div class="chips"><span class="chip">올해의 유플리더스</span><span class="chip hu">후보 ${cands.length}명</span></div><div class="up-big">${esc(sh.title)}</div><div class="ppl up-c${cands.length > 6 ? " many" : ""}">${cands.map((id) => `<div class="pp" data-id="${id}"><div class="bub"></div><div class="emo"></div><canvas width="${SW}" height="${SH}"></canvas><b>${esc(ALL[id].name)}${ALL[id].rank ? `<small>${ALL[id].rank}</small>` : ""}</b></div>`).join("")}</div></div>
+    <div class="up-p up-1 pin"><div class="chips"><span class="chip">${esc(sh.title)}</span></div>
+      ${sh.descTitle ? `<div class="mm-dt dt-fix" style="font-size:${fitDt(sh.descTitle, 4.9)}">${esc(sh.descTitle)}</div>` : sh.quote ? "" : `<div class="mm-dt" style="font-size:${fitDt(sh.title, 4.9)}">${esc(sh.title)}</div>`}${sh.quote ? `<p class="mm-desc">${esc(sh.quote)}</p>` : ""}</div>`;
 }
 // 후보들이 걸어 나와 줄지어 서면 → 스포트라이트가 사람들 사이를 오가다 수상자에서 멈춤 → 나머지 퇴장, 수상자 확대
 let spotRaf = 0;
@@ -2545,7 +2546,7 @@ function applyRace(r) {
       <div class="rv-runners">${lanes.map((l, i) => `<div class="rv-run" data-t="${esc(l.t)}" style="--s:${(0.5 + 0.55 * ((i + 0.5) / n)).toFixed(3)};top:${((Y((i + 1) / n) - 3) / 560 * 100).toFixed(2)}%;z-index:${i + 1}"><span class="rv-dust" style="animation-delay:${-(i * 0.13) % 0.6}s"><i></i><i></i><i></i><i></i></span><img alt="" src="${avatarURL(l.rep, 3)}" style="animation-delay:${-(i % 4) * 0.07}s"></div>`).join("")}</div><svg class="rv-lab" viewBox="0 0 1000 560" preserveAspectRatio="none">${labs}</svg></div>
       <div class="rv-fx">${Array.from({ length: 16 }, (_, k) => `<i style="top:${(8 + ((k * 37) % 84)).toFixed(0)}%;width:${18 + ((k * 23) % 30)}%;animation-duration:${(0.32 + ((k * 7) % 5) * 0.06).toFixed(2)}s;animation-delay:${(-((k * 13) % 10) * 0.05).toFixed(2)}s"></i>`).join("")}</div>
       <div class="rv-live"><b>●</b> LIVE <span></span></div><div class="rv-flash"></div>
-      <div class="rv-cd"></div><div class="rv-end" hidden></div>`;
+      <div class="rv-cd"></div><div class="rv-end" hidden></div><div class="rv-rule" hidden></div><div class="rv-prac" hidden>🧪 연습 판 · 점수 없음</div>`;
     raceSt.stadium = mountStadium(el.querySelector(".rv-cv"), { TY0, TY1, XL, XR });
   }
   raceSt.geo = { n, Y, XL, XR };
@@ -2569,6 +2570,13 @@ function applyRace(r) {
   });
   const cd = el.querySelector(".rv-cd"), tm = el.querySelector(".rv-time"), end = el.querySelector(".rv-end");
   end.hidden = r2.phase !== "end";
+  // 대기 중엔 경기장 위에 규칙 설명판, 연습 판이면 달리는 동안·결과에 '연습 판' 표시
+  const rule = el.querySelector(".rv-rule"); rule.hidden = r2.phase !== "ready";
+  el.querySelector(".rv-prac").hidden = !r2.practice || r2.phase === "ready";
+  if (r2.phase === "ready") rule.innerHTML = `<small>TABLE RACE${r2.practice ? " · 🧪 연습 판" : " · 🏁 본게임"}</small><b>🏃 테이블 달리기</b>
+    <ol><li><em>1</em><div>폰에 뜬 <u>왼발 · 오른발</u>을 번갈아 누르면 한 걸음<small>같은 발을 연달아 누르면 안 쳐져요</small></div></li>
+    <li><em>2</em><div>출발 신호가 나오면 <u>20초</u> 동안 최대한 빨리!</div></li>
+    <li><em>3</em><div><u>테이블 1인 평균 걸음 수</u>로 순위가 정해져요${r2.practice ? `<small>지금은 연습 판 — 점수는 없어요. 손 풀기!</small>` : `<small>1·2·3등 테이블 <strong>+300 · +200 · +100</strong></small>`}</div></li></ol>`;
   if (r2.phase !== "end" || !r2.showRank) clearRanking(); // 결과판은 끝난 판에서 '등수' 누를 때만 — 다시 달리면 걷는다
   if (r2.phase !== "run") el.classList.remove("running", "last");
   if (r2.phase === "ready") { tm.textContent = "출발 대기"; cd.textContent = ""; return; }
@@ -2580,7 +2588,7 @@ function applyRace(r) {
       const m = r2.mvp && ALL[r2.mvp.id];
       if (r2.mvp?.n > 0) { raceBest = { name: m?.name || "", n: r2.mvp.n }; try { localStorage.setItem("songnyeonhoe-racebest", JSON.stringify(raceBest)); } catch {} } // 📺 애플워치 광고에 쓰는 달리기 MVP 걸음 수
       end.classList.toggle("many", order.length > 3);
-      end.innerHTML = `<small>🏅 최종 순위</small><div class="rv-pod">${order.slice(0, 3).map((t, i) => `<div class="p${i + 1}"><b>${["🥇", "🥈", "🥉"][i]}</b><span>${esc(tableLabel(t))}</span><small class="rv-avg"><b>${avg(t).toFixed(1)}</b>걸음<br>1인 평균 · ${pl[t] || 0}명 참여</small>${r2.gain?.[t] ? `<u class="cv-pts">+${r2.gain[t]}</u>` : ""}</div>`).join("")}</div>${order.length > 3 ? `<div class="rv-rest">${order.slice(3).map((t, i) => `<div style="animation-delay:${(0.5 + i * 0.06).toFixed(2)}s"><b>${i + 4}위</b><span>${esc(tableLabel(t).replace(/\s*테이블$/, ""))}</span><i>${avg(t).toFixed(1)}<small>걸음</small></i></div>`).join("")}</div>` : ""}${m ? `<em>⚡ 손가락 MVP ${esc(m.name)}</em>` : ""}`;
+      end.innerHTML = `<small>${r2.practice ? "🧪 연습 판 결과 · 점수 없음" : "🏅 최종 순위"}</small><div class="rv-pod">${order.slice(0, 3).map((t, i) => `<div class="p${i + 1}"><b>${["🥇", "🥈", "🥉"][i]}</b><span>${esc(tableLabel(t))}</span><small class="rv-avg"><b>${avg(t).toFixed(1)}</b>걸음<br>1인 평균 · ${pl[t] || 0}명 참여</small>${r2.gain?.[t] ? `<u class="cv-pts">+${r2.gain[t]}</u>` : ""}</div>`).join("")}</div>${order.length > 3 ? `<div class="rv-rest">${order.slice(3).map((t, i) => `<div style="animation-delay:${(0.5 + i * 0.06).toFixed(2)}s"><b>${i + 4}위</b><span>${esc(tableLabel(t).replace(/\s*테이블$/, ""))}</span><i>${avg(t).toFixed(1)}<small>걸음</small></i></div>`).join("")}</div>` : ""}${m ? `<em>⚡ 손가락 MVP ${esc(m.name)}</em>` : ""}`;
       sfx.fanfare(); sfx.applause(3); confettiRain();
     }
     return;

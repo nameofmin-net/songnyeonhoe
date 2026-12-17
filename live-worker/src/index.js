@@ -77,6 +77,7 @@ export class Room extends DurableObject {
     if (!this.race || this.race.phase !== "run") return;
     const tot = {}, cnt = {}; for (const v of this.raceTaps.values()) { tot[v.t] = (tot[v.t] || 0) + v.n; cnt[v.t] = (cnt[v.t] || 0) + 1; }
     const ord = Object.keys(tot).filter(Boolean).sort((a, b) => tot[b] / cnt[b] - tot[a] / cnt[a]), gain = {};
+    if (this.race.practice) { this.race = { ...this.race, phase: "end", gain }; this.ctx.storage.put("race", this.race); return; } // 🧪 연습 판: 순위만 보여 주고 점수는 안 줌
     ord.slice(0, 3).forEach((t, i) => { gain[t] = [300, 200, 100][i]; this.scores[t] = (this.scores[t] || 0) + gain[t]; });
     if (ord.length) { this.ctx.storage.put("scores", this.scores); this.broadcast({ type: "scores", scores: this.scores }); }
     this.race = { ...this.race, phase: "end", gain }; this.ctx.storage.put("race", this.race);
@@ -417,15 +418,17 @@ export class Room extends DurableObject {
         this.broadcast({ type: "cho", cho: this.choPublic() });
         return json(req, { ok: true, cho: this.cho });
       }
-      // 🏃 달리기 진행: ready(트랙 열기) → start(3초 카운트다운 후 20초) → 자동 end → stop
+      // 🏃 달리기 진행: ready(트랙 열기, practice=연습 판 여부) → start(3초 카운트다운 후 20초) → 자동 end → stop
+      //   연습 판(practice)은 점수를 주지 않는다. 대기 중 practice 액션으로 연습/본게임을 바꿀 수 있고, 다시 달리기(start)는 같은 종류로 한 번 더
       if (path === "/api/race/ctl") {
         const act = String(body.action || ""), now = Date.now(), DUR = 20000;
         clearTimeout(this.raceEnd);
-        if (act === "ready") { await this.stopOthers("race"); this.raceTaps = new Map(); this.race = { on: true, phase: "ready", dur: DUR, startScores: { ...this.scores } }; }
+        if (act === "ready") { await this.stopOthers("race"); this.raceTaps = new Map(); this.race = { on: true, phase: "ready", dur: DUR, practice: !!body.practice, startScores: { ...this.scores } }; }
+        else if (act === "practice" && this.race?.phase === "ready") this.race = { ...this.race, practice: !!body.practice };
         else if (act === "rank" && this.race?.phase === "end") this.race = { ...this.race, showRank: true };
         else if (act === "start" && this.race) {
           this.raceTaps = new Map();
-          this.race = { on: true, phase: "run", dur: DUR, startAt: now + 3500, endAt: now + 3500 + DUR, startScores: this.race.startScores || { ...this.scores } };
+          this.race = { on: true, phase: "run", dur: DUR, practice: !!this.race.practice, startAt: now + 3500, endAt: now + 3500 + DUR, startScores: this.race.startScores || { ...this.scores } };
           // 끝나고 3초 동안 마지막 묶음을 받은 뒤 결과 발표
           this.raceEnd = setTimeout(() => { if (this.race?.phase !== "run") return; this.finishRace(); this.raceCast(true); }, 3500 + DUR + 3000);
         }
