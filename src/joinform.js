@@ -1,6 +1,6 @@
 // 입장(메인 팝업 · 모바일 입장 페이지 공용): 이름+한마디 입장 → 내 캐릭터(복장·한마디 수정)
 import { makePopulation, renderSprite, applyStyle, optionsFor, LABELS, SW, SH, isDress, FIXED_TOPS } from "./characters.js";
-import { timerTag, startPhoneTimers } from "./gametimer.js";
+import { timerTag, startPhoneTimers, serverNow, clockSample, clockHint } from "./gametimer.js";
 import { createFrame, clearFrame, painterFor, composite } from "../pixelfx/core/index.js";
 import { drawSpecial, floatOf } from "./special.js";
 
@@ -70,9 +70,8 @@ export const tableOf = (id) => (ALL[id]?.name ? tables[ALL[id].name] || "" : "")
 function setTables(map) { const prev = tables, first = !tablesIn; tablesIn = true; tables = map && typeof map === "object" ? map : {}; tableWatch?.(prev, first); }
 const ADMIN_LS = "songnyeonhoe-admin";
 export const adminKey = { get: () => { try { return localStorage.getItem(ADMIN_LS) || ""; } catch { return ""; } }, set: (k) => { try { k ? localStorage.setItem(ADMIN_LS, k) : localStorage.removeItem(ADMIN_LS); } catch {} } };
-// 🏃 달리기: 서버 시계와의 차이(카운트다운을 모든 폰에서 맞추려고)
-export let raceClock = 0;
-export const raceNow = () => Date.now() + raceClock;
+// 🏃 달리기 카운트다운·게임 제한시간: 모든 화면이 같은 서버 시계로 센다(왕복 측정으로 맞춤 — gametimer.js serverNow)
+export const raceNow = serverNow;
 startPhoneTimers(raceNow); // 게임 제한시간 표시(서버 시각 기준)
 export const sendRaceTap = (id, n, table) => post("/api/race/tap", { id, n, table });
 export const sendChoAnswer = (id, text, table) => post("/api/cho/answer", { id, text, table });
@@ -99,10 +98,14 @@ function closedGate(on) {
 }
 export function connectLive(h) {
   let ws, wait = 1000, ping;
+  // ⏲ 서버 시계 맞추기("t<보낸 시각>" → {type:"clock"}): 연결되면 0.3초 간격 5번, 그 뒤엔 25초마다 1번(연결 유지 ping 겸), 화면으로 돌아오면 3번
+  const clockReq = (n) => { for (let i = 0; i < n; i++) setTimeout(() => { if (ws?.readyState === 1) try { ws.send("t" + Date.now()); } catch {} }, i * 300); };
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) clockReq(3); });
   const open = () => {
     ws = new WebSocket(API.replace(/^http/, "ws") + "/ws");
-    ws.onopen = () => { wait = 1000; h.status?.(true); ping = setInterval(() => { try { ws.send("ping"); } catch {} }, 25000); };
+    ws.onopen = () => { wait = 1000; h.status?.(true); clockReq(5); ping = setInterval(() => clockReq(1), 25000); };
     ws.onmessage = (e) => {
+      const at = Date.now(); // 받은 시각은 맨 먼저(시계 측정용)
       if (e.data === "pong") return;
       let m; try { m = JSON.parse(e.data); } catch { return; }
       if (m.type === "state") { for (const a of m.attendees || []) setOverride(a.id, a.style); h.state?.(m.attendees || []); }
@@ -128,7 +131,8 @@ export function connectLive(h) {
       else if (m.type === "sync") h.sync?.(m.sync, m.votes || {});
       else if (m.type === "scores") h.scores?.(m.scores || {});
       else if (m.type === "cho") h.cho?.(m.cho);
-      else if (m.type === "race") { raceClock = (m.now || Date.now()) - Date.now(); h.race?.(m.race); }
+      else if (m.type === "clock") clockSample(m.c, m.s, at);
+      else if (m.type === "race") { clockHint(m.now); h.race?.(m.race); }
       else if (m.type === "svote") h.svote?.(m);
     };
     ws.onclose = () => { clearInterval(ping); h.status?.(false); setTimeout(open, wait); wait = Math.min(wait * 2, 15000); };
@@ -304,6 +308,23 @@ button:disabled { opacity: .45; filter: grayscale(.6); cursor: default; }
 .ch-form input.ng { animation: chNg .3s; border-color: #ff5a5a; } @keyframes chNg { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 .ch-form .btn { flex: none; padding: 12px 16px; }
 .ch-rank { font-size: 72px; color: #ffd84a; display: flex; align-items: baseline; gap: 6px; } .ch-rank small { font-size: 18px; color: #c9d0ff; }
+.ch-rank u { align-self: center; margin-left: 8px; text-decoration: none; font-size: 24px; color: #1c1624; background: #5ae08a; padding: 4px 10px; } .ch-win { margin-top: -8px; font-size: 14px; color: #5ae08a; }
+/* 실시간 정답자(광장과 같은 명단): 1~5등 점수 칸, 빈 칸은 점선+'?', 6등부터는 흐리게, 내 줄은 초록 */
+.ch-live { width: 100%; display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.ch-lh { font-size: 13px; color: #9ab0ff; } .ch-lh b { font-weight: normal; font-size: 16px; color: #ffd84a; }
+.ch-sv { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.ch-sv li { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 10px; background: #0b0f20; border: 2px solid #2f3f86; font-size: 15px; }
+.ch-sv li.new { animation: syIn .4s both; } .ch-sv li:first-child { border-color: #ffd84a; }
+.ch-sv li b { flex: none; width: 34px; font-weight: normal; color: #ffd84a; } .ch-sv li img { flex: none; height: 24px; image-rendering: pixelated; }
+.ch-sv li span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ch-sv li span small { font-size: 11px; color: #1c1624; background: #5ae08a; padding: 0 4px; }
+.ch-sv li i { flex: none; font-style: normal; font-size: 12px; color: #9ab0ff; }
+.ch-sv li u { flex: none; text-decoration: none; font-size: 13px; color: #1c1624; background: #5ae08a; padding: 1px 5px; }
+.ch-sv li.slot { background: none; border-style: dashed; border-color: #2f3f86; color: #6f7cb0; } .ch-sv li.slot:first-child { border-color: #ffd84a88; }
+.ch-sv li.slot s { flex: none; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; text-decoration: none; background: #ffffff10; }
+.ch-sv li.slot u { background: none; color: #5ae08a; box-shadow: inset 0 0 0 1px #5ae08a99; }
+.ch-sv li.nr > * { opacity: .7; } .ch-sv li.me { background: #173a2a; border-color: #5ae08a; } .ch-sv li.me > * { opacity: 1; }
+.ch-more { font-size: 13px; color: #9ab0ff; text-align: center; }
+.ch-lad { width: 100%; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; } .ch-lad span { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 15px; padding: 6px 0; background: #0b0f20; border: 2px solid #2f3f86; color: #5ae08a; } .ch-lad span:first-child { border-color: #ffd84a; } .ch-lad b { font-weight: normal; color: #ffd84a; }
 .mob.racing .mob-chat, .mob.racing .mob-in, .mob.racing .mob-quiz, .mob.racing .mob-sync, .mob.racing .mob-emo { display: none; }
 .mob-race { flex: 1; background: #0b1a12; color: #fff; display: flex; user-select: none; -webkit-user-select: none; touch-action: manipulation; } .mob-race[hidden] { display: none; }
 .rc-in { margin: auto; width: 100%; padding: 20px 16px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
@@ -835,27 +856,41 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
         upd(); tick = setInterval(upd, 100); flushT = setInterval(flush, 5000);
       };
       renderRace();
-      // 🔤 초성 퀴즈: 초성을 보고 정답 입력 → 맞히면 몇 번째인지
+      // 🔤 초성 퀴즈: 초성을 보고 정답 입력 → 맞히면 몇 등인지(+점수). 아래엔 광장과 같은 실시간 정답자 명단
       const cbox = root.querySelector(".mob-cho");
-      let choKey = "", choMsg = "";
+      let choKey = "", choMsg = "", choSeen = 0;
+      // 실시간 정답자: 1~5등 점수 칸(문제 푸는 중엔 빈 칸도 '?'로 보여 남은 보상을 알림) + 내가 그 밖이면 내 줄 + 나머지 수
+      const choLive = (c) => {
+        const sv = c.solved || [], lad = c.pts || [], n = Math.max(c.phase === "ask" ? lad.length : 0, Math.min(sv.length, 5)), mi = sv.findIndex((x) => x.id === id);
+        const row = (x, i) => `<li class="${x.id === id ? "me" : ""}${lad.length && i >= lad.length ? " nr" : ""}${i >= choSeen ? " new" : ""}"><b>${i + 1}등</b><img alt="" src="${avatarURL(x.id, 2, true)}"><span>${esc(ALL[x.id]?.name || "")}${x.id === id ? " <small>나</small>" : ""}</span><i>${esc(tableLabel(x.t))}</i>${x.pts ? `<u>+${x.pts}</u>` : ""}</li>`;
+        const rows = Array.from({ length: n }, (_, i) => (sv[i] ? row(sv[i], i) : `<li class="slot"><b>${i + 1}등</b><s>?</s><span></span><u>+${lad[i]}</u></li>`)).join("") + (mi >= n ? row(sv[mi], mi) : "");
+        const more = sv.length - Math.min(sv.length, n) - (mi >= n ? 1 : 0);
+        choSeen = sv.length;
+        return `<div class="ch-lh">실시간 정답자 <b>${sv.length}</b>명</div><ol class="ch-sv">${rows}</ol>${more > 0 ? `<div class="ch-more">외 ${more}명 정답</div>` : ""}`;
+      };
       renderCho = () => {
         const c = choState; mob.classList.toggle("choing", !!c); cbox.hidden = !c;
         if (!c) { choKey = ""; return; }
-        const key = c.phase + c.idx, mine = (c.solved || []).findIndex((x) => x.id === id);
-        if (c.phase === "ask" && key === choKey && mine < 0 && cbox.querySelector("input")) return; // 입력 중엔 다시 그리지 않음
-        if (key !== choKey) choMsg = ""; choKey = key;
-        if (c.phase === "ready") { cbox.innerHTML = `<div class="sy-in"><div class="sy-n">INITIAL QUIZ</div><div class="sy-q">🔤 초성 퀴즈</div><p>초성을 보고 정답을 입력해요.<br><b>먼저 맞힌 순서</b>대로 기록돼요!</p></div>`; return; }
+        const key = c.phase + c.idx, sv = c.solved || [], lad = c.pts || [], mine = sv.findIndex((x) => x.id === id), my = sv[mine];
+        // 입력 중엔 입력칸(키보드·쓰던 글자)은 그대로 두고 정답자 명단만 바꾼다
+        if (c.phase === "ask" && key === choKey && mine < 0 && cbox.querySelector("input")) { const lv = cbox.querySelector(".ch-live"); if (lv) lv.innerHTML = choLive(c); return; }
+        if (key !== choKey) { choMsg = ""; if (!key.startsWith("reveal")) choSeen = 0; } choKey = key;
+        if (c.phase === "ready") { cbox.innerHTML = `<div class="sy-in"><div class="sy-n">INITIAL QUIZ</div><div class="sy-q">🔤 초성 퀴즈</div><p>초성을 보고 정답을 입력해요.<br><b>먼저 맞힌 ${lad.length ? `${lad.length}명` : "순서"}</b>${lad.length ? "의 테이블에 점수!" : "대로 기록돼요!"}</p>${lad.length ? `<div class="ch-lad">${lad.map((p, i) => `<span><b>${i + 1}등</b>+${p}</span>`).join("")}</div>` : ""}</div>`; return; }
         if (c.phase === "end") { cbox.innerHTML = mobRank("INITIAL QUIZ RESULT", c.startScores || {}); return; }
         const tiles = `<div class="ch-tiles">${[...(c.cho || "")].map((ch) => ch === " " ? `<i class="sp"></i>` : `<i>${esc(ch)}</i>`).join("")}</div>`;
-        if (c.phase === "reveal") { cbox.innerHTML = `<div class="sy-in"><div class="sy-n">Q${c.idx + 1} / ${c.total}</div>${tiles}<div class="sy-q">정답: ${esc(c.answer || "")}</div><div class="sy-st">${mine >= 0 ? `🎉 ${mine + 1}번째로 맞혔어요!` : "다음 문제를 기다려요"}</div></div>`; return; }
-        if (mine >= 0) { cbox.innerHTML = `<div class="sy-in"><div class="sy-n">Q${c.idx + 1} / ${c.total}</div>${tiles}<div class="sy-q">정답! 🎉</div><div class="ch-rank">${mine + 1}<small>번째</small></div>${c.solved[mine]?.pts ? `<div class="sy-win"><p>우리 테이블 +${c.solved[mine].pts}점!</p></div>` : ""}</div>`; return; }
+        const live = `<div class="ch-live">${choLive(c)}</div>`;
+        // 내 결과: 'N등' 크게 + 우리 테이블 +점수(점수 칸 밖이거나 테이블이 없으면 그 이유)
+        const myRes = my ? `<div class="ch-rank">${mine + 1}<small>등</small>${my.pts ? `<u>+${my.pts}점</u>` : ""}</div>${my.pts ? `<div class="ch-win">${esc(tableLabel(my.t))} 점수에 더했어요</div>` : `<div class="sy-st">${lad.length && mine >= lad.length ? `점수는 ${lad.length}등까지예요` : my.t ? "" : "테이블이 없어 점수는 없어요"}</div>`}` : "";
+        if (c.phase === "reveal") { cbox.innerHTML = `<div class="sy-in"><div class="sy-n">Q${c.idx + 1} / ${c.total}</div>${tiles}<div class="sy-q">정답: ${esc(c.answer || "")}</div>${my ? myRes : `<div class="sy-st">다음 문제를 기다려요</div>`}${live}</div>`; return; }
+        if (my) { cbox.innerHTML = `<div class="sy-in">${timerTag(c.endAt, c.dur)}<div class="sy-n">Q${c.idx + 1} / ${c.total}</div>${tiles}<div class="sy-q">정답! 🎉</div>${myRes}${live}</div>`; return; }
         cbox.innerHTML = `<div class="sy-in">${timerTag(c.endAt, c.dur)}<div class="sy-n">Q${c.idx + 1} / ${c.total}</div>${tiles}${c.hint ? `<p>💡 ${esc(c.hint)}</p>` : ""}
-          <form class="ch-form"><input type="text" autocomplete="off" enterkeyhint="send" placeholder="정답 입력"><button class="btn">제출</button></form><div class="sy-st">${esc(choMsg)}</div></div>`;
+          <form class="ch-form"><input type="text" autocomplete="off" enterkeyhint="send" placeholder="정답 입력"><button class="btn">제출</button></form><div class="sy-st">${esc(choMsg)}</div>${live}</div>`;
         const f = cbox.querySelector("form"), inp = f.querySelector("input");
         f.addEventListener("submit", async (e) => {
           e.preventDefault(); const v = inp.value.trim(); if (!v) return;
-          try { const r = await sendChoAnswer(id, v, tableOf(id)); if (r.ok) { choMsg = ""; return; } choMsg = "❌ 땡! 다시 해 봐요"; inp.value = ""; inp.focus(); cbox.querySelector(".sy-st").textContent = choMsg; inp.classList.remove("ng"); void inp.offsetWidth; inp.classList.add("ng"); }
-          catch { cbox.querySelector(".sy-st").textContent = "전송에 실패했어요"; }
+          const st = (t) => { if (inp.isConnected) cbox.querySelector(".sy-st").textContent = t; }; // 그새 화면이 바뀌었으면(정답 공개 등) 건드리지 않음
+          try { const r = await sendChoAnswer(id, v, tableOf(id)); if (r.ok) { choMsg = ""; st("⭕ 정답!"); return; } choMsg = "❌ 땡! 다시 해 봐요"; if (!inp.isConnected) return; inp.value = ""; inp.focus(); st(choMsg); inp.classList.remove("ng"); void inp.offsetWidth; inp.classList.add("ng"); }
+          catch (err) { st(err.message === "closed" ? "⏱ 시간이 끝났어요" : "전송에 실패했어요"); }
         });
       };
       renderCho();

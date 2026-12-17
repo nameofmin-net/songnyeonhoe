@@ -18,6 +18,8 @@ function cors(req) {
 }
 // 게임 문제마다 제한시간(OX·초성·싱크로율). 끝난 뒤 LATE ms까지는 네트워크 지연으로 보고 받아 준다
 const GAME_T = 20000, LATE = 1500;
+// 🔤 초성 퀴즈: 먼저 맞힌 1~5등에게 차례로 점수(맞힌 사람의 테이블에). 달리기 1등 +300, 싱크로율 +100과 같은 단위로 50점씩 내려간다
+const CHO_PTS = [300, 250, 200, 150, 100];
 const json = (req, data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8", ...cors(req) } });
 
 export default {
@@ -259,13 +261,14 @@ export class Room extends DurableObject {
       const norm = (t) => String(t ?? "").replace(/[\s.,!?~·]/g, "").toLowerCase();
       if (!norm(body.text) || norm(body.text) !== norm(c.answer)) return json(req, { ok: false });
       const now = Date.now(), lim = (this.lastChat.get("c" + id) || 0); this.lastChat.set("c" + id, now);
-      // 1·2·3번째로 맞힌 사람의 테이블에 +300·+200·+100 (서버가 테이블을 직접 찾음)
-      const rank = (c.solved || []).length, t = this.tableOfId(id, this.guestNames()) || String(body.table || "").slice(0, 10), pts = [300, 200, 100][rank] || 0;
-      if (pts && t) { this.scores[t] = (this.scores[t] || 0) + pts; await this.ctx.storage.put("scores", this.scores); this.broadcast({ type: "scores", scores: this.scores }); }
-      const solved = [...(c.solved || []), { id, t, at: now - c.at, pts: t ? pts : 0 }];
+      // 1~5번째로 맞힌 사람의 테이블에 CHO_PTS(+300·+250·+200·+150·+100) (서버가 테이블을 직접 찾음)
+      const rank = (c.solved || []).length, t = this.tableOfId(id, this.guestNames()) || String(body.table || "").slice(0, 10), pts = t ? CHO_PTS[rank] || 0 : 0;
+      if (pts) { this.scores[t] = (this.scores[t] || 0) + pts; await this.ctx.storage.put("scores", this.scores); this.broadcast({ type: "scores", scores: this.scores }); }
+      const solved = [...(c.solved || []), { id, t, at: now - c.at, pts }];
       this.cho = { ...c, solved }; await this.ctx.storage.put("cho", this.cho);
+      // 정답자 명단(순서·테이블·점수)은 광장과 모든 폰에 같이 보낸다 → 폰에서도 실시간 정답자를 본다
       this.broadcast({ type: "cho", cho: this.choPublic() });
-      return json(req, { ok: true, rank: solved.length });
+      return json(req, { ok: true, rank: solved.length, pts });
     }
     // 🏃 달리기 터치 묶음(5초마다 폰이 모아서 보냄): 달리는 중 + 끝난 뒤 3초까지 받음
     if (path === "/api/race/tap") {
@@ -395,8 +398,9 @@ export class Room extends DurableObject {
       if (path === "/api/cho/ctl") {
         const act = String(body.action || ""), n = this.choQs.length;
         const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ", cho = (t) => [...t].map((ch) => { const c = ch.charCodeAt(0) - 0xac00; return c >= 0 && c < 11172 ? CHO[Math.floor(c / 588)] : ch; }).join("");
-        const ask = (idx) => { const q = this.choQs[idx]; this.cho = { on: true, idx, total: n, phase: "ask", cho: cho(q.a), hint: q.hint, answer: q.a, solved: [], startScores: this.cho?.startScores || { ...this.scores }, at: Date.now(), endAt: Date.now() + GAME_T, dur: GAME_T }; };
-        if (act === "start") { if (!n) return json(req, { error: "no questions" }, 400); await this.stopOthers("cho"); this.cho = { on: true, idx: -1, total: n, phase: "ready", solved: [], startScores: { ...this.scores }, at: Date.now() }; }
+        // pts: 등수별 점수표(화면이 '1등 +300 … 5등 +100' 칸을 그릴 때 씀)
+        const ask = (idx) => { const q = this.choQs[idx]; this.cho = { on: true, idx, total: n, phase: "ask", cho: cho(q.a), hint: q.hint, answer: q.a, solved: [], pts: CHO_PTS, startScores: this.cho?.startScores || { ...this.scores }, at: Date.now(), endAt: Date.now() + GAME_T, dur: GAME_T }; };
+        if (act === "start") { if (!n) return json(req, { error: "no questions" }, 400); await this.stopOthers("cho"); this.cho = { on: true, idx: -1, total: n, phase: "ready", solved: [], pts: CHO_PTS, startScores: { ...this.scores }, at: Date.now() }; }
         else if (act === "reveal" && this.cho?.phase === "ask") this.cho = { ...this.cho, phase: "reveal" };
         else if (act === "next" && this.cho) { if (this.cho.idx + 1 >= n) this.cho = { ...this.cho, phase: "end" }; else ask(this.cho.idx + 1); }
         else if (act === "stop") this.cho = null;
@@ -573,6 +577,10 @@ export class Room extends DurableObject {
     }
     return json(req, { error: "not found" }, 404);
   }
-  webSocketMessage(ws, msg) { if (msg === "ping") ws.send("pong"); }
+  // ⏲ "t<보낸 시각>"이 오면 서버 시각을 붙여 바로 돌려준다 → 광장 PC·폰이 왕복 시간으로 서버 시계를 맞춰 남은 시간을 똑같이 센다
+  webSocketMessage(ws, msg) {
+    if (msg === "ping") ws.send("pong");
+    else if (typeof msg === "string" && msg[0] === "t" && msg.length < 24) ws.send(`{"type":"clock","c":${Math.floor(Number(msg.slice(1))) || 0},"s":${Date.now()}}`);
+  }
   webSocketClose(ws, code) { try { ws.close(code, "bye"); } catch {} }
 }
