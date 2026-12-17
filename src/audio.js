@@ -318,5 +318,7 @@ export const adfx = {
   rumble(dur = 0.4) { if (!ok("a-rumble", 200)) return; noise(sfxBus, { dur, vol: 0.55, type: "lowpass", f: 140 }); tone(sfxBus, { f: 48, dur, vol: 0.3, type: "triangle" }); },
   crack() { if (!ok("a-crack", 120)) return; noise(sfxBus, { dur: 0.09, vol: 0.5, type: "highpass", f: 2500 }); tone(sfxBus, { f: 1200, f2: 300, dur: 0.12, vol: 0.12, type: "sawtooth", cut: 4000 }); },
   chain() { if (!ok("a-chain", 120)) return; for (let i = 0; i < 7; i++) noise(sfxBus, { t: i * 0.07 + Math.random() * 0.03, dur: 0.05, vol: 0.2, f: 5000 + Math.random() * 2000, q: 6 }); },
+  fly(dur = 2) { if (!ok("a-fly", 500)) return; for (let t = 0; t < dur; t += 0.05) tone(sfxBus, { f: 190 + Math.random() * 70, t, dur: 0.06, vol: 0.035 * (1 - t / dur), type: "sawtooth", a: 0.01, cut: 1400 }); },
+  mist(dur = 2.5) { if (!ok("a-mist", 500)) return; noise(sfxBus, { dur, vol: 0.09, type: "highpass", f: 3500 }); noise(sfxBus, { t: 0.05, dur: dur * 0.9, vol: 0.05, f: 7000, q: 1.5 }); },
   pop: () => sfx.pop(), boom: () => sfx.boom(), laser: () => sfx.laser(), coins: () => sfx.coins(), fanfare: () => sfx.fanfare(), applause: (d) => sfx.applause(d), drumroll: (d) => sfx.drumroll(d), blip: () => sfx.blip(), chat: () => sfx.chat(), jingle: () => sfx.jingle(),
 };

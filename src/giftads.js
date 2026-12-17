@@ -21,8 +21,9 @@ const DEF_STYLE = { gender: "M", skin: "#f3c9a4", hair: "short", hairColor: "#2a
 
 // ---------- 상품 → 장면 (이름으로 먼저 찾고, 못 찾으면 엑셀 번호) ----------
 const BY_NAME = [[/아이패드|ipad/i, "ipad"], [/갤럭시|galaxy/i, "galaxy"], [/애플\s*워치|apple\s*watch|워치\s*se/i, "watch"], [/스피커|하만|speaker/i, "speaker"], [/퀘스트|quest|vr/i, "vr"], [/라벨|프린터|미니츄/i, "label"],
-  [/춘식|쿠션|노랑별/i, "star"], [/믹서|테팔|블렌더/i, "mixer"], [/무드등|루메나|램프|조명/i, "lamp"], [/헤드폰|소니|노이즈|노캔/i, "phones"], [/생과방|전통차|찻|차\s*세트|티\s*세트/i, "tea"], [/워치|시계/i, "watch"]];
-const BY_NUM = { 1: "speaker", 2: "vr", 3: "label", 4: "watch", 5: "star", 6: "mixer", 7: "lamp", 8: "phones", 9: "tea", 10: "galaxy" };
+  [/춘식|쿠션|노랑별/i, "star"], [/믹서|테팔|블렌더/i, "mixer"], [/무드등|루메나|램프|조명/i, "lamp"], [/헤드폰|소니|노이즈|노캔/i, "phones"], [/생과방|전통차|찻|차\s*세트|티\s*세트/i, "tea"], [/음식물|처리기|블루벤트/i, "food"], [/가습기|코드나인/i, "humid"], [/워치|시계/i, "watch"]];
+// 엑셀 v2(12/17) 번호
+const BY_NUM = { 1: "label", 2: "galaxy", 3: "humid", 4: "lamp", 5: "vr", 6: "tea", 7: "phones", 8: "mixer", 9: "watch", 10: "star", 11: "speaker", 12: "food" };
 export function sceneFor(g) { for (const [re, k] of BY_NAME) if (re.test(g?.name || "")) return k; return BY_NUM[g?.n] || "gift"; }
 
 const CSS = `
@@ -62,7 +63,7 @@ const CSS = `
 #show .ga-ph img { width: 100%; height: 100%; object-fit: contain; display: block; }
 #show .ga-ph.px { background: #12102a; box-shadow: 0 0 0 .8cqh #ffd84a, 1cqw 1cqw 0 #0009; }
 #show .ga-ph.px img { image-rendering: pixelated; }
-#show .ga-copy { position: absolute; left: 66%; top: 44%; width: 58cqw; transform: translate(-50%, -50%); text-align: center; font-size: 4.6cqw; line-height: 1.3; color: #ffd84a; white-space: pre-line; word-break: keep-all; text-shadow: .4cqw .4cqw 0 #0029d2, 0 0 2cqw #000; animation: gaCopy .5s .25s ease-out both; }
+#show .ga-copy { position: absolute; left: 67%; top: 44%; width: 52cqw; transform: translate(-50%, -50%); text-align: center; font-size: 4.6cqw; line-height: 1.3; color: #ffd84a; white-space: pre-line; word-break: keep-all; text-shadow: .4cqw .4cqw 0 #0029d2, 0 0 2cqw #000; animation: gaCopy .5s .25s ease-out both; }
 #show .ga-nm { position: absolute; left: 66%; top: 64%; transform: translate(-50%, -50%); font-size: 2.2cqw; color: #fff; white-space: nowrap; text-shadow: .25cqw .25cqw 0 #000; animation: gaCopy .5s .45s ease-out both; }
 #show .ga-nm b { display: inline-block; font-weight: normal; background: #ffd84a; color: #1c1624; padding: .2cqh .6cqw .3cqh; margin-right: .8cqw; }
 #show .ga.nophoto .ga-copy, #show .ga.nophoto .ga-nm { left: 50%; }
@@ -505,6 +506,96 @@ const SCENES = {
       }
     },
   },
+  // 12 블루벤트 음식물 처리기: 회식 뒤 음식물 더미 + 냄새·파리 → 뚜껑 열고 쏙쏙 → 닫고 위잉 → 냄새·파리가 빨려 들어가 사라진다
+  food: {
+    dur: 4.5, copy: "치킨 뼈는 넣고,\n냄새는 뺐습니다.",
+    init(E) {
+      const { W } = E, CT = 150; E.CT = CT; E.dx = W * 0.56; E.px = W * 0.22;
+      E.items = ["leg", "pizza", "peel", "bone", "leaf", "leg"].map((k, i) => ({ k, x0: E.px - 20 + i * 8, y0: CT - 5 - (i % 2) * 6 - (i === 2 || i === 3 ? 6 : 0), t0: 1.05 + i * 0.14 }));
+      E.flies = [0, 1, 2].map((i) => ({ ph: i * 2.1, r: 13 + i * 5, sp: 5 + i }));
+      E.at(0.05, () => E.fx.fly(2.4));
+      E.at(0.35, () => E.T("ug", "윽… 이 냄새", W * 0.84, 62, "ga-bub")); E.at(1.4, () => E.out("ug"));
+      E.at(0.95, () => E.fx.click());
+      E.items.forEach((o) => E.at(o.t0 + 0.32, () => E.fx.plop()));
+      E.at(1.98, () => { E.fx.click(); E.fx.buzz(1.1); });
+      E.at(3.15, () => { E.fx.chime(); for (let k = 0; k < 12; k++) E.parts.push({ x: E.dx, y: E.CT - 40, vx: Math.cos(k) * 60, vy: Math.sin(k) * 50 - 20, g: 30, l: 0.7, kind: "spark", c: k % 2 ? "#bfffd8" : "#ffffff" }); });
+      E.at(3.35, () => E.T("ok", "어? 냄새가 없네", W * 0.84, 62, "ga-bub"));
+    },
+    draw(E, t) {
+      const { W, d, CT, dx, px } = E, clean = clamp((t - 2.0) / 1.1), top = CT - 58, bw = 40;
+      for (let y = 0; y < CT; y++) d.R(0, y, W, 1, mix("#1f2a33", "#26394a", clean * (y / CT)));
+      for (let y = 10; y < CT; y += 14) d.R(0, y, W, 1, "#253340"); for (let x = 10; x < W; x += 20) d.R(x, 0, 1, CT, "#253340");
+      d.chr(E.model.style, W * 0.84, 158, { blink: blinkAt(t) || (t < 1.4 && t > 0.3) });
+      if (t > 0.3 && t < 1.4) d.R(W * 0.84 - 2, 158 - 39, 4, 3, E.model.style.skin || "#f3c9a4"); // 코 막기(손)
+      d.R(0, CT, W, 3, "#e4dccb"); d.R(0, CT + 3, W, VH, "#6b5d4a");
+      // 접시 + 음식물 더미(아직 안 넣은 것만) → 뚜껑이 열리면 포물선으로 쏙
+      d.ell(px, CT - 1, 30, 3, "#f2eee4"); d.R(px - 30, CT - 1, 60, 1, "#cfc8b8");
+      for (const o of E.items) {
+        let x = o.x0, y = o.y0; const k = (t - o.t0) / 0.32;
+        if (k >= 1) continue; if (k > 0) { x = lerp(o.x0, dx, k); y = lerp(o.y0, top - 6, k) - Math.sin(Math.PI * k) * 34; }
+        foodItem(d, o.k, x, y);
+      }
+      // 냄새: 초록 물결이 더미(→ 넣은 뒤엔 기기)에서 오르다가, 돌기 시작하면 기기로 빨려 들어가며 사라진다
+      const src = t < 1.8 ? px : dx;
+      for (let c = 0; c < 3; c++) for (let j = 0; j < 14; j++) {
+        const y = CT - 12 - j * 4 - ((t * 14) % 4), bx = src - 12 + c * 12 + Math.sin(j * 0.7 + t * 4 + c) * 3, x = lerp(bx, dx, clean * clamp(j / 10));
+        const a = (1 - clean) * (1 - j / 14) * (t < 1.8 ? 0.85 : 0.5); if (a > 0.04) d.R(x, y, 2, 1, "#8fd14f", a);
+      }
+      // 파리: 더미 주위를 돌다가 기기 쪽으로 빨려 들어간다
+      for (const f of E.flies) {
+        const pull = clamp((t - 2.0) / 0.7); if (pull >= 1) continue;
+        const cx = lerp(px, dx, pull), cy = lerp(CT - 26, top + 4, pull), r = f.r * (1 - pull), an = t * f.sp + f.ph, x = cx + Math.cos(an) * r, y = cy + Math.sin(an * 1.3) * r * 0.5;
+        d.R(x, y, 2, 2, "#15151a"); if (Math.floor(t * 30 + f.ph) % 2) { d.P(x - 1, y - 1, "#cfe0ff", 0.8); d.P(x + 2, y - 1, "#cfe0ff", 0.8); }
+      }
+      // 기기(블루벤트 ID): 흰 몸통 + 왼쪽 주름 옆면 + 까만 손잡이·화면
+      const jx = t > 2.0 && t < 3.1 ? (Math.floor(t * 28) % 2 ? 1 : -1) : 0, X = dx + jx;
+      d.ell(dx, CT, 24, 2, "#000", 0.3); if (clean >= 1) d.glow(X, top + 28, 44, "#bfffd8", 0.3, 40);
+      d.rr(X - bw / 2, top, bw, 58, 3, "#ecebe6"); d.R(X - bw / 2, top + 2, 8, 55, "#c9c8c2"); for (let x = 1; x < 8; x += 2) d.R(X - bw / 2 + x, top + 3, 1, 53, "#aeada6");
+      d.R(X + 4, top + 1, 9, 40, "#1e1e22"); d.R(X + 5, top + 25, 7, 10, "#0a0a0c");
+      if (t > 1.98) { d.R(X + 6, top + 27, 5, 2, "#5aff8a"); d.R(X + 6, top + 31, Math.max(1, Math.round(5 * clean)), 1, "#5aff8a"); }
+      const open = t > 0.95 && t < 1.98 ? eo(Math.min(1, (t - 0.95) / 0.2, (1.98 - t) / 0.15)) : 0;
+      E.g.save(); E.g.translate(X - bw / 2 - 2, top); E.g.rotate(-open * 0.9); d.rr(0, -5, bw + 4, 6, 2, "#f6f5f0"); d.R(0, 0, bw + 4, 1, "#d8d7d0"); E.g.restore();
+    },
+  },
+  // 3 코드나인 듀얼 스윙 가습기: 바싹 마른 사막 사무실 → 딸깍, 고개를 좌우로 흔들며 두 줄 미스트 → 벽·화분이 촉촉하게
+  humid: {
+    dur: 4.5, copy: "건조한 건\n회의 하나로 충분합니다.",
+    init(E) {
+      const { W } = E; E.DY = 134; E.hx = W * 0.5;
+      E.cracks = Array.from({ length: 7 }, (_, i) => { const x0 = (i * 53.7) % W, y0 = 20 + ((i * 37) % 90); return Array.from({ length: 6 }, (_, k) => [x0 + k * 6 + ((i + k) % 3) * 3, y0 + k * 4 + ((i * k) % 4)]); });
+      E.at(0.05, () => E.fx.whoosh());
+      E.at(0.3, () => E.T("kk", "콜록… 목이 칼칼", W * 0.82, 56, "ga-bub")); E.at(1.3, () => E.out("kk"));
+      E.at(1.1, () => { E.fx.click(); E.fx.mist(2.8); });
+      E.at(3.25, () => { E.T("ok", "촉촉~", W * 0.82, 56, "ga-bub"); E.fx.chime(); });
+    },
+    draw(E, t) {
+      const { W, d, DY, hx } = E, h = clamp((t - 1.3) / 1.8);
+      for (let y = 0; y < DY; y++) d.R(0, y, W, 1, mix(mix("#c98f4e", "#e0b678", y / DY), mix("#1b3346", "#27475c", y / DY), h));
+      if (h < 1) { d.disc(W * 0.86, 26, 15, "#ffcf5a", (1 - h) * 0.9); d.glow(W * 0.86, 26, 40, "#ffe08a", (1 - h) * 0.5); for (const c of E.cracks) for (let k = 1; k < c.length; k++) d.line(c[k - 1][0], c[k - 1][1], c[k][0], c[k][1], "#7a5630", (1 - h) * 0.7); }
+      // 회전초가 굴러간다
+      if (t < 1.4) { const x = lerp(-20, W + 20, t / 1.4), y = DY - 9 - Math.abs(Math.sin(t * 9)) * 6; d.ringE(x, y, 7, 7, "#8a6a3a"); for (let k = 0; k < 4; k++) { const a = t * 12 + k * 0.8; d.line(x - Math.cos(a) * 6, y - Math.sin(a) * 6, x + Math.cos(a) * 6, y + Math.sin(a) * 6, "#a07a44"); } }
+      d.chr(E.model.style, W * 0.82, 150, { blink: blinkAt(t) || (t > 0.3 && t < 1.3 && Math.floor(t * 6) % 2) || t > 3.25 });
+      d.R(0, DY, W, 4, mix("#a8743e", "#8a5a32", h)); d.R(0, DY + 4, W, VH, mix("#6a4420", "#4a2c16", h));
+      // 화분: 시들었다가 일어선다
+      const px = W * 0.2, droop = 1 - h, leaf = mix("#9a7a3a", "#3aa84a", h);
+      d.rr(px - 7, DY - 11, 14, 11, 2, "#b8573a"); d.R(px - 8, DY - 12, 16, 2, "#c8673a");
+      let lx = px, ly = DY - 12; for (let k = 0; k < 20; k++) { lx = px + droop * (k * k) / 24; ly = DY - 12 - k * (1 - droop * 0.35); d.R(lx, ly, 2, 1, leaf); }
+      d.ell(lx + 2, ly, 4, 2, leaf); d.ell(px - 4 + droop * 4, DY - 22 + droop * 6, 4, 2, leaf);
+      // 가습기: 받침 + U자 거치대 + 기울어진 원통(위 금색 캡에 구멍 두 개)
+      const a = t > 1.1 ? Math.sin(((t - 1.1) * Math.PI * 2) / 1.6) * 0.5 : 0.35, PX = hx, PY = DY - 24;
+      d.ell(hx, DY - 1, 13, 3, "#f2f2f4"); d.R(hx - 12, DY - 2, 24, 1, "#d6d6dc");
+      d.line(hx - 15, PY, hx - 10, DY - 3, "#f2f2f4", 1, 2); d.line(hx + 15, PY, hx + 10, DY - 3, "#f2f2f4", 1, 2);
+      E.g.save(); E.g.translate(PX, PY); E.g.rotate(a);
+      d.rr(-9, -28, 18, 42, 4, "#f6f6f8"); d.R(-8, -6, 16, 18, "#dbe7ee"); d.R(-6, -4, 2, 14, "#ffffff", 0.7); d.rr(-9, -30, 18, 7, 3, "#e3c3a2"); d.R(-5, -29, 3, 2, "#3a3036"); d.R(2, -29, 3, 2, "#3a3036");
+      E.g.restore(); d.R(hx - 16, PY - 1, 4, 3, "#e8e8ec"); d.R(hx + 12, PY - 1, 4, 3, "#e8e8ec");
+      // 미스트 두 줄(구멍 방향으로 뿜어 오르며 퍼진다)
+      if (t > 1.1 && t < E.dur + 2) for (const ox of [-3.5, 3.5]) {
+        const sx = PX + ox * Math.cos(a) - -30 * Math.sin(a), sy = PY + ox * Math.sin(a) + -30 * Math.cos(a), vx = Math.sin(a) * 36, vy = -Math.cos(a) * 36;
+        if (Math.random() < 0.6) E.parts.push({ x: sx, y: sy, vx: vx * (0.7 + Math.random() * 0.6) + (Math.random() - 0.5) * 14, vy: vy * (0.7 + Math.random() * 0.6) - 4, g: -8, l: 1.4, l0: 1.4, r: 1, kind: "mist" });
+      }
+      if (h > 0.85) ["#ff6a6a", "#ffd84a", "#6ad0ff"].forEach((c, i) => { const r = 36 - i * 3; d.arc(hx, PY - 14, r, 2, Math.PI * 1.55, Math.PI * 2, c); d.arc(hx, PY - 14, r, 2, 0, Math.PI * 0.45, c); });
+    },
+  },
   // ⭐ 아이패드: 지금 보고 있던 광장이 → 쭉 줌아웃하면 아이패드 화면 안 → 펜슬이 반짝 별을 그린다
   ipad: {
     dur: 4.8, copy: "지금 보신 송년회,\n전부 이 화면 안에.",
@@ -542,6 +633,13 @@ const SCENES = {
 const g2 = (E) => E.g;
 function shade(hex, k) { const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255; const f = (v) => Math.round(clamp(k < 0 ? v * (1 + k) : v + (255 - v) * k, 0, 255)); return "#" + [f(r), f(g), f(b)].map((v) => v.toString(16).padStart(2, "0")).join(""); }
 function mix(a, b, k) { const p = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; const A = p(a), B = p(b); return "#" + A.map((v, i) => Math.round(lerp(v, B[i], clamp(k))).toString(16).padStart(2, "0")).join(""); }
+function foodItem(d, k, x, y) {
+  if (k === "leg") { d.ell(x - 2, y, 4, 3, "#a8642e"); d.ell(x - 3, y - 1, 2, 1, "#c88a4a"); d.R(x + 1, y, 5, 2, "#efe3c8"); d.R(x + 5, y - 1, 2, 4, "#efe3c8"); }
+  else if (k === "bone") { d.R(x - 4, y, 8, 2, "#efe3c8"); d.R(x - 5, y - 1, 2, 4, "#efe3c8"); d.R(x + 4, y - 1, 2, 4, "#efe3c8"); }
+  else if (k === "pizza") { d.poly([[x - 5, y - 3], [x + 5, y - 3], [x, y + 4]], "#f0b44a"); d.R(x - 5, y - 4, 11, 2, "#c27a2a"); d.P(x - 1, y - 1, "#d83a2a"); d.P(x + 2, y - 2, "#d83a2a"); }
+  else if (k === "peel") { d.R(x - 4, y, 3, 2, "#ff9a2a"); d.R(x - 1, y - 2, 3, 2, "#ff9a2a"); d.R(x + 2, y, 3, 2, "#f08a1a"); }
+  else d.ell(x, y, 4, 2, "#5aa83a");
+}
 function drawStarPillow(E, x, y, sq = 1) {
   const { d } = E; const pts = E.d.starPts(x, y, 15, 8, -0.12).map(([px, py]) => [px, y + (py - y) * sq]);
   d.poly(pts.map(([px, py]) => [px + 1, py + 1]), "#c99a1a"); d.poly(pts, "#ffd94a");
@@ -589,7 +687,7 @@ export function createGiftAds(host) {
     E.parts = E.parts.filter((p) => (p.l -= dt) > 0);
     for (const p of E.parts) {
       p.x += p.vx * dt; p.y += p.vy * dt; p.vy += (p.g || 0) * dt; const a = Math.min(1, p.l * 2.5);
-      if (p.kind === "note") E.d.bmp(NOTE, p.x, p.y, 1, p.c, a); else if (p.kind === "spark") E.d.sparkle(p.x, p.y, 2, p.c, a); else E.d.R(p.x, p.y, p.s || 1, p.s || 1, p.c, a);
+      if (p.kind === "mist") { p.vx *= 0.97; p.vy *= 0.97; E.d.disc(p.x, p.y, Math.round(p.r + (1 - p.l / p.l0) * 6), "#ffffff", a * 0.11); } else if (p.kind === "note") E.d.bmp(NOTE, p.x, p.y, 1, p.c, a); else if (p.kind === "spark") E.d.sparkle(p.x, p.y, 2, p.c, a); else E.d.R(p.x, p.y, p.s || 1, p.s || 1, p.c, a);
     }
   }
   // 장면 하나를 돌린다: 장면(dur) → 아웃트로(카피·실제 사진·도장). hold면 아웃트로 뒤에도 그대로 둔다
@@ -616,7 +714,7 @@ export function createGiftAds(host) {
     root.classList.add("outro"); root.classList.toggle("nophoto", !gift.photo && !gift.pixel);
     const src = gift.photo || gift.pixel || "";
     outL.innerHTML = (src ? `<div class="ga-ph${gift.photo ? "" : " px"}"><img alt="" src="${src}"></div>` : "") +
-      `<div class="ga-copy">${esc(sc.copy)}</div><div class="ga-nm">${gift.n ? `<b>${gift.n}번</b>` : opts.special ? "<b>★</b>" : ""}${esc(gift.name || "")}</div><div class="ga-stamp">※ 실제 상품이 더 좋습니다</div>`;
+      `<div class="ga-copy" style="font-size:${Math.min(4.6, 44 / Math.max(...sc.copy.split("\n").map((l) => [...l].length))).toFixed(2)}cqw">${esc(sc.copy)}</div><div class="ga-nm">${gift.n ? `<b>${gift.n}번</b>` : opts.special ? "<b>★</b>" : ""}${esc(gift.name || "")}</div><div class="ga-stamp">※ 실제 상품이 더 좋습니다</div>`;
     adfx.coins();
   }
   // 픽셀 아이패드(사진이 없을 때 마지막 카드용)

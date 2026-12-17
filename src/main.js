@@ -1818,7 +1818,8 @@ const giftSrc = (sid, g) => (g && g.v ? `${API}/api/gift/img?sid=${sid}&n=${g.n}
 const giftMix = (sid, gs) => gs.map((g) => [g, Math.sin(sid * 97.13 + g.n * 12.9898) * 43758.5453 % 1]).sort((a, b) => a[1] - b[1]).map((x) => x[0]);
 function giftHTML(sh) {
   const gs = (sh.gifts || []).filter((g) => typeof g === "object"), op = new Set(sh.opened || []), N = gs.length;
-  const cols = Math.min(8, Math.max(3, Math.ceil(Math.sqrt(N * 1.9))));
+  // 칸 수: 3~8칸 중 선물 칸이 가장 크게 나오는 것(16:10 기준 1cqw = 1.6cqh). 12개면 6칸×2줄
+  let cols = 3, best = -1; for (let c = 3; c <= 8; c++) { const sz = Math.min((Math.min(15, 88 / c - 1.2)) * 1.6, 66 / Math.ceil(N / c) - 2.4); if (sz > best + 0.01) { best = sz; cols = c; } }
   // 정사각형 틀 안에 선물(사진 + 이름), 번호는 모서리 배지. 열린 선물은 흐리게. 세 줄 이상이면 무대 아래 끝에 닿지 않게 줄당 높이를 조금 줄인다
   return `<div class="mm mm-0 gift"><div class="chips"><span class="chip">2026 UPPY AWARD</span></div><div class="g-title">${esc(sh.title)}</div>
     <div class="g-tiles" style="grid-template-columns:repeat(${cols},1fr);--gt:min(${Math.min(15, 88 / cols - 1.2).toFixed(2)}cqw, ${(66 / Math.ceil(N / cols) - 2.4).toFixed(2)}cqh)">${giftMix(sh.sid, gs).map((g) => `<div class="g-tile${op.has(g.n) ? " off" : ""}">${g.v ? `<img alt="" src="${giftSrc(sh.sid, g)}">` : `<span class="g-ph"><img alt="" src="${giftBoxURL}"></span>`}<b>${esc(g.name)}</b></div>`).join("")}</div></div>
@@ -1914,9 +1915,10 @@ async function doGift(sh, isNew) {
     // 📺 한 개만 열었으면 그 상품 광고(약 7초) → 광고가 덮은 채로 대표님이 내려가고 목록을 다시 그린 뒤 광고를 걷어낸다
     if (!two && sh.ads !== false) {
       const g = find(sh.last);
+      pop.classList.add("gm-out"); // 선물 카드는 광고가 들어오며 빠진다(카드가 광고 위에 겹쳐 보이지 않게)
       if (!(await giftAds.play({ n: sh.last, name: g.name, photo: giftSrc(sh.sid, g) }, adCast(sh)))) return;
       if (showCur?.sid !== sh.sid || showCur?.lastAt !== sh.lastAt) return;
-      pop.classList.add("gm-out"); await giftMaster.rest();
+      await giftMaster.rest();
       if (showCur?.sid !== sh.sid) return;
       showCard.innerHTML = giftHTML(showCur); showEl.classList.remove("gm-go"); giftAds.hide();
       return;
