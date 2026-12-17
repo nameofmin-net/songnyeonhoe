@@ -694,7 +694,7 @@ export const AWARD_SCENES_2 = {
     ].map((c) => cr(c.map(([x, y]) => [(x + (89 - y) * SLANT) * TXK, 89 + (y - 89) * TXK])));
     { const xs = STR.flat().map((p) => p[0]), d = 96 - (Math.min(...xs) + Math.max(...xs)) / 2; for (const s of STR) for (const p of s) p[0] += d; } // 글줄 가운데를 화면 가운데로
     // 펜 일정: 쓰는 구간(획)과 공중에서 다음 획으로 옮기는 구간. 글자가 바뀔 때는 잠깐 멈춘다
-    const WS = 650, VW = 0.22, VA = 0.36, PAUSE = { 1: 100, 2: 70, 3: 60, 4: 220, 5: 130 }; // VW: 쓰는 빠르기(px/ms) · 4: 단어 사이(띄어쓰기)
+    const WS = 550, VW = 0.36, VA = 0.55, PAUSE = { 1: 50, 2: 35, 3: 30, 4: 120, 5: 70 }; // VW: 쓰는 빠르기(px/ms) · 4: 단어 사이(띄어쓰기)
     const plen = (pts) => pts.slice(1).reduce((a, p, i) => a + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]), 0);
     const at = (pts, d) => {
       for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (d <= l || i === pts.length - 1) { const f = l ? Math.min(1, d / l) : 0; return [lerp(pts[i - 1][0], pts[i][0], f), lerp(pts[i - 1][1], pts[i][1], f)]; } d -= l; }
