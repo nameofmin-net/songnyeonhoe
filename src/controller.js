@@ -473,7 +473,7 @@ export function mountController({ entries, dock = null }) {
           <div class="awards">${UPL_AWARDS.map(([k, n, p]) => `<button data-a="award" data-v="${k}" class="${draft.award === k ? "on" : ""}">${n}<small>${p}</small></button>`).join("")}</div></div>
         <label class="f">상 이름<input type="text" data-f="title" maxlength="40" value="${esc(draft.title)}" placeholder="예) 올해의 루키"></label>
         <label class="f">메뉴명<input type="text" data-f="name" maxlength="30" value="${esc(draft.name)}" placeholder="비우면 상 이름과 같게"></label>
-        <label class="f">① 상 설명 (어떤 사람에게 주는 상인지)<textarea data-f="desc" maxlength="200" placeholder="예) 올해의 루키상은 올해 입사한 유플리더 중…">${esc(draft.desc)}</textarea></label>
+        <label class="f">① 상 설명 (어떤 사람에게 주는 상인지)<textarea data-f="desc" maxlength="300" placeholder="예) 올해의 루키상은 올해 입사한 유플리더 중…">${esc(draft.desc)}</textarea></label>
         ${prizeHTML()}
         <label class="f">③ 인용구 (큰 글씨)<textarea data-f="descTitle" maxlength="80" rows="2" placeholder='예) "세상을 보는 데는 두 가지 방법이 있습니다…"'>${esc(draft.descTitle)}</textarea></label>
         <label class="f">③ 마무리 문구 (작은 글씨)<textarea data-f="quote" maxlength="160" placeholder="예) 유플리더들과의 새로운 만남에서 보여주신 배려와…">${esc(draft.quote)}</textarea></label>`;
@@ -484,7 +484,7 @@ export function mountController({ entries, dock = null }) {
         <label class="f">근속 연수<input type="text" data-f="years" maxlength="12" value="${esc(draft.years || "")}" placeholder="예) 3년"></label>
         <label class="f">금액<input type="text" data-f="prize" maxlength="24" inputmode="numeric" value="${esc(draft.prize || "")}" placeholder="예) 1,000,000원"></label>
         <label class="f">③ 설명 타이틀<textarea data-f="descTitle" maxlength="80" rows="2" placeholder='예) "세상을 보는 데는 두 가지 방법이 있습니다…"'>${esc(draft.descTitle || "")}</textarea></label>
-        <label class="f">③ 설명<textarea data-f="desc" maxlength="200" placeholder="예) 함께해 온 시간에 감사의 마음을 담아…">${esc(draft.desc || "")}</textarea></label>
+        <label class="f">③ 설명<textarea data-f="desc" maxlength="300" placeholder="예) 함께해 온 시간에 감사의 마음을 담아…">${esc(draft.desc || "")}</textarea></label>
         <label class="f">메뉴명<input type="text" data-f="name" maxlength="30" value="${esc(draft.name)}" placeholder="비우면 '상 이름 근속 연수'"></label>`;
   }
   function giftFormHTML() {
@@ -511,7 +511,7 @@ export function mountController({ entries, dock = null }) {
         <label class="f">상 이름<input type="text" data-f="title" maxlength="40" value="${esc(draft.title)}" placeholder="예) 이어달리기상"></label>
         <label class="f">프로젝트 이름<input type="text" data-f="sub" maxlength="60" value="${esc(draft.sub)}" placeholder="예) KB국민은행 UX 운영팀"></label>
         <label class="f">상 설명 타이틀<textarea data-f="descTitle" maxlength="80" rows="2" placeholder="예) 4년을 쉬지 않고 이어 달린 팀">${esc(draft.descTitle)}</textarea></label>
-        <label class="f">상 설명<textarea data-f="desc" maxlength="200" placeholder="예) 담당자가 바뀌어도 바통을 놓치지 않고…">${esc(draft.desc)}</textarea></label>
+        <label class="f">상 설명<textarea data-f="desc" maxlength="300" placeholder="예) 담당자가 바뀌어도 바통을 놓치지 않고…">${esc(draft.desc)}</textarea></label>
         <label class="f">메뉴명<input type="text" data-f="name" maxlength="30" value="${esc(draft.name)}" placeholder="비우면 상 이름과 같게"></label>`;
   }
 
