@@ -129,6 +129,8 @@ const CSS = `
 .ctl .drag { flex: none; width: 26px; align-self: stretch; display: flex; align-items: center; justify-content: center; color: #7a7090; font-size: 16px; letter-spacing: -3px; cursor: grab; touch-action: none; user-select: none; margin-left: -6px; }
 .ctl .bi { display: flex; flex-direction: column; gap: 12px; } .ctl .bi.dragging { position: relative; z-index: 10; } .ctl .bi.dragging > .item { border-color: #ffd84a; box-shadow: 0 14px 28px #000c; }
 .ctl .mi.dragging { position: relative; z-index: 10; border-color: #ffd84a; box-shadow: 0 14px 28px #000c, 0 0 0 2px #ffd84a55; background: #2a2140; transition: box-shadow .15s; }
+.ctl .cta-c .del { flex: none; margin-right: 8px; color: #ff8a7a; border-color: #5a2a3a; }
+.ctl.pc .cta-c .del { margin-right: auto; }
 .ctl .cta-c { position: sticky; bottom: -14px; z-index: 5; margin: 0 -14px -14px; padding: 12px 14px calc(14px + env(safe-area-inset-bottom)); background: #110d18; box-shadow: 0 -10px 16px #110d18; display: flex; } .ctl .cta-c .big { flex: 1; }
 .ctl .sopts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .ctl .sopts input { font: inherit; font-size: 15px; color: #f4eefc; background: #15101f; border: 2px solid #4a3f6a; padding: 9px 10px; border-radius: 0; width: 100%; box-sizing: border-box; }
@@ -142,6 +144,58 @@ const CSS = `
 .ctl .item.mi.cover .nm { color: #fff; } .ctl .item.mi.cover .nm::before { content: "표지"; font-size: 11px; padding: 2px 6px; margin-right: 8px; background: #ffd84a; color: #1c1624; vertical-align: 2px; }
 .ctl .item.mi.cover .drag { color: #c7d3ff; }
 .ctl .tag.c { background: #0029d2; color: #fff; }
+/* ── PC(폭 1000px 이상, 도킹 아님): 왼쪽 진행 순서 · 오른쪽 지금 진행 중 ── */
+.ctl .kb { display: none; }
+.ctl .ed, .ctl .ed-l, .ctl .ed-r { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ctl kbd { font: inherit; font-size: 11px; padding: 2px 6px; color: #f4eefc; background: #2a2140; border: 1px solid #5a4f7a; border-bottom-width: 2px; }
+.ctl.pc .kb { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #9a90b0; margin-right: 6px; }
+.ctl.pc .kb i { font-style: normal; color: #6a6084; margin-left: 8px; }
+.ctl.pc .ctl-head { padding: 12px 24px; }
+.ctl.pc .ctl-head b { font-size: 18px; }
+.ctl.pc .ctl-body { padding: 20px 32px; }
+.ctl.pc button:not(:disabled):hover { filter: brightness(1.15); }
+.ctl.pc .item:hover { border-color: #5a4f7a; }
+.ctl.pc .item.live { border-color: #5ae08a; box-shadow: inset 4px 0 0 #5ae08a; }
+.ctl.pc .ctl-body.pcl { display: grid; grid-template-columns: minmax(400px, 34%) minmax(0, 1fr); padding: 0; gap: 0; overflow: hidden; }
+.ctl.pc .pane-l, .ctl.pc .pane-r { overflow-y: auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.ctl.pc .pane-l { padding: 14px 18px 24px; background: #0d0a13; border-right: 2px solid #241c36; counter-reset: ord; }
+.ctl.pc .pane-r { padding: 14px 32px 32px; gap: 12px; }
+.ctl.pc .pane-h { display: flex; align-items: baseline; justify-content: space-between; font-size: 12px; color: #9a90b0; letter-spacing: .06em; margin: 8px 0 0; }
+.ctl.pc .pane-h small { font-size: 11px; color: #6a6084; letter-spacing: 0; }
+.ctl.pc .pane-h .lk { font: inherit; font-size: 11px; color: #9a90b0; background: none; border: 0; text-decoration: underline; cursor: pointer; padding: 0; }
+.ctl.pc .pane-l > [data-tok] { counter-increment: ord; }
+.ctl.pc .pane-l > .bi > .item::before, .ctl.pc .pane-l > .item[data-tok]::before { content: counter(ord); flex: none; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; background: #2a2140; color: #c9c0dc; }
+.ctl.pc .pane-l .item { padding: 5px 6px 5px 8px; }
+.ctl.pc .pane-l .item .nm { font-size: 15px; }
+.ctl.pc .pane-l .ib { width: 38px; height: 38px; font-size: 15px; }
+.ctl.pc .pane-l .item.mi.cover { margin-top: 8px; }
+.ctl.pc .pane-l > .big { margin-top: 6px; }
+.ctl.pc .pane-r .remote { padding: 22px 24px; gap: 16px; }
+.ctl.pc .pane-r .remote h3 { font-size: 26px; }
+.ctl.pc .pane-r .remote .now { font-size: 13px; }
+.ctl.pc .pane-r .remote .qq { font-size: 20px; } .ctl.pc .pane-r .remote .cnt { font-size: 16px; }
+.ctl.pc .pane-r .steps div { font-size: 15px; padding: 14px 6px; }
+.ctl.pc .pane-r .remote .next { font-size: 24px; padding: 24px; }
+.ctl.pc .pane-r .rrow .ib { min-height: 78px; width: 78px; font-size: 26px; }
+.ctl.pc .pane-r .gnum { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+.ctl.pc .pane-r .idle { padding: 34px 20px; text-align: center; color: #7a7090; font-size: 14px; line-height: 1.8; border: 2px dashed #3a2f52; }
+.ctl.pc .nextq .drag { display: none; }
+.ctl.pc .nextq .item { padding: 10px 10px 10px 16px; border-style: dashed; }
+.ctl.pc .nextq .item .nm { font-size: 18px; }
+.ctl.pc .sgrid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+.ctl.pc .pane-r .msg { text-align: left; }
+.ctl.pc .ctl-body.ed-b, .ctl.pc .ctl-body.qe { padding-bottom: 0; }
+.ctl.pc .ed { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; width: 100%; max-width: 1320px; }
+.ctl.pc .ed-r { position: sticky; top: 0; }
+.ctl.pc .ed-r .plist { max-height: calc(100vh - 340px); }
+/* 고른 사람은 검색창 바로 아래(목록에 가려지지 않게) */
+.ctl.pc .ed-r input[type=search] { order: 1; } .ctl.pc .ed-r .seg { order: 2; } .ctl.pc .ed-r .picked { order: 3; } .ctl.pc .ed-r .plist { order: 4; }
+.ctl.pc textarea { height: 92px; }
+.ctl.pc .cta-c { margin: 0 -32px; bottom: 0; padding: 14px 32px 18px; justify-content: flex-end; }
+.ctl.pc .cta-c .big { flex: none; min-width: 260px; }
+.ctl.pc .ctl-body.qe { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); align-content: start; gap: 12px; }
+.ctl.pc .ctl-body.qe > .ghost, .ctl.pc .ctl-body.qe > .msg, .ctl.pc .ctl-body.qe > .cta-c { grid-column: 1 / -1; }
+.ctl.pc .ctl-body.qe > .ghost { justify-self: start; min-width: 220px; }
 `;
 
 export function mountController({ entries, dock = null }) {
@@ -149,7 +203,13 @@ export function mountController({ entries, dock = null }) {
   const el = document.createElement("div");
   el.className = dock ? "ctl dock" : "ctl"; el.hidden = true;
   (dock || document.body).appendChild(el);
+  // PC(폭 1000px 이상, 광장 왼쪽 칸 도킹이 아닐 때): 두 칸 배치 + 키보드 단축키. 창 크기가 바뀌면 바로 다시 그린다
+  const mq = dock ? null : matchMedia("(min-width: 1000px)");
+  if (mq) { el.classList.toggle("pc", mq.matches); mq.addEventListener?.("change", () => { el.classList.toggle("pc", mq.matches); if (!el.hidden) render(); }); }
   let quizQs = [], quiz = null, votes = {}, qdraft = null, syncQs = [], sync = null, svotes = {}, sdraft = null, race = null, scores = {}, choQs = [], cho = null, cdraft = null, gameOrder = [];
+  const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  const kbHint = () => (el.classList.contains("pc") ? `<span class="kb"><kbd>${MAC ? "⌘" : "Ctrl"}+S</kbd> 저장 <kbd>Esc</kbd> 취소</span>` : "");
+  let lastTok = null; // PC '다음 순서' 기준: 마지막으로 진행한 순서
   let menus = [], show = null, mode = null, view = "list", draft = null, query = "", sortMode = "here", busy = false, msg = "";
 
   const call = async (path, body) => {
@@ -185,46 +245,89 @@ export function mountController({ entries, dock = null }) {
     if (view === "sync") return renderSyncEdit();
     if (view === "score") return renderScore();
     if (view === "cho") return renderChoEdit();
-    const m = show && menus.find((x) => x.sid === show.sid);
+    const m = show && menus.find((x) => x.sid === show.sid), pc = el.classList.contains("pc");
     const tagOf = (k) => (k === "upleaders" ? ["u", "🏆"] : k === "cover" ? ["c", "📜"] : k === "gift" ? ["c", "🎁"] : k === "longsvc" ? ["c", "🎖"] : ["", "🏅"]);
     const qst = quiz ? (quiz.phase === "end" ? "끝" : quiz.phase === "award" ? "점수" : quiz.phase === "ready" ? "대기" : `Q${quiz.idx + 1}`) : `${quizQs.length}문제`;
     const G = {
       quiz: () => `<div class="bi" data-tok="g:quiz">
         <div class="item base ${quiz ? "live" : ""}"><span class="drag" aria-label="순서 바꾸기">⋮⋮</span><span class="ic">⭕</span><span class="nm">OX 퀴즈 <small>${qst}</small></span>
           ${quiz ? "" : `<button class="ib" data-a="qedit" aria-label="문제 설정">✏️</button><button class="ib go" data-a="qstart" ${busy || !quizQs.length ? "disabled" : ""} aria-label="시작">▶</button>`}</div>
-        ${quiz ? `<div class="remote">${quizRemoteHTML()}</div>` : ""}
+        ${quiz && !pc ? `<div class="remote">${quizRemoteHTML()}</div>` : ""}
         </div>`,
       sync: () => `<div class="bi" data-tok="g:sync">
         <div class="item base ${sync ? "live" : ""}"><span class="drag" aria-label="순서 바꾸기">⋮⋮</span><span class="ic">🔗</span><span class="nm">싱크로율 <small>${sync ? (sync.phase === "end" ? "끝" : sync.phase === "ready" ? "대기" : `Q${sync.idx + 1}`) : `${syncQs.length}문제`}</small></span>
           ${sync ? "" : `<button class="ib" data-a="sedit" aria-label="질문 설정">✏️</button><button class="ib go" data-a="sstart" ${busy || !syncQs.length ? "disabled" : ""} aria-label="시작">▶</button>`}</div>
-        ${sync ? `<div class="remote">${syncRemoteHTML()}</div>` : ""}
+        ${sync && !pc ? `<div class="remote">${syncRemoteHTML()}</div>` : ""}
         </div>`,
       cho: () => `<div class="bi" data-tok="g:cho">
         <div class="item base ${cho ? "live" : ""}"><span class="drag" aria-label="순서 바꾸기">⋮⋮</span><span class="ic">🔤</span><span class="nm">초성 퀴즈 <small>${cho ? (cho.phase === "end" ? "끝" : cho.phase === "ready" ? "대기" : `Q${cho.idx + 1}`) : `${choQs.length}문제`}</small></span>
           ${cho ? "" : `<button class="ib" data-a="cedit" aria-label="문제 설정">✏️</button><button class="ib go" data-a="cstart" ${busy || !choQs.length ? "disabled" : ""} aria-label="시작">▶</button>`}</div>
-        ${cho ? `<div class="remote">${choRemoteHTML()}</div>` : ""}
+        ${cho && !pc ? `<div class="remote">${choRemoteHTML()}</div>` : ""}
         </div>`,
       race: () => `<div class="bi" data-tok="g:race">
         <div class="item base ${race ? "live" : ""}"><span class="drag" aria-label="순서 바꾸기">⋮⋮</span><span class="ic">🏃</span><span class="nm">테이블 달리기 <small>${race ? (race.phase === "ready" ? "대기" : race.phase === "run" ? "달리는 중" : "결과") : "20초"}</small></span>
           ${race ? "" : `<button class="ib go" data-a="rready" ${busy ? "disabled" : ""} aria-label="열기">▶</button>`}</div>
-        ${race ? `<div class="remote"><div class="rrow">${race.phase === "run" ? `<span class="big next" style="text-align:center">🏃 달리는 중…</span>` : `<button class="big next" data-a="rstart" ${busy ? "disabled" : ""}>${race.phase === "end" ? "↺ 다시 달리기" : "🔫 출발"}</button>`}<button class="ib red" data-a="rstop" ${busy ? "disabled" : ""} aria-label="끝내기">■</button></div>${race.phase === "end" ? `<div class="cnt">자동 지급: ${Object.entries(race.gain || {}).map(([t, g]) => `${esc(tableLabel(t))} +${g}`).join(" · ") || "없음"}</div><div class="rrow"><button class="big next" data-a="rrank" ${busy || race.showRank ? "disabled" : ""}>${race.showRank ? "등수 표시 중" : "🏆 등수 보기"}</button></div>` : ""}</div>` : ""}
+        ${race && !pc ? `<div class="remote">${raceRemoteHTML()}</div>` : ""}
         </div>`,
     };
     // 게임과 시상 메뉴를 한 목록에 섞어서(저장된 순서 → 빠진 건 뒤에)
     const all = [...Object.keys(G).map((k) => "g:" + k), ...menus.map((m) => "m:" + m.sid)];
     const mix = [...gameOrder.filter((t) => all.includes(t)), ...all.filter((t) => !gameOrder.includes(t))];
     const menuRow = (x) => { const [tc, ti] = tagOf(x.kind); return `
-          <div class="item mi${x.kind === "cover" ? " cover" : ""}" data-tok="m:${x.sid}"><span class="drag" aria-label="순서 바꾸기">⋮⋮</span><span class="ic ${tc}">${ti}</span><span class="nm">${esc(x.name)}</span>
-            <button class="ib" data-a="edit" data-sid="${x.sid}" aria-label="수정">✏️</button><button class="ib" data-a="del" data-sid="${x.sid}" aria-label="삭제">🗑</button><button class="ib go" data-a="play" data-sid="${x.sid}" ${busy ? "disabled" : ""} aria-label="재생">▶</button></div>`; };
-    el.innerHTML = `
+          <div class="item mi${x.kind === "cover" ? " cover" : ""}${show?.sid === x.sid ? " live" : ""}" data-tok="m:${x.sid}"><span class="drag" aria-label="순서 바꾸기">⋮⋮</span><span class="ic ${tc}">${ti}</span><span class="nm">${esc(x.name)}</span>
+            <button class="ib" data-a="edit" data-sid="${x.sid}" aria-label="수정">✏️</button><button class="ib go" data-a="play" data-sid="${x.sid}" ${busy ? "disabled" : ""} aria-label="재생">▶</button></div>`; };
+    const rowOf = (t) => (t.startsWith("g:") ? G[t.slice(2)]() : menuRow(menus.find((x) => "m:" + x.sid === t)));
+    // 다시 그려도 스크롤 위치는 그대로(투표가 들어올 때마다 목록이 맨 위로 튀지 않게)
+    const keep = el.querySelector(".ctl-body.lst") ? [".ctl-body", ".pane-l", ".pane-r"].map((q) => [q, el.querySelector(q)?.scrollTop || 0]) : [];
+    if (!pc) {
+      el.innerHTML = `
       <div class="ctl-head"><b>🎮</b><button data-a="close" aria-label="닫기">✕</button></div>
-      <div class="ctl-body">
+      <div class="ctl-body lst">
         ${show && m ? remoteHTML(m) : ""}
         <div class="item base"><span class="ic">🏆</span><span class="nm">테이블 점수 <small>${Object.keys(scores).length ? `1위 ${esc(topTable())}` : "0점"}</small></span><button class="ib go" data-a="score" aria-label="점수 주기">＋</button></div>
-        ${mix.map((t) => (t.startsWith("g:") ? G[t.slice(2)]() : menuRow(menus.find((m) => "m:" + m.sid === t)))).join("")}
+        ${mix.map(rowOf).join("")}
         <button class="big" data-a="new">＋</button>
         <div class="msg">${esc(msg)}</div>
       </div>`;
+    } else {
+      // 지금 진행 중인 순서 → 그다음 순서(아무것도 안 할 땐 마지막으로 진행한 순서의 다음)
+      const liveTok = show && m ? "m:" + m.sid : quiz ? "g:quiz" : sync ? "g:sync" : cho ? "g:cho" : race ? "g:race" : null;
+      if (liveTok) lastTok = liveTok;
+      const nextTok = mix[lastTok ? mix.indexOf(lastTok) + 1 : 0] || null;
+      const lives = [
+        show && m ? remoteHTML(m) : "",
+        quiz ? `<div class="remote"><div class="now">⭕ OX 퀴즈</div>${quizRemoteHTML()}</div>` : "",
+        sync ? `<div class="remote"><div class="now">🔗 싱크로율</div>${syncRemoteHTML()}</div>` : "",
+        cho ? `<div class="remote"><div class="now">🔤 초성 퀴즈</div>${choRemoteHTML()}</div>` : "",
+        race ? `<div class="remote"><div class="now">🏃 테이블 달리기</div>${raceRemoteHTML()}</div>` : "",
+      ].join("");
+      el.innerHTML = `
+      <div class="ctl-head"><b>🎮 송년회 컨트롤러</b><span class="kb"><kbd>→</kbd> 다음 <kbd>←</kbd> 이전 <i>클리커 PageDown·PageUp도 돼요</i></span><button data-a="close" aria-label="닫기">✕</button></div>
+      <div class="ctl-body lst pcl">
+        <section class="pane-l">
+          <div class="pane-h"><span>진행 순서</span><small>⋮⋮ 끌어서 순서 바꾸기</small></div>
+          ${mix.map(rowOf).join("")}
+          <button class="big" data-a="new">＋ 새 메뉴</button>
+        </section>
+        <section class="pane-r">
+          <div class="pane-h"><span>지금 진행 중</span></div>
+          ${lives || `<div class="idle">진행 중인 순서가 없어요.<br>왼쪽 목록이나 아래 '다음 순서'에서 ▶를 누르세요.</div>`}
+          ${nextTok && nextTok !== liveTok ? `<div class="pane-h"><span>다음 순서</span></div><div class="nextq">${rowOf(nextTok)}</div>` : ""}
+          <div class="pane-h"><span>테이블 점수</span>${tableList().length ? `<button class="lk" data-a="sreset">전부 0으로</button>` : ""}</div>
+          ${scoreGridHTML()}
+          <div class="msg">${esc(msg)}</div>
+        </section>
+      </div>`;
+    }
+    for (const [q, top] of keep) { const n = el.querySelector(q); if (n) n.scrollTop = top; }
+  }
+  function raceRemoteHTML() {
+    return `<div class="rrow">${race.phase === "run" ? `<span class="big next" style="text-align:center">🏃 달리는 중…</span>` : `<button class="big next" data-a="rstart" ${busy ? "disabled" : ""}>${race.phase === "end" ? "↺ 다시 달리기" : "🔫 출발"}</button>`}<button class="ib red" data-a="rstop" ${busy ? "disabled" : ""} aria-label="끝내기">■</button></div>${race.phase === "end" ? `<div class="cnt">자동 지급: ${Object.entries(race.gain || {}).map(([t, g]) => `${esc(tableLabel(t))} +${g}`).join(" · ") || "없음"}</div><div class="rrow"><button class="big next" data-a="rrank" ${busy || race.showRank ? "disabled" : ""}>${race.showRank ? "등수 표시 중" : "🏆 등수 보기"}</button></div>` : ""}`;
+  }
+  // 테이블 점수 카드(점수 화면 · PC 오른쪽 칸 공용)
+  function scoreGridHTML() {
+    const ts = tableList();
+    return ts.length ? `<div class="sgrid">${ts.map((t) => `<div class="scard"><b>${esc(tableLabel(t))}</b><i>${scores[t] || 0}</i><div class="srow"><button class="ghost" data-a="sminus" data-t="${esc(t)}">−100</button><button class="big" data-a="splus" data-t="${esc(t)}">+100</button></div></div>`).join("")}</div>` : `<div class="empty">테이블 배정이 없어요.<br>⚙️ 설정에서 테이블을 먼저 정해 주세요.</div>`;
   }
   function topTable() { const e = Object.entries(scores).sort((a, b) => b[1] - a[1])[0]; return e ? `${tableLabel(e[0])} ${e[1]}점` : ""; }
   function raceWinner() { if (!race || race.phase !== "end") return []; const tot = race.totals || {}, pl = race.players || {}; const best = Object.keys(tot).sort((a, b) => tot[b] / (pl[b] || 1) - tot[a] / (pl[a] || 1))[0]; return best ? [best] : []; }
@@ -247,8 +350,8 @@ export function mountController({ entries, dock = null }) {
   }
   function renderChoEdit() {
     el.innerHTML = `
-      <div class="ctl-head"><b>🔤 초성 퀴즈 문제</b><button data-a="back">취소</button></div>
-      <div class="ctl-body">
+      <div class="ctl-head"><b>🔤 초성 퀴즈 문제</b>${kbHint()}<button data-a="back">취소</button></div>
+      <div class="ctl-body qe">
         ${cdraft.map((q, i) => `<div class="grow"><input type="text" class="gname" data-ca="${i}" maxlength="20" value="${esc(q.a)}" placeholder="정답 예) 송년회"><input type="text" class="gname" data-ch="${i}" maxlength="40" value="${esc(q.hint)}" placeholder="힌트(선택)"><button class="ib" data-a="cdel" data-i="${i}" aria-label="삭제">✕</button></div>`).join("")}
         <button class="ghost" data-a="cadd">＋ 문제 추가</button>
         <div class="msg">${esc(msg)}</div>
@@ -256,11 +359,10 @@ export function mountController({ entries, dock = null }) {
       </div>`;
   }
   function renderScore() {
-    const ts = tableList();
     el.innerHTML = `
-      <div class="ctl-head"><b>🏆 테이블 점수</b><button data-a="back">닫기</button></div>
+      <div class="ctl-head"><b>🏆 테이블 점수</b>${el.classList.contains("pc") ? `<span class="kb"><kbd>Esc</kbd> 닫기</span>` : ""}<button data-a="back">닫기</button></div>
       <div class="ctl-body">
-        ${ts.length ? `<div class="sgrid">${ts.map((t) => `<div class="scard"><b>${esc(tableLabel(t))}</b><i>${scores[t] || 0}</i><div class="srow"><button class="ghost" data-a="sminus" data-t="${esc(t)}">−100</button><button class="big" data-a="splus" data-t="${esc(t)}">+100</button></div></div>`).join("")}</div>` : `<div class="empty">테이블 배정이 없어요.<br>⚙️ 설정에서 테이블을 먼저 정해 주세요.</div>`}
+        ${scoreGridHTML()}
         <button class="ghost" data-a="sreset">점수 전부 0으로</button>
         <div class="msg">${esc(msg)}</div>
       </div>`;
@@ -285,8 +387,8 @@ export function mountController({ entries, dock = null }) {
   }
   function renderSyncEdit() {
     el.innerHTML = `
-      <div class="ctl-head"><b>🔗 싱크로율 질문</b><button data-a="back">취소</button></div>
-      <div class="ctl-body">
+      <div class="ctl-head"><b>🔗 싱크로율 질문</b>${kbHint()}<button data-a="back">취소</button></div>
+      <div class="ctl-body qe">
         ${sdraft.map((q, i) => `<div class="card"><label class="f">Q${i + 1}<textarea data-sq="${i}" maxlength="60" placeholder="예) 회식 2차는?">${esc(q.q)}</textarea></label>
           <div class="sopts">${[0, 1, 2, 3].map((k) => `<input type="text" data-so="${i}" data-k="${k}" maxlength="16" value="${esc(q.opts[k] || "")}" placeholder="${k < 2 ? `보기 ${k + 1}` : `보기 ${k + 1} (선택)`}">`).join("")}</div>
           <div class="row"><button class="ghost" data-a="sdel" data-i="${i}">삭제</button></div></div>`).join("")}
@@ -297,8 +399,8 @@ export function mountController({ entries, dock = null }) {
   }
   function renderQuiz() {
     el.innerHTML = `
-      <div class="ctl-head"><b>OX 퀴즈 문제</b><button data-a="back">취소</button></div>
-      <div class="ctl-body">
+      <div class="ctl-head"><b>OX 퀴즈 문제</b>${kbHint()}<button data-a="back">취소</button></div>
+      <div class="ctl-body qe">
         ${qdraft.map((q, i) => `<div class="card"><label class="f">Q${i + 1}<textarea data-q="${i}" maxlength="80" placeholder="예) 우리 회사 창립일은 3월이다">${esc(q.q)}</textarea></label>
           <div class="row"><div class="seg" style="flex:2"><button data-a="qans" data-i="${i}" data-v="O" class="${q.a === "O" ? "on" : ""}">정답 ⭕</button><button data-a="qans" data-i="${i}" data-v="X" class="${q.a === "X" ? "on" : ""}">정답 ❌</button></div><button class="ghost" data-a="qdel" data-i="${i}">삭제</button></div></div>`).join("")}
         <button class="ghost" data-a="qadd">＋ 문제 추가</button>
@@ -345,13 +447,16 @@ export function mountController({ entries, dock = null }) {
   function refreshPicked() { el.querySelector(".picked").innerHTML = pickedHTML(); const c = el.querySelector(".pcnt"); if (c) c.textContent = draft.people.length; }
   function refreshList() { el.querySelector(".plist").innerHTML = listHTML(); }
   function renderEdit() {
+    const ppl = draft.kind === "upleaders" ? peopleBox("🙋 후보 (최대 8명)") : draft.kind === "merit" || draft.kind === "longsvc" ? peopleBox(`<span>수상자 <span class="pcnt">${draft.people.length}</span>명</span>`) : "";
     el.innerHTML = `
-      <div class="ctl-head"><b>${draft.sid ? "메뉴 수정" : "새 메뉴"}</b><button data-a="back">취소</button></div>
-      <div class="ctl-body">
+      <div class="ctl-head"><b>${draft.sid ? "메뉴 수정" : "새 메뉴"}</b>${kbHint()}<button data-a="back">취소</button></div>
+      <div class="ctl-body ed-b">
+        <div class="ed"><div class="ed-l">
         <div class="ktabs"><button data-a="kind" data-v="merit" class="m ${draft.kind === "merit" ? "on" : ""}">🏅 공로상</button><button data-a="kind" data-v="upleaders" class="${draft.kind === "upleaders" ? "on" : ""}">🏆 유플리더스</button><button data-a="kind" data-v="cover" class="${draft.kind === "cover" ? "on" : ""}">📜 표지</button><button data-a="kind" data-v="longsvc" class="${draft.kind === "longsvc" ? "on" : ""}">🎖 장기근속</button><button data-a="kind" data-v="gift" class="${draft.kind === "gift" ? "on" : ""}">🎁 선물</button></div>
         ${draft.kind === "upleaders" ? uplFormHTML() : draft.kind === "cover" ? coverFormHTML() : draft.kind === "gift" ? giftFormHTML() : draft.kind === "longsvc" ? longFormHTML() : meritFormHTML()}
+        </div>${ppl ? `<div class="ed-r">${ppl}</div>` : ""}</div>
         <div class="msg">${esc(msg)}</div>
-        <div class="cta-c"><button class="big" data-a="save" ${busy ? "disabled" : ""}>저장</button></div>
+        <div class="cta-c">${draft.sid ? `<button class="ghost del" data-a="del" data-sid="${draft.sid}" ${busy ? "disabled" : ""}>🗑 삭제</button>` : ""}<button class="big" data-a="save" ${busy ? "disabled" : ""}>저장</button></div>
       </div>`;
   }
   const prizeHTML = () => `<div class="f" style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:#c9c0dc">상금 <small style="color:#7a7090">체크하면 무대에 상금이 나와요</small>
@@ -371,8 +476,7 @@ export function mountController({ entries, dock = null }) {
         <label class="f">① 상 설명 (어떤 사람에게 주는 상인지)<textarea data-f="desc" maxlength="200" placeholder="예) 올해의 루키상은 올해 입사한 유플리더 중…">${esc(draft.desc)}</textarea></label>
         ${prizeHTML()}
         <label class="f">③ 인용구 (큰 글씨)<textarea data-f="descTitle" maxlength="80" rows="2" placeholder='예) "세상을 보는 데는 두 가지 방법이 있습니다…"'>${esc(draft.descTitle)}</textarea></label>
-        <label class="f">③ 마무리 문구 (작은 글씨)<textarea data-f="quote" maxlength="160" placeholder="예) 유플리더들과의 새로운 만남에서 보여주신 배려와…">${esc(draft.quote)}</textarea></label>
-        ${peopleBox("🙋 후보 (최대 8명)")}`;
+        <label class="f">③ 마무리 문구 (작은 글씨)<textarea data-f="quote" maxlength="160" placeholder="예) 유플리더들과의 새로운 만남에서 보여주신 배려와…">${esc(draft.quote)}</textarea></label>`;
   }
   function longFormHTML() {
     return `
@@ -381,8 +485,7 @@ export function mountController({ entries, dock = null }) {
         <label class="f">금액<input type="text" data-f="prize" maxlength="24" inputmode="numeric" value="${esc(draft.prize || "")}" placeholder="예) 1,000,000원"></label>
         <label class="f">③ 설명 타이틀<textarea data-f="descTitle" maxlength="80" rows="2" placeholder='예) "세상을 보는 데는 두 가지 방법이 있습니다…"'>${esc(draft.descTitle || "")}</textarea></label>
         <label class="f">③ 설명<textarea data-f="desc" maxlength="200" placeholder="예) 함께해 온 시간에 감사의 마음을 담아…">${esc(draft.desc || "")}</textarea></label>
-        <label class="f">메뉴명<input type="text" data-f="name" maxlength="30" value="${esc(draft.name)}" placeholder="비우면 '상 이름 근속 연수'"></label>
-        ${peopleBox(`<span>수상자 <span class="pcnt">${draft.people.length}</span>명</span>`)}`;
+        <label class="f">메뉴명<input type="text" data-f="name" maxlength="30" value="${esc(draft.name)}" placeholder="비우면 '상 이름 근속 연수'"></label>`;
   }
   function giftFormHTML() {
     const rows = draft.giftRows || [];
@@ -409,8 +512,7 @@ export function mountController({ entries, dock = null }) {
         <label class="f">프로젝트 이름<input type="text" data-f="sub" maxlength="60" value="${esc(draft.sub)}" placeholder="예) KB국민은행 UX 운영팀"></label>
         <label class="f">상 설명 타이틀<textarea data-f="descTitle" maxlength="80" rows="2" placeholder="예) 4년을 쉬지 않고 이어 달린 팀">${esc(draft.descTitle)}</textarea></label>
         <label class="f">상 설명<textarea data-f="desc" maxlength="200" placeholder="예) 담당자가 바뀌어도 바통을 놓치지 않고…">${esc(draft.desc)}</textarea></label>
-        <label class="f">메뉴명<input type="text" data-f="name" maxlength="30" value="${esc(draft.name)}" placeholder="비우면 상 이름과 같게"></label>
-        ${peopleBox(`<span>수상자 <span class="pcnt">${draft.people.length}</span>명</span>`)}`;
+        <label class="f">메뉴명<input type="text" data-f="name" maxlength="30" value="${esc(draft.name)}" placeholder="비우면 상 이름과 같게"></label>`;
   }
 
   // 입력값은 렌더 없이 draft에 반영(키보드가 닫히지 않게)
@@ -519,8 +621,8 @@ export function mountController({ entries, dock = null }) {
     };
     const addScore = async (tables, delta) => { try { const r = await call("/api/admin/score", { tables, delta }); scores = r.scores; } catch { msg = "점수를 저장하지 못했어요."; } };
     if (a === "score") { msg = ""; view = "score"; return render(); }
-    if (a === "splus" || a === "sminus") { await addScore([b.dataset.t], a === "splus" ? 100 : -100); return renderScore(); }
-    if (a === "sreset") { if (!confirm("모든 테이블 점수를 0으로 할까요?")) return; try { const r = await call("/api/admin/score", { reset: true }); scores = r.scores; } catch {} return renderScore(); }
+    if (a === "splus" || a === "sminus") { await addScore([b.dataset.t], a === "splus" ? 100 : -100); return view === "score" ? renderScore() : render(); }
+    if (a === "sreset") { if (!confirm("모든 테이블 점수를 0으로 할까요?")) return; try { const r = await call("/api/admin/score", { reset: true }); scores = r.scores; } catch {} return view === "score" ? renderScore() : render(); }
     if (a === "wgive") { const t = b.dataset.t, k = gkey(t); if (given.has(k)) { if (!confirm(`${tableLabel(t)}에 이미 줬어요. 한 번 더 줄까요?`)) return; } await addScore([t], 100); given.add(k); return render(); }
     if (a === "cedit") { cdraft = choQs.length ? choQs.map((q) => ({ ...q })) : [{ a: "", hint: "" }]; msg = ""; view = "cho"; return render(); }
     if (a === "cadd") { cdraft.push({ a: "", hint: "" }); renderChoEdit(); el.querySelector(".ctl-body").scrollTop = 1e6; return; }
@@ -612,7 +714,7 @@ export function mountController({ entries, dock = null }) {
     if (a === "del") {
       const m = menus.find((x) => x.sid === sid);
       if (!confirm(`'${m.name}' 메뉴를 삭제할까요?`)) return;
-      try { const r = await call("/api/menu/delete", { sid }); menus = r.menus; msg = "삭제했어요"; } catch {}
+      try { const r = await call("/api/menu/delete", { sid }); menus = r.menus; msg = `'${m.name}' 메뉴를 삭제했어요`; view = "list"; draft = null; } catch {}
       return render();
     }
     const go = async (body) => {
@@ -634,6 +736,23 @@ export function mountController({ entries, dock = null }) {
       try { const r = await call("/api/mode", { mode: a === "modeon" ? "ceremony" : null }); mode = r.mode; msg = ""; } catch (err) { msg = err.message === "forbidden" ? "" : "광장에 보내지 못했어요."; }
       setTimeout(() => { busy = false; render(); }, 1200); render();
     }
+  });
+
+  // PC 키보드: → / PageDown 다음 단계, ← / PageUp 이전 단계(발표용 클리커 겸용)
+  //   편집 화면: ⌘S·Ctrl+S 저장, Esc 한 번은 입력칸에서 빠져나오고 한 번 더 누르면 취소·닫기
+  if (!dock) addEventListener("keydown", (e) => {
+    if (el.hidden || !el.classList.contains("pc") || e.isComposing) return;
+    const typing = e.target.closest?.("input, textarea, select, [contenteditable]");
+    if ((e.metaKey || e.ctrlKey) && (e.key === "s" || e.key === "S")) { const b = el.querySelector(".cta-c .big"); if (b) { e.preventDefault(); if (!b.disabled) b.click(); } return; }
+    if (e.key === "Escape") { if (typing) { e.target.blur(); return; } const b = el.querySelector('.ctl-head [data-a="back"]'); if (b) { e.preventDefault(); b.click(); } return; }
+    if (view !== "list" || typing || e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    const fwd = e.key === "ArrowRight" || e.key === "PageDown", bwd = e.key === "ArrowLeft" || e.key === "PageUp";
+    if (!fwd && !bwd) return;
+    e.preventDefault();
+    // 앞으로: 리모컨의 다음 버튼(🎉 다시 축하·달리기 '다시 달리기'처럼 되돌리기 어려운 건 키로 누르지 않는다)
+    const b = fwd ? [...el.querySelectorAll(".pane-r .remote button.next")].find((x) => x.dataset.a !== "again" && !(x.dataset.a === "rstart" && race?.phase === "end"))
+      : el.querySelector('.pane-r [data-a="prev"]');
+    if (b && !b.disabled) b.click();
   });
 
   return {
