@@ -674,8 +674,8 @@ export const AWARD_SCENES_2 = {
     const P = (g, c, x, y, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
     const mk = () => { const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d"); x.imageSmoothingEnabled = false; return [c, x]; };
     const backOut = (p) => { p = Math.max(0, Math.min(1, p)); return 1 + 2.4 * (p - 1) ** 3 + 1.4 * (p - 1) ** 2; };
-    // 필기체 'Next Lab.': 조절점을 캣멀롬 곡선으로 이어 부드러운 획으로. 획 = N · ext(이어 씀) · x 가로지름 · t 가로줄 · Lab(이어 씀) · 마침표
-    const cr = (pts, n = 8) => {
+    // 필기체 'Next Lab.'(동판체): 바로 선 글자로 조절점을 잡고 → 오른쪽으로 SLANT만큼 기울여 → 캣멀롬 곡선으로 잇는다. 획 = N · ext(이어 씀) · x 가로지름 · t 가로줄 · Lab(이어 씀) · 마침표
+    const cr = (pts, n = 10) => {
       const o = [];
       for (let i = 0; i < pts.length - 1; i++) {
         const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
@@ -683,40 +683,62 @@ export const AWARD_SCENES_2 = {
       }
       o.push([...pts[pts.length - 1]]); return o;
     };
+    const SLANT = 0.3, TXK = 1.12; // 기울기 · 글씨 크기(밑줄 기준)
     const STR = [
-      [[24, 64], [27, 58.5], [32, 57.5], [34, 63], [32, 75], [29, 89], [31, 80], [36, 66], [40, 58], [43, 58], [44, 66], [45, 78], [47, 89], [50, 80], [54, 66], [58, 58], [63, 56]], // N
-      [[55, 86], [60, 85], [66, 81], [70, 76], [69, 73], [66, 73], [62, 77], [61, 83], [63, 88], [67, 89.3], [72, 87], [76, 80], [79, 75], [81, 76], [83, 83], [85, 88], [88, 89], [91, 86], [94, 78], [97, 68], [99, 60], [98, 66], [96, 76], [95, 84], [97, 89], [101, 89], [106, 86]], // e-x-t
-      [[86.5, 74.5], [83, 80], [80, 85], [77, 89.5]], // x 가로지름
-      [[90, 71.4], [97, 70.6], [105, 69.4]], // t 가로줄
-      [[115, 72], [119, 63], [125, 57.5], [132, 56], [134, 59], [130, 63], [125, 69], [121, 78], [118, 86], [114, 89.5], [111, 88.5], [113, 86.2], [118, 88], [124, 89.6], [130, 87], [135, 81], [141, 76], [136, 74.3], [131, 77], [129, 83], [131, 88.6], [135, 89.2], [139, 85], [142, 76], [142, 82], [142, 87], [144.5, 89.5], [148.5, 88], [151.5, 83], [154, 74], [157, 64], [160, 58], [159.5, 55.6], [156.5, 56.6], [153.5, 63], [151.5, 74], [151, 88.5], [152.5, 83], [156.5, 77.5], [161.5, 77.5], [163.5, 82], [161.5, 87.8], [156.5, 89.6], [152.5, 88.4], [157, 85.4], [163, 84.4], [168, 82.4]], // L-a-b
-      [[172.5, 87.6], [173.6, 88.4], [173, 89.4], [172, 89]], // .
-    ].map((c) => cr(c));
+      [[12, 71], [13.5, 63], [18, 57.5], [22.5, 57.2], [24, 61], [24, 70], [23.6, 80], [22.5, 88.6], [20.8, 89], [21.6, 84], [24, 72], [27, 61], [29.5, 57], [31, 60], [32.5, 70], [34.2, 80], [36, 88.5], [37.5, 87], [38.5, 78], [39.5, 66], [41, 58.5], [43.5, 56.5], [46.5, 57.5]], // N
+      [[42, 87.5], [47, 86], [52, 81.5], [53.8, 77], [52.6, 74.3], [49.5, 74.6], [47, 78.5], [46.5, 84], [48.2, 88.3], [51.5, 89.4], [55, 87.5], [58, 82], [60, 77], [61.8, 74.4], [63.5, 76], [64.5, 82], [65.8, 87.5], [68, 89.3], [71, 88], [74, 84], [76.5, 77], [78.5, 68], [79.5, 61], [78.7, 67], [77.8, 76], [77.5, 84], [78.6, 88.6], [81.5, 89.3], [85, 87], [88, 83]], // e-x-t
+      [[69, 74.3], [66, 79], [61.5, 85], [58, 89.4]], // x 가로지름
+      [[73.5, 74.2], [78, 73.8], [85, 73.2]], // t 가로줄
+      [[98.5, 77], [103, 71], [107, 64], [109.6, 59], [111, 56.4], [109.8, 55.4], [107, 56.2], [104.6, 58.8], [103.5, 63], [103.3, 71], [103.4, 81], [101.8, 87], [99.2, 89.3], [96.8, 88.4], [97.6, 86.3], [101, 86.6], [105, 88.6], [109.5, 89.5], [114, 88], [118, 83], [121.5, 77], [123.5, 74.5], [120.5, 74.2], [117.2, 77], [115.8, 83], [117, 88.3], [120, 89.2], [123, 86], [124.6, 79], [125.2, 74.2], [124.8, 80], [124.6, 86], [126, 89], [129, 88.4], [132, 84], [135.5, 75], [138, 65], [139, 58], [138.2, 55.6], [136.2, 57], [135.2, 63], [134.8, 72], [134.6, 82], [134.4, 88.6], [134.8, 86], [136, 80], [138.5, 75.6], [141.2, 74.8], [142.6, 77.5], [142, 83], [139.5, 87.6], [136, 89.3], [134.8, 88], [137, 86.6], [141, 86.2], [146, 85.6]], // L-a-b
+      [[150.5, 87.8], [151.3, 88.6], [150.8, 89.4], [150, 89]], // .
+    ].map((c) => cr(c.map(([x, y]) => [(x + (89 - y) * SLANT) * TXK, 89 + (y - 89) * TXK])));
     { const xs = STR.flat().map((p) => p[0]), d = 96 - (Math.min(...xs) + Math.max(...xs)) / 2; for (const s of STR) for (const p of s) p[0] += d; } // 글줄 가운데를 화면 가운데로
     // 펜 일정: 쓰는 구간(획)과 공중에서 다음 획으로 옮기는 구간. 글자가 바뀔 때는 잠깐 멈춘다
-    const WS = 650, VW = 0.21, VA = 0.36, PAUSE = { 1: 80, 2: 50, 3: 50, 4: 200, 5: 100 }; // 4: 단어 사이(띄어쓰기)
+    const WS = 700, VW = 0.155, VA = 0.3, PAUSE = { 1: 150, 2: 110, 3: 100, 4: 320, 5: 200 }; // VW: 쓰는 빠르기(px/ms) · 4: 단어 사이(띄어쓰기)
     const plen = (pts) => pts.slice(1).reduce((a, p, i) => a + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]), 0);
     const at = (pts, d) => {
       for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (d <= l || i === pts.length - 1) { const f = l ? Math.min(1, d / l) : 0; return [lerp(pts[i - 1][0], pts[i][0], f), lerp(pts[i - 1][1], pts[i][1], f)]; } d -= l; }
       return pts[0];
     };
-    const pe = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u - Math.sin(2 * Math.PI * u) * 0.08); // 획 처음·끝은 조금 느리게
+    // 촉 누름: 기울기 축을 따라 내려 긋는 획일수록 촉이 벌어져 굵고(RS), 올려 긋는 획은 머리카락처럼 가늘다(RH). 누를 땐 펜이 느려지고, 획 처음·끝도 천천히
+    const AXX = -SLANT / Math.hypot(SLANT, 1), AXY = 1 / Math.hypot(SLANT, 1), RH = 0.64, RS = 1.55;
+    function nib(pts) { // → [x, y, 반지름, 획 안에서 걸린 시간, 획 안에서의 거리]
+      const S = [];
+      for (let i = 1; i < pts.length; i++) {
+        const dx = pts[i][0] - pts[i - 1][0], dy = pts[i][1] - pts[i - 1][1], L = Math.hypot(dx, dy); if (!L) continue;
+        const v = Math.max(0, (dx * AXX + dy * AXY) / L), r = RH + (RS - RH) * v * v, n = Math.ceil(L / 0.2);
+        for (let k = 0; k < n; k++) S.push([pts[i - 1][0] + (dx * k) / n, pts[i - 1][1] + (dy * k) / n, r, 0, 0]);
+      }
+      const e = pts[pts.length - 1]; S.push([e[0], e[1], S.length ? S[S.length - 1][2] : RH, 0, 0]);
+      for (let it = 0; it < 6; it++) for (let i = 1; i < S.length - 1; i++) S[i][2] = (S[i - 1][2] + 2 * S[i][2] + S[i + 1][2]) / 4;
+      let d = 0; for (let i = 1; i < S.length; i++) { d += Math.hypot(S[i][0] - S[i - 1][0], S[i][1] - S[i - 1][1]); S[i][4] = d; }
+      for (let i = 1; i < S.length; i++) {
+        const ds = S[i][4] - S[i - 1][4], sh = (S[i][2] - RH) / (RS - RH), edge = Math.min(1, S[i][4] / 3, (d - S[i][4]) / 3);
+        S[i][3] = S[i - 1][3] + ds / (VW * (1.3 - 0.55 * sh) * (0.45 + 0.55 * Math.max(0, edge)));
+      }
+      return S;
+    }
     const SEG = []; let TOT = 0, tw = WS;
     STR.forEach((pts, i) => {
-      if (i) { const a = STR[i - 1][STR[i - 1].length - 1], b = pts[0], dur = Math.max(60, Math.hypot(b[0] - a[0], b[1] - a[1]) / VA) + (PAUSE[i] || 0); SEG.push({ t0: tw, t1: tw + dur, a, b }); tw += dur; }
-      const L = plen(pts), dur = Math.max(70, L / VW); SEG.push({ t0: tw, t1: tw + dur, pts, L, o0: TOT, si: i }); tw += dur; TOT += L;
+      if (i) { const a = STR[i - 1][STR[i - 1].length - 1], b = pts[0], dur = Math.max(80, Math.hypot(b[0] - a[0], b[1] - a[1]) / VA) + (PAUSE[i] || 0); SEG.push({ t0: tw, t1: tw + dur, a, b }); tw += dur; }
+      const S = nib(pts), L = S[S.length - 1][4], dur = Math.max(90, S[S.length - 1][3]); SEG.push({ t0: tw, t1: tw + dur, pts, S, L, o0: TOT, si: i }); tw += dur; TOT += L;
     });
     const WE = tw, LIFE0 = WE + 250, LIFED = 600, GR0 = LIFE0 + 700, GD = 1300, COV = GR0 + 1850, SET0 = COV + 150, SETD = 1400, CAST = SET0 + SETD + 150; // 글씨 끝 · 잉크가 살아나는 물결 · 큰 꽃이 솟아 다가옴(꽃마다 GD) · 화면을 다 덮음 · 물러나 들판에 섬 · 수상자 입장
     const lifeAt = (of) => LIFE0 + of * LIFED;
-    // 잉크 픽셀(2px 펜): [x, y, 쓰인 시각, 글 전체에서의 순서 0~1]
-    const INK = new Map();
-    for (const s of SEG) if (s.pts) {
-      const n = Math.ceil(s.L / 0.25);
-      for (let k = 0; k <= n; k++) {
-        const u = k / n, d = s.L * pe(u), [x, y] = at(s.pts, d), tt = s.t0 + u * (s.t1 - s.t0), of = (s.o0 + d) / TOT;
-        for (let j = 0; j < 4; j++) { const px = Math.floor(x - 0.5) + (j & 1), py = Math.floor(y - 0.5) + (j >> 1), key = px * 200 + py, o = INK.get(key); if (!o || o[2] > tt) INK.set(key, [px, py, tt, of]); }
+    // 잉크는 종이 2배 해상도(FS)에 그린다: 텍셀마다 [덮인 정도 0~1, 펜이 처음 닿은 시각, 글 전체에서의 순서 0~1] → 기울여 찍을 때 가장자리가 매끈하다
+    const FS = 2, FW = W * FS, FH = H * FS, INKC = new Float32Array(FW * FH), INKT = new Float32Array(FW * FH).fill(Infinity), INKO = new Float32Array(FW * FH);
+    for (const s of SEG) if (s.S) for (const [x, y, r, tc, dc] of s.S) {
+      const tt = s.t0 + tc, of = (s.o0 + dc) / TOT;
+      for (let py = Math.floor((y - r) * FS); py <= Math.ceil((y + r) * FS); py++) for (let px = Math.floor((x - r) * FS); px <= Math.ceil((x + r) * FS); px++) {
+        if (px < 0 || py < 0 || px >= FW || py >= FH) continue;
+        let n = 0; for (let j = 0; j < 9; j++) { const sx = (px + ((j % 3) + 0.5) / 3) / FS - x, sy = (py + (Math.floor(j / 3) + 0.5) / 3) / FS - y; if (sx * sx + sy * sy <= r * r) n++; }
+        if (!n) continue; const i = py * FW + px;
+        if (n / 9 > INKC[i]) INKC[i] = n / 9;
+        if (tt < INKT[i]) { INKT[i] = tt; INKO[i] = of; }
       }
     }
-    const INKS = [...INK.values()];
+    const INKI = []; for (let i = 0; i < FW * FH; i++) if (INKC[i] > 0) INKI.push(i);
+    const INKS = INKI.filter((i) => INKC[i] > 0.5).map((i) => [(i % FW) / FS, Math.floor(i / FW) / FS]); // 큰 꽃 뿌리 자리 찾기용(종이 좌표)
     const FP = STR[0][0], LP = STR[STR.length - 1][STR[STR.length - 1].length - 1];
     // 펜촉 위치와 들린 높이: 오른쪽 아래에서 들어와 → 획을 따라 쓰고, 획 사이엔 살짝 들려 옮기고 → 다 쓰면 오른쪽 아래로 빠진다
     function pen(ms) {
@@ -724,7 +746,7 @@ export const AWARD_SCENES_2 = {
       if (ms >= WE) { const u = Math.min(1, (ms - WE) / 650); return [lerp(LP[0], W + 40, u * u), lerp(LP[1], H + 34, u * u), 6 * ease(u * 3)]; }
       for (const s of SEG) if (ms < s.t1) {
         const u = (ms - s.t0) / (s.t1 - s.t0);
-        if (s.pts) { const [x, y] = at(s.pts, s.L * pe(u)); return [x, y, 0]; }
+        if (s.S) { const S = s.S, t = ms - s.t0; let lo = 0, hi = S.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (S[m][3] <= t) lo = m; else hi = m; } const f = S[hi][3] > S[lo][3] ? Math.min(1, (t - S[lo][3]) / (S[hi][3] - S[lo][3])) : 0; return [lerp(S[lo][0], S[hi][0], f), lerp(S[lo][1], S[hi][1], f), 0]; }
         const e = ease(u); return [lerp(s.a[0], s.b[0], e), lerp(s.a[1], s.b[1], e), Math.sin(Math.PI * u) * 2.5];
       }
       return [LP[0], LP[1], 0];
@@ -824,14 +846,16 @@ export const AWARD_SCENES_2 = {
       const k = (0.78 + 0.22 * gr) * pl * sp * (0.82 + 0.18 * (y / H)), i = (y * W + x) * 3;
       DESK[i] = 104 * k; DESK[i + 1] = 66 * k; DESK[i + 2] = 42 * k;
     }
-    const [flatC, flx] = mk(), [warpC, wpx] = mk(), wimg = wpx.createImageData(W, H), w8 = wimg.data;
+    const flatC = document.createElement("canvas"); flatC.width = FW; flatC.height = FH; const flx = flatC.getContext("2d"); flx.imageSmoothingEnabled = false;
+    const fimg = flx.createImageData(FW, FH), f8 = fimg.data, PAPER = (() => { flx.drawImage(paperC, 0, 0, FW, FH); return flx.getImageData(0, 0, FW, FH).data.slice(); })();
+    const [warpC, wpx] = mk(), wimg = wpx.createImageData(W, H), w8 = wimg.data;
     function warp(c, k) { // 화면 픽셀마다 종이 좌표를 거꾸로 찾아 2×2로 뽑아 평균(먼 쪽 괘선이 끊기지 않게)
-      const src = flx.getImageData(0, 0, W, H).data, Mi = inv3(homog(k));
+      const src = flx.getImageData(0, 0, FW, FH).data, Mi = inv3(homog(k));
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         let r = 0, gg = 0, bb = 0;
         for (let j = 0; j < 4; j++) {
           const X = x + 0.25 + (j & 1) * 0.5, Y = y + 0.25 + (j >> 1) * 0.5, w = Mi[6] * X + Mi[7] * Y + Mi[8], u = (Mi[0] * X + Mi[1] * Y + Mi[2]) / w, v = (Mi[3] * X + Mi[4] * Y + Mi[5]) / w;
-          if (u >= 0 && u < W && v >= 0 && v < H) { const q = (Math.floor(v) * W + Math.floor(u)) * 4; r += src[q]; gg += src[q + 1]; bb += src[q + 2]; continue; }
+          if (u >= 0 && u < W && v >= 0 && v < H) { const q = (Math.floor(v * FS) * FW + Math.floor(u * FS)) * 4; r += src[q]; gg += src[q + 1]; bb += src[q + 2]; continue; }
           // 책상: 종이 오른쪽 아래로 그림자가 진다
           const Xs = X - 2, Ys = Y - 3, ws = Mi[6] * Xs + Mi[7] * Ys + Mi[8], us = (Mi[0] * Xs + Mi[1] * Ys + Mi[2]) / ws, vs = (Mi[3] * Xs + Mi[4] * Ys + Mi[5]) / ws;
           const sh = us >= 0 && us < W && vs >= 0 && vs < H ? 0.55 : 1, q = (y * W + x) * 3; r += DESK[q] * sh; gg += DESK[q + 1] * sh; bb += DESK[q + 2] * sh;
@@ -842,18 +866,21 @@ export const AWARD_SCENES_2 = {
     }
     function page(c, ms) {
       const k = tiltK(ms);
-      if (k <= 0.002) { flat(c, ms); drawPenBody(c, ms, 0); return; }
       flat(flx, ms); warp(c, k); drawPenBody(c, ms, k);
     }
     // ── 장면 1: 종이 클로즈업(글씨 → 꽃) ──
-    function flat(c, ms) {
-      c.drawImage(paperC, 0, 0);
-      // 잉크: 갓 쓴 자리는 젖어서 밝은 남색 → 마르면 짙은 남색 → 물결이 지나가면 금빛으로 반짝이고 초록 줄기가 된다
-      for (const [x, y, tt, of] of INKS) {
-        if (ms < tt) continue;
-        const e = ms - lifeAt(of);
-        P(c, e >= 0 && e < 70 ? "#ffe27a" : e >= 70 ? mix(INKD, GRN, (e - 70) / 220) : mix(WET, INKD, (ms - tt) / 260), x, y);
+    function flat(c, ms) { // c = 2배 종이 캔버스(flx). 잉크는 픽셀 버퍼에 직접, 나머지는 2배로 키워 픽셀 그림 그대로
+      f8.set(PAPER);
+      // 잉크: 갓 쓴 자리는 젖어서 밝은 남색(살짝 고여 진하다) → 마르면 짙은 남색 → 물결이 지나가면 금빛으로 반짝이고 초록 줄기가 된다
+      for (const i of INKI) {
+        const tt = INKT[i]; if (ms < tt) continue;
+        const e = ms - lifeAt(INKO[i]); let r, g2, b, a = INKC[i];
+        if (e >= 0 && e < 70) { r = 255; g2 = 226; b = 122; }
+        else if (e >= 70) { const t = Math.min(1, (e - 70) / 220); r = lerp(INKD[0], GRN[0], t); g2 = lerp(INKD[1], GRN[1], t); b = lerp(INKD[2], GRN[2], t); }
+        else { const t = Math.min(1, (ms - tt) / 420); r = lerp(WET[0], INKD[0], t); g2 = lerp(WET[1], INKD[1], t); b = lerp(WET[2], INKD[2], t); a = Math.min(1, a * (1.25 - 0.25 * t)); }
+        const q = i * 4; f8[q] += (r - f8[q]) * a; f8[q + 1] += (g2 - f8[q + 1]) * a; f8[q + 2] += (b - f8[q + 2]) * a;
       }
+      c.putImageData(fimg, 0, 0); c.setTransform(FS, 0, 0, FS, 0, 0);
       // 획 둘레에 잎
       for (const [x, y, nx, ny, tx, ty, of] of LEAF) {
         const gr = ease((ms - lifeAt(of) - 120) / 220); if (gr <= 0) continue;
@@ -876,7 +903,7 @@ export const AWARD_SCENES_2 = {
       // 꽃이 다 핀 뒤 반짝임
       const tw = ease((ms - LIFE0 - 500) / 400);
       if (tw > 0) for (const [x, y, ph] of TWK) { const a = Math.sin(ms / 260 + ph * 3); if (a < 0.4) continue; c.fillStyle = `rgba(255,214,90,${tw * (a - 0.4) * 1.6})`; c.fillRect(Math.round(x), Math.round(y) - 1, 1, 3); c.fillRect(Math.round(x) - 1, Math.round(y), 3, 1); }
-      drawPenShadow(c, ms);
+      drawPenShadow(c, ms); c.setTransform(1, 0, 0, 1, 0, 0);
     }
     // ── 큰 겹꽃(가운데 꽃과 같은 모양): 크기별로 한 번만 그려 두는 스프라이트 = 꽃머리 + 아래로 뻗은 줄기 + 큰 잎 둘 ──
     // 팔레트: [안쪽, 밝은 앞꽃잎, 앞꽃잎, 주름, 앞 테두리, 밝은 뒤꽃잎, 뒤꽃잎, 뒤 테두리] (FL과 같은 색 순서)
