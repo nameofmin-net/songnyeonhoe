@@ -138,9 +138,9 @@ function rollHTML(sh) {
       const role = k === "longsvc" ? (a.years && !String(a.title).includes(a.years) ? `${a.years} ${a.title}` : a.title) : a.title;
       return `<div class="cr-row"><div class="r"><b>${esc(role)}</b>${k === "merit" && a.sub ? `<small>${esc(a.sub)}</small>` : ""}</div><div class="n">${a.people.map((id) => nm(id)).join("")}</div></div>`; }).join("") : ""; }).join("")}</section>` : "";
   const plSec = `<section class="cr-sec"><div class="cr-h"><span class="cr-kick">PLAYERS</span><b>함께한 사람들</b><i>${STAFF.length}명</i></div>${playersHTML()}</section>`;
-  return `<section class="cr-full"><span class="cr-chip">2026 U PLEAT 송년회</span><div class="cr-big">${esc(sh.title || "1회차 CLEAR")}</div><div class="cr-dim">U PLEAT · 2006 – 2026</div><span class="cr-kick">ENDING CREDITS</span></section>
+  return `<section class="cr-full"><span class="cr-chip">2026 UPPY AWARD & YEAR-END PARTY</span><div class="cr-big">${esc(sh.title || "1회차 CLEAR")}</div><div class="cr-dim">U PLEAT · 2006 – 2026</div><span class="cr-kick">ENDING CREDITS</span></section>
     ${awSec}${plSec}
-    <section class="cr-full cr-end"><span class="cr-kick">2026 U PLEAT 송년회</span><b>THANK YOU</b><b>FOR PLAYING</b></section>`;
+    <section class="cr-full cr-end"><span class="cr-kick">2026 UPPY AWARD & YEAR-END PARTY</span><b>THANK YOU</b><b>FOR PLAYING</b></section>`;
 }
 
 // ---------- 배경: 밤하늘(별·눈) / 새벽(해) + 땅 위를 걸어가는 전 직원 ----------
