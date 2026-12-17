@@ -132,33 +132,33 @@ export const AWARD_SCENES = {
   // 하늘 여기저기서 모래 한 알 한 알이 날아와 가운데 모래더미가 된다 → 더미가 굳어 콘크리트 기초가 되고
   // → 층이 하나씩 내려앉아 빌딩이 올라간다(저녁 → 밤) → 창문에 불이 켜지고 옥상 불빛이 깜빡일 때 수상자가 빌딩 앞에 선다
   sandtower() {
-    const GY = 88, BX = 96, BW = 42, FL = 5, NF = 8, POUR0 = 100, POUR1 = 2100, SLAB = 2300, F0 = 2600, FSTEP = 250, DROP = 220;
+    const GY = 88, BX = 96, BW = 58, FL = 6, NF = 8, POUR0 = 100, POUR1 = 2100, SLAB = 2300, F0 = 2600, FSTEP = 230, DROP = 220;
     const rnd = seeded(5);
-    const grains = Array.from({ length: 150 }, () => { const sx = 8 + rnd() * 176; return { sx, sy: 30 + rnd() * 22, tx: BX + (rnd() - 0.5) * 22, t0: POUR0 + rnd() * (POUR1 - POUR0 - 600), c: ["#e8c27a", "#d4a75a", "#f6dca0"][Math.floor(rnd() * 3)] }; });
+    const grains = Array.from({ length: 190 }, () => { const sx = 8 + rnd() * 176; return { sx, sy: 34 + rnd() * 20, tx: BX + (rnd() - 0.5) * 26, t0: POUR0 + rnd() * (POUR1 - POUR0 - 600), c: ["#f0c070", "#d89a48", "#ffe4a8"][Math.floor(rnd() * 3)], big: rnd() < 0.35 }; });
     const GR = 650;
     const sky = Array.from({ length: 14 }, (_, i) => { const w = 8 + Math.floor(rnd() * 10), h = 8 + Math.floor(rnd() * 16); const x = i < 7 ? 4 + i * 10 + Math.floor(rnd() * 4) : 128 + (i - 7) * 9 + Math.floor(rnd() * 4); return { x, w, h, win: Array.from({ length: 6 }, () => [Math.floor(rnd() * (w - 2)) + 1, 2 + Math.floor(rnd() * (h - 4)), rnd()]) }; });
-    const wins = Array.from({ length: NF }, () => Array.from({ length: 6 }, () => rnd()));
+    const wins = Array.from({ length: NF }, () => Array.from({ length: 8 }, () => rnd()));
     const stars = Array.from({ length: 30 }, () => [Math.floor(rnd() * W), Math.floor(rnd() * 44), rnd()]);
     const DONE = F0 + (NF - 1) * FSTEP + DROP;
     let night = 0;
     const floorTop = (i) => GY - 3 - (i + 1) * FL;
     return {
-      cast: { ground: GY, at: 4000, walk: 1500, from: "sides" },
+      cast: { ground: GY, at: 4300, walk: 1500, from: "sides" },
       title: { color: "#fff6e4", shadow: "#2a1a10", glow: "#ffc46a88" },
       back(g, ms) {
         night = ease((ms - 2400) / 2600);
         const sk = g.createLinearGradient(0, 0, 0, GY);
-        sk.addColorStop(0, mix([255, 150, 96], [18, 22, 58], night)); sk.addColorStop(1, mix([255, 222, 168], [70, 58, 116], night));
+        sk.addColorStop(0, mix([96, 160, 232], [16, 20, 56], night)); sk.addColorStop(1, mix([196, 226, 250], [58, 52, 112], night));
         g.fillStyle = sk; g.fillRect(0, 0, W, H);
         for (const [x, y, r] of stars) if (night > r) { g.globalAlpha = 0.5 + 0.5 * Math.sin(ms / 260 + r * 30); px(g, "#fff6d0", x, y); g.globalAlpha = 1; }
         // 먼 도시 실루엣(밤이 되면 창문 몇 개)
-        for (const b of sky) { px(g, mix([220, 150, 110], [36, 34, 74], night), b.x, GY - b.h, b.w, b.h); if (night > 0.5) for (const [wx, wy, r] of b.win) if (r < night - 0.3) px(g, "#ffd86a99", b.x + wx, GY - b.h + wy); }
+        for (const b of sky) { px(g, mix([150, 178, 212], [34, 32, 72], night), b.x, GY - b.h, b.w, b.h); if (night > 0.5) for (const [wx, wy, r] of b.win) if (r < night - 0.3) px(g, "#ffd86a99", b.x + wx, GY - b.h + wy); }
         // 땅
         px(g, mix([196, 170, 120], [58, 52, 70], night), 0, GY, W, H - GY); px(g, mix([170, 142, 96], [44, 40, 58], night), 0, GY, W, 1);
         for (let i = 0; i < 20; i++) px(g, mix([176, 150, 104], [48, 44, 62], night), (i * 37 + 9) % W, GY + 4 + ((i * 13) % 15), 2, 1);
         // 모래더미: 도착한 알갱이 수만큼 커진다 → SLAB에 굳어 기초가 된다
         const arrived = grains.filter((p) => ms > p.t0 + GR).length / grains.length;
-        const mh = Math.round(arrived * 11), sl = ease((ms - SLAB) / 400);
+        const mh = Math.round(arrived * 13), sl = ease((ms - SLAB) / 400);
         if (sl < 1 && mh > 0) {
           const mw = mh * 2.3;
           for (let x = -Math.ceil(mw); x <= mw; x++) { const h = Math.round(mh * (1 - Math.abs(x) / mw) * (1 - sl)); if (h <= 0) continue; for (let y = 0; y < h; y++) px(g, (x * 7 + y * 3) % 5 === 0 ? "#d4a75a" : y === h - 1 ? "#f6dca0" : "#e8c27a", BX + x, GY - 1 - y); }
@@ -169,21 +169,21 @@ export const AWARD_SCENES = {
           const t0 = F0 + i * FSTEP, t = (ms - t0) / DROP; if (t <= 0) continue;
           const y = Math.round(floorTop(i) - 26 * (1 - ease(t))), x0 = BX - BW / 2;
           px(g, "#9ca2ae", x0, y, BW, FL); px(g, "#c8ced8", x0, y, BW, 1); px(g, "#6e7482", x0, y + FL - 1, BW, 1); px(g, "#7e8492", x0 + BW - 2, y, 2, FL);
-          for (let j = 0; j < 6; j++) {
-            const wx = x0 + 3 + j * 6 + (j > 2 ? 2 : 0), lit = t >= 1 && night > 0.25 && wins[i][j] < (ms - t0 - 300) / 1400;
-            if (i === 0 && (j === 2 || j === 3)) continue;
-            px(g, lit ? "#ffd86a" : mix([70, 78, 96], [40, 44, 60], night), wx, y + 1, 3, 3);
+          for (let j = 0; j < 8; j++) {
+            const wx = x0 + 3 + j * 7, lit = t >= 1 && night > 0.25 && wins[i][j] < (ms - t0 - 300) / 1400;
+            if (i === 0 && (j === 3 || j === 4)) continue;
+            px(g, lit ? "#ffd86a" : mix([70, 78, 96], [40, 44, 60], night), wx, y + 1, 4, 4);
             if (lit) px(g, "#fff3b0", wx, y + 1, 1, 1);
           }
-          if (i === 0) { px(g, night > 0.4 ? "#ffcc6a" : "#4a4f60", BX - 3, y + 1, 6, FL - 1); px(g, "#3a3f50", BX, y + 1, 1, FL - 1); }
+          if (i === 0) { px(g, night > 0.4 ? "#ffcc6a" : "#4a4f60", BX - 4, y + 1, 8, FL - 1); px(g, "#3a3f50", BX, y + 1, 1, FL - 1); }
           // 착지 먼지
           const dt = ms - t0 - DROP; if (dt > 0 && dt < 360) { g.globalAlpha = 1 - dt / 360; const s = dt / 30; for (const d of [-1, 1]) { px(g, "#e8dcc8", BX + d * (BW / 2 + s), y + FL - 2, 2, 1); px(g, "#e8dcc8", BX + d * (BW / 2 + s * 0.6), y + FL - 4, 1, 1); } g.globalAlpha = 1; }
         }
         // 완성: 안테나 + 깜빡이는 옥상 불 + 빛 고리
         if (ms > DONE) {
           const top = floorTop(NF - 1);
-          px(g, "#7e8492", BX - 1, top - 7, 2, 7); px(g, "#9ca2ae", BX - 6, top - 2, 12, 2);
-          px(g, Math.floor(ms / 400) % 2 ? "#ff4a4a" : "#7a2020", BX - 1, top - 9, 2, 2);
+          px(g, "#7e8492", BX - 1, top - 6, 2, 6); px(g, "#9ca2ae", BX - 10, top - 2, 20, 2);
+          px(g, Math.floor(ms / 400) % 2 ? "#ff4a4a" : "#7a2020", BX - 1, top - 8, 2, 2);
           const t = (ms - DONE) / 1200; if (t < 1) { ring(g, BX, top - 8, 3 + t * 40, `rgba(255,230,160,${1 - t})`); ring(g, BX, top - 8, 1 + t * 26, `rgba(255,255,220,${1 - t})`); }
           const gl = g.createRadialGradient(BX, top + 20, 0, BX, top + 20, 60); gl.addColorStop(0, `rgba(255,214,120,${0.22 * ease((ms - DONE) / 800)})`); gl.addColorStop(1, "rgba(255,214,120,0)"); g.fillStyle = gl; g.fillRect(0, 0, W, H);
         }
@@ -193,7 +193,7 @@ export const AWARD_SCENES = {
         for (const p of grains) {
           const t = (ms - p.t0) / GR; if (t <= 0 || t >= 1) continue;
           const x = lerp(p.sx, p.tx, t), y = lerp(p.sy, GY - 6, t * t) - Math.sin(t * Math.PI) * 6;
-          px(g, p.c, x, y); if (t > 0.15) { g.globalAlpha = 0.35; px(g, p.c, lerp(p.sx, p.tx, t - 0.08), lerp(p.sy, GY - 6, (t - 0.08) ** 2) - Math.sin((t - 0.08) * Math.PI) * 6); g.globalAlpha = 1; }
+          px(g, p.c, x, y, p.big ? 2 : 1, p.big ? 2 : 1); if (t > 0.15) { g.globalAlpha = 0.35; px(g, p.c, lerp(p.sx, p.tx, t - 0.08), lerp(p.sy, GY - 6, (t - 0.08) ** 2) - Math.sin((t - 0.08) * Math.PI) * 6); g.globalAlpha = 1; }
         }
       },
     };
@@ -214,7 +214,7 @@ export const AWARD_SCENES = {
     }
     const first = bricks.filter((b) => b.r < 4).slice(0, 21); // 처음 쌓다가 무너지는 벽돌
     first.forEach((b, i) => { b.t1 = 150 + i * 62; b.vx = (rnd() - 0.5) * 0.1; b.vy = -0.02 - rnd() * 0.05; b.rx = 0; b.ry = 0; });
-    const COL = 1650, HAM0 = 1950, HAM1 = 2350, RB0 = 2500, RBS = 68, RBF = 240;
+    const COL = 1650, HAM0 = 1950, HAM1 = 2350, RB0 = 2500, RBS = 46, RBF = 220;
     // 무너진 자리(굴러간 위치): 미리 계산
     for (const b of first) { const T = 700; let x = b.x, y = b.y, vx = b.vx, vy = b.vy; for (let t = 0; t < T; t += 16) { vy += 0.0005 * 16; x += vx * 16; y += vy * 16; if (y > GY - 4 - (b.r % 2)) { y = GY - 4 - (b.r % 2); vx *= 0.6; vy = 0; } } b.rx = x; b.ry = y; }
     const floor1 = bricks.filter((b) => b.r < 5), floor2 = bricks.filter((b) => b.r >= 5 && (b.x < BX - 10 || b.x > BX + 6)); // 2층은 일부만
@@ -230,7 +230,7 @@ export const AWARD_SCENES = {
     const MIR = [[[0, 0, 16, 22], [4, -8, 8, 8]], [[0, 8, 26, 14], [8, 0, 10, 8]], [[0, 4, 10, 18], [12, -4, 10, 26]]];
     let cur = null; // 지금 망치가 두드리는 벽돌
     return {
-      cast: { ground: GY, at: 4400, walk: 1500, from: "sides" },
+      cast: { ground: GY, at: 4700, walk: 1500, from: "sides" },
       title: { color: "#fff8ea", shadow: "#4a2410", glow: "#ffb45a88" },
       back(g, ms) {
         const shake = ms > COL && ms < COL + 320 ? (Math.floor(ms / 40) % 2 ? 1 : -1) : 0;
@@ -245,7 +245,7 @@ export const AWARD_SCENES = {
         // 신기루 설계도(오른쪽): 줄마다 흔들리고 모양이 바뀐다
         const mv = MIR[Math.floor(ms / 1100) % MIR.length], fade = 0.25 + 0.15 * Math.sin(ms / 300);
         g.fillStyle = `rgba(80,170,255,${fade})`;
-        for (const [ox, oy, w, h] of mv) { const x0 = 144 + ox, y0 = 50 + oy; for (let y = 0; y < h; y++) { const wob = Math.round(Math.sin(ms / 180 + (y0 + y) / 2) * 1.2); if (y === 0 || y === h - 1 || y % 6 === 0) g.fillRect(x0 + wob, y0 + y, w, 1); else { g.fillRect(x0 + wob, y0 + y, 1, 1); g.fillRect(x0 + w - 1 + wob, y0 + y, 1, 1); } } }
+        for (const [ox, oy, w, h] of mv) { const x0 = 152 + ox, y0 = 50 + oy; for (let y = 0; y < h; y++) { const wob = Math.round(Math.sin(ms / 180 + (y0 + y) / 2) * 1.2); if (y === 0 || y === h - 1 || y % 6 === 0) g.fillRect(x0 + wob, y0 + y, w, 1); else { g.fillRect(x0 + wob, y0 + y, 1, 1); g.fillRect(x0 + w - 1 + wob, y0 + y, 1, 1); } } }
         // 벽돌
         for (const b of first) {
           if (ms < b.t1) continue;
@@ -300,7 +300,7 @@ export const AWARD_SCENES = {
         // 레벨 게이지: LV 1 → 99 → MAX
         if (ms >= RB0) {
           const p = cl((ms - RB0) / (RBEND - RB0)), lv = Math.max(1, Math.round(p * 99));
-          const sx = 128, sy = 50;
+          const sx = 126, sy = 50;
           if (p < 1) { text(g, "LV", sx, sy, "#4a2410"); text(g, lv, sx + 10, sy, "#fff6c8"); text(g, "LV", sx, sy - 1, "#fff"); }
           else {
             const s = ms - RBEND, blink = Math.floor(s / 220) % 2;
@@ -342,7 +342,7 @@ export const AWARD_SCENES = {
         // 바다 + 달빛 기둥 + 물결
         px(g, "#13285a", 0, HZ, W, GY - HZ);
         for (let y = HZ + 1; y < GY; y += 3) { const off = Math.floor(ms / 160 + y) % 9; for (let x = off; x < W; x += 9) px(g, "#1e3a78", x, y, 3, 1); }
-        for (let y = HZ + 1; y < GY; y += 2) { const w = 2 + ((y + Math.floor(ms / 200)) % 3); px(g, "#d8cfa0aa", 96 - w / 2, y, w, 1); }
+        for (let y = HZ + 1; y < GY; y++) { const w = 1 + Math.round(2 + 2 * Math.sin(y * 1.7 + ms / 260)), o = Math.round(Math.sin(y * 0.9 + ms / 400) * 1.5); g.globalAlpha = 0.18 + 0.22 * ((y + Math.floor(ms / 150)) % 3 === 0); px(g, "#fff0c0", 96 - w / 2 + o, y, w, 1); } g.globalAlpha = 1;
         // 서울(왼쪽): 건물 + 송신탑
         px(g, "#1a1d3e", 0, HZ - 2, L + 2, 4);
         city.forEach(([x, w, h], i) => { px(g, "#232650", x, HZ - h, w, h); for (const [wx, wy, r] of cityWin[i]) if ((r + ms / 3000) % 1 < 0.8) px(g, "#ffd86a", wx, wy); });

@@ -16,6 +16,7 @@ import { renderSprite, SW, SH } from "./characters.js";
 import { ALL } from "./joinform.js";
 import { AWARD_SCENES_1 } from "./awardscenes1.js";
 import { AWARD_SCENES } from "./awardscenes.js";
+import { AWARD_SCENES_2 } from "./awardscenes2.js";
 
 // 모든 장면은 192×108 픽셀 캔버스에 그린다(화면에 꽉 차게 pixelated로 키움)
 export const W = 192, H = 108;
@@ -261,6 +262,9 @@ export const SCENES = {
 
   // 2026 프로젝트별 공로상 장면(awardscenes.js)
   ...AWARD_SCENES,
+
+  // 2026 프로젝트별 공로상 11~15 장면(awardscenes2.js)
+  ...AWARD_SCENES_2,
 };
 const hexRGB = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 
@@ -319,6 +323,16 @@ export const INTROS = {
     preview: { no: 9, title: "망치질 만렙", sub: "현진시닝 통합장례 서비스 인프라 구축", names: ["김강석", "박진우", "최철원", "조윤서", "최용찬", "김영조", "김해욱"] } }),
   bridge: defineIntro({ label: "10 마음을 번역하는 사람들 — 서울·베트남 빛 다리", scene: "bridge", fallbackTitle: "마음을 번역하는 사람들",
     preview: { no: 10, title: "마음을 번역하는 사람들", sub: "신한은행 베트남 기업인터넷뱅킹 구축", names: ["조성환", "주상창", "박제경", "노수빈"] } }),
+  voyage: defineIntro({ label: "11 어쩌다 항해사 — 별 항로와 큰 배", scene: "voyage", fallbackTitle: "어쩌다 항해사",
+    preview: { no: 11, title: "어쩌다 항해사", sub: "KB국민은행 코어현대화뱅킹 구축", names: ["이희업", "양종식", "박민수", "박준영", "이재연", "이성남", "김수연", "남희숙", "신상현", "김태호", "이호성"] } }),
+  happyend: defineIntro({ label: "12 해피엔딩 예약 — 번개 네 번 뒤 무지개", scene: "happyend", fallbackTitle: "해피엔딩 예약",
+    preview: { no: 12, title: "해피엔딩 예약", sub: "케이뱅크 여신시스템 구축", names: ["천정열", "정영제", "김정경", "이진영", "강한구"] } }),
+  opendoor: defineIntro({ label: "13 오늘, 문을 엽니다 — 리본 끊고 열리는 문", scene: "opendoor", fallbackTitle: "오늘, 문을 엽니다",
+    preview: { no: 13, title: "오늘, 문을 엽니다", sub: "케이뱅크 기업뱅킹 고도화", names: ["김범석", "김승환", "송지오", "김영경", "이효민", "최정욱", "남승헌"] } }),
+  storybook: defineIntro({ label: "14 다시 피어날 이야기 — 책에서 다시 피는 꽃", scene: "storybook", fallbackTitle: "다시 피어날 이야기",
+    preview: { no: 14, title: "다시 피어날 이야기", sub: "넥스트랩", names: ["김은서", "최민우", "송규호"] } }),
+  thaw: defineIntro({ label: "15 언 땅을 깨우는 햇살 — 눈 녹고 새싹·숲", scene: "thaw", fallbackTitle: "언 땅을 깨우는 햇살",
+    preview: { no: 15, title: "언 땅을 깨우는 햇살", sub: "세이프유", names: ["한아름", "김홍규", "정승일", "조용준", "오정훈", "이동현", "최유림", "김해욱", "이강록", "이정환", "김주리", "김지현", "염정호", "김양희", "유준하"] } }),
   // 템플릿 예시: 장면만 바꾸고 타이틀·수상자 등장은 그대로
   sunrise: defineIntro({ label: "새해 첫 해 — 해돋이 (예시)", scene: "sunrise", fallbackTitle: "새해 첫 해처럼" }),
 };
