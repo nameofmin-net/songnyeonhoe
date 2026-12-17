@@ -60,7 +60,7 @@ function overlay(host) {
     .intro .it.cap { font-size: 3.7cqw; line-height: 1.45; padding: 8cqh 7cqw 12cqh; color: #fff; word-break: keep-all; white-space: pre-line; }
     .intro .it.rev { padding-top: 3.5cqh; } .intro .it.rev .pj { margin-bottom: .2em; }
     .intro .it.rev .wn { display: block; margin-top: .2em; font-size: .56em; color: #ffd84a; opacity: 0; transform: translateY(.4em); transition: opacity .5s .5s, transform .5s .5s; }
-    .intro .it.rev.t2 .wn { opacity: 1; transform: none; }
+    .intro .it.rev.t3 .wn { opacity: 1; transform: none; }
   </style><canvas width="${W}" height="${H}"></canvas><div class="it"></div>`;
   host.insertBefore(el, host.querySelector(".curtain"));
   requestAnimationFrame(() => el.classList.add("on"));
@@ -89,7 +89,8 @@ export function titleCard(el, sh, opts = {}) {
 }
 
 // ── ⭐ 특별상 글자: ① 상 이름 → ② 장면마다 문구 한 줄(메뉴 '문구'의 줄 순서) → ③ 수상자와 상 이름 공개 ──
-// opts: { titleOut(상 이름이 사라지는 ms), beats([문구1 ms, 문구2 ms, …]), reveal(수상자 입장 ms), card(공개 글자 ms, 기본 reveal + 500), chip(기본 "특별상"), lines(미리보기 문구) }
+// opts: { titleOut(상 이름이 사라지는 ms), beats([문구1 ms, 문구2 ms, …]), reveal(수상자 입장 ms), card(공개 글자 ms, 기본 reveal + 500), chip(기본 "특별상"), lines(미리보기 문구),
+//         captions(false면 문구 없이 '특별상'·상 이름을 처음부터 끝까지 위에 고정하고, 공개 때 수상자 줄만 그 아래에 나타난다) }
 // 문구 줄이 장면 수보다 많으면 남는 줄은 마지막 장면에 이어 붙인다.
 export function storyCard(el, sh, opts = {}) {
   const tx = el.querySelector(".it");
@@ -111,19 +112,20 @@ export function storyCard(el, sh, opts = {}) {
   const beats = opts.beats || [], caps = beats.map((_, i) => brk((i < beats.length - 1 ? lines[i] : lines.slice(i).join(" ")) || ""));
   const who = (sh?.people || []).filter((id) => ALL[id]).map((id) => `${ALL[id].name}${ALL[id].rank ? " " + ALL[id].rank : ""}`).join(" · ");
   const T_OUT = opts.titleOut ?? 2600, CARD = opts.card ?? (opts.reveal ?? 99999) + 500;
-  const keyAt = (ms) => { if (ms >= CARD) return "r"; if (ms < T_OUT) return "t"; let k = ""; beats.forEach((b, i) => { if (ms >= b && caps[i]) k = "c" + i; }); return k; };
-  const html = (k) => (k === "t" ? `<span class="pj">${chip}</span><span class="aw">${aw}</span>`
-    : k === "r" ? `<span class="pj">${chip}</span><span class="aw">${aw}</span>${who ? `<span class="wn">${esc(who)}</span>` : ""}`
-    : k ? esc(caps[+k.slice(1)]) : "");
+  const CAP = opts.captions !== false;
+  const keyAt = (ms) => { if (ms >= CARD) return "r"; if (!CAP || ms < T_OUT) return "t"; let k = ""; beats.forEach((b, i) => { if (ms >= b && caps[i]) k = "c" + i; }); return k; };
+  const full = `<span class="pj">${chip}</span><span class="aw">${aw}</span>${who ? `<span class="wn">${esc(who)}</span>` : ""}`;
+  const html = (k) => (k === "t" ? (CAP ? `<span class="pj">${chip}</span><span class="aw">${aw}</span>` : full) : k === "r" ? full : k ? esc(caps[+k.slice(1)]) : "");
   let cur = null, swap = 0;
   return (ms) => {
     const k = keyAt(ms); if (k === cur) return;
+    if (!CAP && k === "r" && cur === "t") { cur = k; tx.classList.add("t3"); return; } // 상 이름은 그대로, 수상자 줄만
     const first = cur === null; cur = k; clearTimeout(swap);
     tx.classList.remove("on", "t2");
     swap = setTimeout(() => {
-      tx.className = "it" + (k.startsWith("c") ? " cap" : k === "r" ? " rev" : ""); tx.innerHTML = html(k);
+      tx.className = "it" + (k.startsWith("c") ? " cap" : k === "r" || !CAP ? " rev" : ""); tx.innerHTML = html(k);
       if (!k) return;
-      requestAnimationFrame(() => { tx.classList.add("on"); if (!k.startsWith("c")) setTimeout(() => tx.classList.add("t2"), k === "t" ? 900 : 250); else tx.classList.add("t2"); });
+      requestAnimationFrame(() => { tx.classList.add("on"); if (!k.startsWith("c")) setTimeout(() => tx.classList.add("t2", ...(k === "r" ? ["t3"] : [])), k === "t" ? 900 : 250); else tx.classList.add("t2"); });
     }, first ? 0 : 320);
   };
 }

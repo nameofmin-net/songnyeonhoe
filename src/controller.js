@@ -512,7 +512,7 @@ export function mountController({ entries, dock = null }) {
     return `
         <label class="f">애니메이션<select data-f="intro" style="font:inherit;font-size:15px;padding:10px;background:#15101f;color:#f4eefc;border:2px solid #4a3f6a"><option value="">없음</option>${Object.entries(INTROS).filter(([, v]) => v.kind === "special").map(([k, v]) => `<option value="${k}" ${draft.intro === k ? "selected" : ""}>${esc(v.label)}</option>`).join("")}</select></label>
         <label class="f">상 이름<input type="text" data-f="title" maxlength="40" value="${esc(draft.title)}" placeholder="예) 도시 횡단 여행자상"></label>
-        <label class="f">문구 <small style="color:#7a7090">한 줄이 애니메이션 장면 하나(보통 3줄). 수상자는 마지막에 공개돼요</small><textarea data-f="desc" maxlength="300" rows="4" placeholder="예) 이분의 하루는 출근이 아니라 여행으로 시작됩니다.">${esc(draft.desc)}</textarea></label>
+        <label class="f">문구 <small style="color:#7a7090">폰 축하 화면에 보여요. 수상자는 애니메이션 마지막에 공개돼요</small><textarea data-f="desc" maxlength="300" rows="4" placeholder="예) 이분의 하루는 출근이 아니라 여행으로 시작됩니다.">${esc(draft.desc)}</textarea></label>
         <label class="f">메뉴명<input type="text" data-f="name" maxlength="30" value="${esc(draft.name)}" placeholder="비우면 상 이름과 같게"></label>`;
   }
   function meritFormHTML() {
