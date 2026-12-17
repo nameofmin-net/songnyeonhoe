@@ -1434,10 +1434,9 @@ async function doShow(sh) {
 // ---------- 올해의 유플리더스: 오프닝 → 상 소개 → 레이스(막판 역전) → 축하 ----------
 function uplHTML(sh) {
   const cands = [sh.winner, ...(sh.rivals || [])].filter((id) => ALL[id]); // 고른 순서 그대로
-  const fit = (t, max, wd) => Math.min(max, wd / Math.max(1, [...String(t)].length)).toFixed(2) + "cqw";
   // ① 상 소개(어떤 사람에게 주는 상인지) ② 후보 등장 ③ 상 이름 + 상 설명 타이틀(+상금)
   return `<div class="up-p up-i"><div class="chips"><span class="chip">올해의 유플리더스</span></div><div class="lk"><div class="lk-big">${esc(sh.title)}</div></div>${sh.desc ? `<p class="mm-desc up-why${sh.desc.length > 200 ? " long" : ""}">${esc(sh.desc)}</p>` : ""}${sh.prizeOn && sh.prize ? `<div class="sh-prize">상금 : ${esc(sh.prize)}</div>` : ""}</div>
-    <div class="up-p up-0"><div class="up-top">올해의 유플리더스</div><div class="up-big" style="font-size:${fit(sh.title, 7, 60)}">${esc(sh.title)}</div><div class="up-hu">후보</div><div class="ppl up-c">${cands.map((id) => `<div class="pp" data-id="${id}"><div class="bub"></div><div class="emo"></div><canvas width="${SW}" height="${SH}"></canvas><b>${esc(ALL[id].name)}${ALL[id].rank ? `<small>${ALL[id].rank}</small>` : ""}</b></div>`).join("")}</div></div>
+    <div class="up-p up-0"><div class="up-top">올해의 유플리더스</div><div class="up-big">${esc(sh.title)}</div><div class="up-hu">후보</div><div class="ppl up-c">${cands.map((id) => `<div class="pp" data-id="${id}"><div class="bub"></div><div class="emo"></div><canvas width="${SW}" height="${SH}"></canvas><b>${esc(ALL[id].name)}${ALL[id].rank ? `<small>${ALL[id].rank}</small>` : ""}</b></div>`).join("")}</div></div>
     <div class="up-p up-1"><div class="chips"><span class="chip">${esc(sh.title)}</span></div>
       ${sh.descTitle ? `<div class="mm-dt dt-fix">${esc(sh.descTitle)}</div>` : ""}${sh.quote ? `<p class="mm-desc">${esc(sh.quote)}</p>` : ""}</div>`;
 }
