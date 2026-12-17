@@ -14,6 +14,7 @@
 //   메뉴의 intro 값으로 골라 커튼 앞에 재생하고, INTROS에 넣으면 관리자 드롭다운에 자동으로 뜬다.
 import { renderSprite, SW, SH } from "./characters.js";
 import { ALL } from "./joinform.js";
+import { AWARD_SCENES_1 } from "./awardscenes1.js";
 import { AWARD_SCENES } from "./awardscenes.js";
 
 // 모든 장면은 192×108 픽셀 캔버스에 그린다(화면에 꽉 차게 pixelated로 키움)
@@ -79,7 +80,7 @@ export function titleCard(el, sh, opts = {}) {
 }
 
 // ── 공통 ② 수상자 등장: 양옆(또는 한쪽)에서 걸어 나와 땅(ground) 위에 나란히 선다. 서면 이름표, 가끔 폴짝 ──
-// opts: { ground(서는 땅 y, 기본 84), at(입장 시작 ms), walk(걷는 시간 ms, 기본 1500), from("sides"|"left"|"right"), cx(줄 가운데 x, 기본 96), stagger(사람 간 지연 계수, 기본 6) }
+// opts: { ground(서는 땅 y, 기본 84), at(입장 시작 ms), walk(걷는 시간 ms, 기본 1500), from("sides"|"left"|"right"), cx(줄 가운데 x, 기본 96), stagger(사람 간 지연 계수, 기본 6), prop(사람마다 드는 소품 그리기) }
 // 캔버스는 object-fit: cover라 시상 영역이 16:9보다 좁으면 좌우가 잘린다 → 실제 보이는 폭(visW) 안에 배치
 export function castWalk(el, host, sh, opts = {}) {
   const GY = opts.ground ?? 84, AT = opts.at ?? 0, WALKD = opts.walk ?? 1500, from = opts.from || "sides", CX = opts.cx ?? 96, STG = opts.stagger ?? 6;
@@ -255,6 +256,9 @@ export const SCENES = {
       },
     };
   },
+  // 2026 프로젝트별 공로상 1~5 장면(awardscenes1.js)
+  ...AWARD_SCENES_1,
+
   // 2026 프로젝트별 공로상 장면(awardscenes.js)
   ...AWARD_SCENES,
 };
@@ -293,12 +297,22 @@ export function defineIntro(spec) {
 
 // ── 인트로 목록(관리자 드롭다운) — 새 인트로는 여기에 한 줄 추가 ──
 export const INTROS = {
-  // 케이뱅크 웹앱연간운영대행 '오래, 곁에 있어 주어서'
   // ── 2026 프로젝트별 공로상(엑셀 2026 탭 번호) ──
+  cinema: defineIntro({ label: "1 우리의 첫 상영작 — 극장 카운트다운·무대인사", scene: "cinema", fallbackTitle: "우리의 첫 상영작",
+    preview: { no: 1, title: "우리의 첫 상영작", sub: "CGV 채널 운영", names: ["오현", "이지원", "조혜은"] } }),
+  umbrella: defineIntro({ label: "2 서로의 우산이 된 두 사람 — 빗속 두 우산", scene: "umbrella", fallbackTitle: "서로의 우산이 된 두 사람",
+    preview: { no: 2, title: "서로의 우산이 된 두 사람", sub: "신한은행 SOL 인도네시아 앱 개편", names: ["윤기욱", "구수영"] } }),
+  lanterns: defineIntro({ label: "3 믿음을 남긴 사람들 — 밤마다 켜는 등불", scene: "lanterns", fallbackTitle: "믿음을 남긴 사람들",
+    preview: { no: 3, title: "믿음을 남긴 사람들", sub: "2026년 KB손해보험 운영", names: ["이유주", "오사랑", "박희준"] } }),
+  blocks: defineIntro({ label: "4 차곡차곡, 완성의 힘 — 한 칸씩 쌓는 화면", scene: "blocks", fallbackTitle: "차곡차곡, 완성의 힘",
+    preview: { no: 4, title: "차곡차곡, 완성의 힘", sub: "미래에셋증권 모바일웹 리뉴얼 개발", names: ["양정민", "박수지", "왕혜민", "허세광"] } }),
+  citymap: defineIntro({ label: "5 지도 그리다 도시를 지었네 — 지도에서 도시로", scene: "citymap", fallbackTitle: "지도 그리다 도시를 지었네",
+    preview: { no: 5, title: "지도 그리다 도시를 지었네", sub: "케이뱅크 SPA 채널개편", names: ["황혜신", "이범진", "조규영", "김대환", "고유진", "백은숙", "강한구"] } }),
   warmth: defineIntro({ label: "6 온기를 건네는 사람 — 언 로봇에 온기", scene: "warmth", fallbackTitle: "온기를 건네는 사람",
     preview: { no: 6, title: "온기를 건네는 사람", sub: "KB스타뱅킹 sLLM 자연어 기반 AI 서비스 구축", names: ["성나혜"] } }),
   sandtower: defineIntro({ label: "7 모래가 빌딩이 되기까지 — 모래알이 빌딩으로", scene: "sandtower", fallbackTitle: "모래가 빌딩이 되기까지",
     preview: { no: 7, title: "모래가 빌딩이 되기까지", sub: "2026년 KB국민은행 UX 연간운영", names: ["정수경", "김여진", "최명신", "장다현", "김수정", "이유미", "박수아", "이래영", "최세열", "김승권", "김수호"] } }),
+  // 8 케이뱅크(기존 인트로)
   together: defineIntro({ label: "8 오래, 곁에 있어 주어서 — 사계절 나무", scene: "seasons", fallbackTitle: "오래, 곁에 있어 주어서",
     preview: { no: 8, title: "오래, 곁에 있어 주어서", sub: "2026 케이뱅크 연간운영", names: ["서성원", "장명수", "최관영", "안준상"] } }),
   hammer: defineIntro({ label: "9 망치질 만렙 — 무너진 벽, 다시 쌓기", scene: "hammer", fallbackTitle: "망치질 만렙",
