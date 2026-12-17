@@ -207,6 +207,18 @@
   body.full .col { display: none !important; }
   body.full .row { gap: 0; }
   body.full #stage { box-shadow: none; }
+  /* 입장 알림도 무대 크기에 비례(1920 기준 글자 23·18px), 왼쪽 아래 QR 배지와 안 겹치게 폭 제한 */
+  body.full #announce { bottom: 4%; max-width: 60%; gap: .75cqw; padding: .6cqw 1.15cqw .6cqw .75cqw; }
+  body.full #announce img { width: 1.9cqw; height: 2.95cqw; }
+  body.full #announce b { font-size: 1.2cqw; }
+  body.full #announce p { margin-top: .3cqw; font-size: .95cqw; }
+  body.full.scoring #announce { display: none; } /* 게임 중엔 아래쪽 보기 이름표·정답판과 겹쳐서 숨김(들어온 사람은 게임 화면에 바로 나타남) */
+  /* 입장 QR 배지(자리는 main.js QRB): 광장에서만, 게임·시상 중엔 숨김 */
+  #qrBadge { display: none; position: absolute; z-index: 3; flex-direction: column; align-items: center; justify-content: space-between; padding: .9cqh; background: #1c1624f0; border: .45cqh solid var(--accent); box-shadow: 0 0 0 .45cqh #1c1624, 0 1.2cqh 2.4cqh #0009; pointer-events: none; }
+  body.full:not(.awarding):not(.scoring) #qrBadge.on { display: flex; }
+  #qrBadge b { font-size: 2.5cqh; line-height: 1; color: var(--accent); white-space: nowrap; animation: qrb 1.6s ease-in-out infinite; }
+  #qrBadge canvas { position: static; inset: auto; width: 100%; height: auto; aspect-ratio: 1; display: block; background: #fff; }
+  #qrBadge span { font-size: 1.95cqh; line-height: 1; color: #f4eefc; white-space: nowrap; }
   body.watch { padding: 0; display: block; background: #000; }
   body.watch .col, body.watch .bar, body.watch .hint, body.watch #modal { display: none !important; }
   body.watch .row { position: fixed; left: 50%; top: 50%; gap: 0; transform-origin: center; }
@@ -562,6 +574,7 @@
     <div id="stage">
       <canvas id="world"></canvas><canvas id="overlay"></canvas>
       <div id="announce"></div>
+      <div id="qrBadge"><b>QR 찍고 입장!</b><canvas></canvas><span id="qrN"></span></div>
       <div id="quizBar" hidden></div>
       <div id="syncBar" hidden></div><div id="syncLabels"></div>
       <div id="raceView" hidden></div>
