@@ -1276,6 +1276,13 @@ function fillShow(sh) {
   showCard.style.setProperty("--ph", ph + "cqh"); showCard.style.setProperty("--pf", pf + "cqw");
   const fit = (t, max, w) => Math.min(max, w / Math.max(1, [...String(t)].length)).toFixed(2) + "cqw";
   const pplHTML = `<div class="ppl">${sh.people.filter((id) => ALL[id]).map((id) => `<div class="pp" data-id="${id}"><div class="bub"></div><div class="emo"></div><canvas width="${SW}" height="${SH}"></canvas><b>${esc(ALL[id].name)}${ALL[id].rank ? `<small>${ALL[id].rank}</small>` : ""}</b></div>`).join("")}</div>`;
+  if (sh.kind === "special") {
+    // ⭐ 특별상: ① 애니메이션(상 이름 → 문구 → 수상자 공개, 애니메이션이 없으면 상 이름 상자) ② 상 이름 + 수상자 + 축하
+    showCard.innerHTML = `
+    <div class="mm mm-0"><div class="chips"><span class="chip">특별상</span></div><div class="lk"><div class="lk-big">${esc(sh.title)}</div></div></div>
+    <div class="mm mm-1"><div class="chips"><span class="chip">특별상</span></div><div class="mm-proj" style="font-size:${fit(sh.title, 6, 80)}">${esc(sh.title)}</div>${pplHTML}</div>`;
+    walkers = []; cancelAnimationFrame(walkRaf); walkRaf = 0; return;
+  }
   if (sh.kind === "longsvc") {
     // 🎖 장기근속상: ① 장기근속상(작게) + "3년 장기근속상" ② 같은 제목 + 상금 + 수상자
     // 공로상과 같은 틀: ① [N년 장기근속상 | 2026 | U PLEAT 장기근속상] 블록 ② 칩(N년 장기근속상) + 상금(크게) + 수상자
@@ -1426,7 +1433,7 @@ async function doShow(sh) {
   if (sh.step === prev && !isNew) return;
   stepClass(sh.step);
   // 수상자 등장은 ② 단계에서만(애니메이션이 있는 공로상은 ①에서 바로 ③으로 건너뛴다)
-  if (sh.step === 1 && prev < 1) { sfx.drumroll(0.7); await wait(80); startWalkers(); if (sh.kind === "longsvc") { setTimeout(() => coinBurst(showCard.querySelector(".ls-prize")), 600); setTimeout(() => { sfx.fanfare(); sfx.applause(3); confettiRain(); stageBg.setMood("party"); stageBg.pulse("#39ff7a", 2); for (const id of sh.people) people.find((p) => p.d.id === id)?.emote("party"); }, 1400); } }
+  if (sh.step === 1 && prev < 1) { sfx.drumroll(0.7); await wait(80); startWalkers(); if (sh.kind === "longsvc" || sh.kind === "special") { if (sh.kind === "longsvc") setTimeout(() => coinBurst(showCard.querySelector(".ls-prize")), 600); setTimeout(() => { sfx.fanfare(); sfx.applause(3); confettiRain(); stageBg.setMood("party"); stageBg.pulse("#39ff7a", 2); for (const id of sh.people) people.find((p) => p.d.id === id)?.emote("party"); }, 1400); } }
   if (sh.step === 0 && prev > 0) setTimeout(() => coinBurst(showCard.querySelector(".up-i .sh-prize")), 400);
   if (sh.step === 0) { cancelAnimationFrame(walkRaf); walkRaf = 0; walkers = []; showCard.querySelectorAll(".pp").forEach((e) => { e.classList.remove("here"); e.style.transform = ""; }); }
   if (sh.step === 2) { sfx.fanfare(); sfx.applause(3); confettiRain(); for (const id of sh.people) people.find((p) => p.d.id === id)?.emote("party"); }

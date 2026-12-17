@@ -744,6 +744,9 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
           h = sh.step === 0 ? `${chip("장기근속상")}<div class="aw-big">${big}</div>`
             : sh.step === 1 ? `${chip("장기근속상")}<div class="aw-mid">${big}</div>${sh.prize ? `<div class="aw-prize">상금 : ${esc(sh.prize)}</div>` : ""}${names(sh.people || [])}`
             : `<div class="aw-chips"><span class="aw-chip">${big}</span></div>${sh.descTitle ? `<div class="aw-mid">${esc(sh.descTitle)}</div>` : ""}${sh.desc ? `<p>${esc(sh.desc)}</p>` : ""}`;
+        } else if (sh.kind === "special") {
+          h = sh.step === 0 ? `${chip("특별상")}<div class="aw-big">${esc(sh.title)}</div>`
+            : `${chip("특별상")}<div class="aw-big">${esc(sh.title)}</div>${names(sh.people || [])}${sh.desc ? `<p>${esc(sh.desc)}</p>` : ""}<div class="aw-cg">CONGRATULATIONS!</div>`;
         } else {
           h = sh.step === 0 ? `${chip("프로젝트 공로상")}<div class="aw-big">${esc(sh.title)}</div>`
             : sh.step === 1 ? `${chip(sh.title)}${sh.sub ? `<div class="aw-mid">${esc(sh.sub)}</div>` : ""}${names(sh.people || [])}`

@@ -19,6 +19,7 @@ import { AWARD_SCENES } from "./awardscenes.js";
 import { AWARD_SCENES_2 } from "./awardscenes2.js";
 import { SCENE_FARTRIP } from "./scene_fartrip.js";
 import { SCENE_BRIDGEHEAD } from "./scene_bridgehead.js";
+import { SCENE_FUN } from "./scene_fun.js";
 
 // 모든 장면은 192×108 픽셀 캔버스에 그린다(화면에 꽉 차게 pixelated로 키움)
 export const W = 192, H = 108;
@@ -55,6 +56,11 @@ function overlay(host) {
     .intro .nm.bk { transform: translate(-50%, calc(-100% - .3em)); }
     .intro .nm.bk.on { transform: translate(-50%, -100%); }
     .intro .it small { display: block; font-size: .38em; color: #ffd84a; margin-top: .5em; letter-spacing: .08em; }
+    /* ⭐ 특별상(storyCard): 장면 문구 한 줄 / 마지막 공개(상 이름 + 수상자) */
+    .intro .it.cap { font-size: 3.7cqw; line-height: 1.45; padding: 8cqh 7cqw 12cqh; color: #fff; word-break: keep-all; white-space: pre-line; }
+    .intro .it.rev { padding-top: 3.5cqh; } .intro .it.rev .pj { margin-bottom: .2em; }
+    .intro .it.rev .wn { display: block; margin-top: .2em; font-size: .56em; color: #ffd84a; opacity: 0; transform: translateY(.4em); transition: opacity .5s .5s, transform .5s .5s; }
+    .intro .it.rev.t2 .wn { opacity: 1; transform: none; }
   </style><canvas width="${W}" height="${H}"></canvas><div class="it"></div>`;
   host.insertBefore(el, host.querySelector(".curtain"));
   requestAnimationFrame(() => el.classList.add("on"));
@@ -79,6 +85,46 @@ export function titleCard(el, sh, opts = {}) {
   return (ms) => {
     if (ms > 0 && !tx.dataset.s) { tx.dataset.s = "1"; tx.className = "it"; tx.innerHTML = big; requestAnimationFrame(() => tx.classList.add("on")); }
     if (ms > subDelay && tx.dataset.s === "1") { tx.dataset.s = "2"; tx.classList.add("t2"); }
+  };
+}
+
+// ── ⭐ 특별상 글자: ① 상 이름 → ② 장면마다 문구 한 줄(메뉴 '문구'의 줄 순서) → ③ 수상자와 상 이름 공개 ──
+// opts: { titleOut(상 이름이 사라지는 ms), beats([문구1 ms, 문구2 ms, …]), reveal(수상자 입장 ms), card(공개 글자 ms, 기본 reveal + 500), chip(기본 "특별상"), lines(미리보기 문구) }
+// 문구 줄이 장면 수보다 많으면 남는 줄은 마지막 장면에 이어 붙인다.
+export function storyCard(el, sh, opts = {}) {
+  const tx = el.querySelector(".it");
+  if (opts.color) tx.style.setProperty("--tc", opts.color);
+  if (opts.shadow) tx.style.setProperty("--ts", opts.shadow);
+  if (opts.glow) tx.style.setProperty("--tg", opts.glow);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const aw = esc(sh?.title || opts.fallback || ""), chip = esc(opts.chip ?? "특별상");
+  const lines = String(sh?.desc || opts.lines || "").split("\n").map((l) => l.trim()).filter(Boolean);
+  // 두 줄로 꺾을 자리: 가운데에 가까운 띄어쓰기, 쉼표·연결 어미(~라, ~러, ~면 …) 뒤를 고르고 붙어 있어야 할 말(~과·와·의 뒤, ~에 대한) 사이는 피한다
+  const brk = (s) => {
+    const ch = [...s]; if (ch.length <= 18) return s;
+    let best = -1, bs = 1e9;
+    ch.forEach((c, i) => { if (c !== " " || i < 4 || i > ch.length - 5) return; const p = ch[i - 1];
+      const sc = Math.abs(i - ch.length / 2) - (p === "," ? 6 : "는은라러면며고서에로니".includes(p) ? 4 : 0) + ("과와의".includes(p) ? 4 : 0) + (/^(대한|대해|관한|위한|따라)/.test(ch.slice(i + 1, i + 3).join("")) ? 8 : 0);
+      if (sc < bs) { bs = sc; best = i; } });
+    return best < 0 ? s : ch.slice(0, best).join("") + "\n" + ch.slice(best + 1).join("");
+  };
+  const beats = opts.beats || [], caps = beats.map((_, i) => brk((i < beats.length - 1 ? lines[i] : lines.slice(i).join(" ")) || ""));
+  const who = (sh?.people || []).filter((id) => ALL[id]).map((id) => `${ALL[id].name}${ALL[id].rank ? " " + ALL[id].rank : ""}`).join(" · ");
+  const T_OUT = opts.titleOut ?? 2600, CARD = opts.card ?? (opts.reveal ?? 99999) + 500;
+  const keyAt = (ms) => { if (ms >= CARD) return "r"; if (ms < T_OUT) return "t"; let k = ""; beats.forEach((b, i) => { if (ms >= b && caps[i]) k = "c" + i; }); return k; };
+  const html = (k) => (k === "t" ? `<span class="pj">${chip}</span><span class="aw">${aw}</span>`
+    : k === "r" ? `<span class="pj">${chip}</span><span class="aw">${aw}</span>${who ? `<span class="wn">${esc(who)}</span>` : ""}`
+    : k ? esc(caps[+k.slice(1)]) : "");
+  let cur = null, swap = 0;
+  return (ms) => {
+    const k = keyAt(ms); if (k === cur) return;
+    const first = cur === null; cur = k; clearTimeout(swap);
+    tx.classList.remove("on", "t2");
+    swap = setTimeout(() => {
+      tx.className = "it" + (k.startsWith("c") ? " cap" : k === "r" ? " rev" : ""); tx.innerHTML = html(k);
+      if (!k) return;
+      requestAnimationFrame(() => { tx.classList.add("on"); if (!k.startsWith("c")) setTimeout(() => tx.classList.add("t2"), k === "t" ? 900 : 250); else tx.classList.add("t2"); });
+    }, first ? 0 : 320);
   };
 }
 
@@ -481,6 +527,7 @@ export const SCENES = {
   // v3 엑셀: 10 가장 먼 출장 · 15 교두보를 세운 사람들(U NAD)
   ...SCENE_FARTRIP,
   ...SCENE_BRIDGEHEAD,
+  ...SCENE_FUN,
 };
 const hexRGB = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 
@@ -488,6 +535,7 @@ const hexRGB = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16),
 export function defineIntro(spec) {
   return {
     label: spec.label,
+    kind: spec.kind, // "special"이면 특별상 메뉴의 애니메이션 목록에만 뜬다
     preview: spec.preview, // 미리보기(?intro=키, introlab.html)용 상 이름·프로젝트명·수상자 이름
     play(host, sh, start) {
       return new Promise((done) => {
@@ -495,7 +543,9 @@ export function defineIntro(spec) {
         g.imageSmoothingEnabled = false;
         const scene = SCENES[spec.scene]({ W, H });
         const cast = castWalk(el, host, sh, { ...scene.cast, ...spec.cast, prop: scene.prop });
-        const title = titleCard(el, sh, { ...scene.title, ...spec.title, fallback: spec.fallbackTitle });
+        // 장면에 story(특별상 흐름)가 있으면 상 이름 → 장면 문구 → 수상자 공개, 없으면 공로상 타이틀
+        const title = scene.story ? storyCard(el, sh, { ...scene.title, ...spec.title, ...scene.story, fallback: spec.fallbackTitle, lines: spec.preview?.desc })
+          : titleCard(el, sh, { ...scene.title, ...spec.title, fallback: spec.fallbackTitle });
         const DUR = spec.dur ?? scene.dur ?? cast.end;
         let fin = false, T0 = Infinity; // start가 끝나야 시계가 돈다(그 전엔 첫 장면에 멈춤)
         Promise.resolve(start).then(() => { T0 = performance.now(); });
@@ -549,6 +599,13 @@ export const INTROS = {
     preview: { no: 15, title: "교두보를 세운 사람들", sub: "U NAD", names: ["박진우", "정승훈", "임형조"] } }),
   thaw: defineIntro({ label: "16 언 땅을 깨우는 햇살 — 눈 녹고 새싹·숲", scene: "thaw", cast: { enter: "rise" }, fallbackTitle: "언 땅을 깨우는 햇살",
     preview: { no: 16, title: "언 땅을 깨우는 햇살", sub: "SAFE U Div.", names: ["한아름", "김홍규", "정승일", "조용준", "오정훈", "이동현", "최유림", "김해욱", "이강록", "이정환", "김주리", "김지현", "염정호", "김양희", "유준하"] } }),
+  // ⭐ 특별상: 상 이름 → 메뉴 '문구'를 한 줄씩 장면에 맞춰 → 마지막에 수상자·상 이름 공개(장면의 story)
+  commute: defineIntro({ kind: "special", label: "⭐ 도시 횡단 여행자상 — 매일 아침 도시를 가로지르는 출근 여행", scene: "commute", fallbackTitle: "도시 횡단 여행자상",
+    preview: { no: 17, title: "도시 횡단 여행자상", sub: "특별상", names: ["최정욱"], desc: "이분의 하루는 출근이 아니라 여행으로 시작됩니다.\n매일 아침 도시 하나를 가로질러 회사에 도착하셨습니다.\n1년 동안 오간 거리를 더하면, 지구 반 바퀴쯤은 돌고 계실 겁니다." } }),
+  heartchat: defineIntro({ kind: "special", label: "⭐ 희로애락 함께했상 — 대화방의 가장 빠른 축하·위로", scene: "heartchat", fallbackTitle: "희로애락 함께했상",
+    preview: { no: 18, title: "희로애락 함께했상", sub: "특별상", names: ["오정훈"], desc: "이분은 동료에 대한 사랑과 관심이 넘쳐나는 분입니다.\n기쁜 날엔 가장 먼저 축하를, 슬픈 날엔 가장 먼저 위로를 건네셨습니다.\n2026년 한 해, 잔디 수다방과 경조사 댓글창의 터줏대감!" } }),
+  firepower: defineIntro({ kind: "special", label: "⭐ 화력 만렙상 — 한파를 쫓아낸 불꽃", scene: "firepower", fallbackTitle: "화력 만렙상",
+    preview: { no: 19, title: "화력 만렙상", sub: "특별상", names: ["정찬민"], desc: "올 겨울 우리나라에 추위가 오지 못하는 이유가 있습니다.\n이분이 계셨기 때문입니다.\n2026년 한해 동안 식지 않은 열정으로 끊임없이 화를 내시는 분이 계십니다." } }),
   // 템플릿 예시: 장면만 바꾸고 타이틀·수상자 등장은 그대로
   sunrise: defineIntro({ label: "새해 첫 해 — 해돋이 (예시)", scene: "sunrise", fallbackTitle: "새해 첫 해처럼" }),
 };

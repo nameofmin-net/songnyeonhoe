@@ -18,7 +18,7 @@ function play(k) {
   host.innerHTML = "";
   const pv = INTROS[k].preview;
   const people = pv.names.map(idOf).filter((i) => i >= 0);
-  INTROS[k].play(host, { title: pv.title, sub: pv.sub, people }, Promise.resolve());
+  INTROS[k].play(host, { title: pv.title, sub: pv.sub, people, desc: pv.desc }, Promise.resolve());
 }
 nav.innerHTML = `<b>공로상 인트로</b>${list.map(([k, v]) => `<button data-k="${k}">${v.preview.no}. ${v.preview.title}<small>${v.preview.names.length}명</small></button>`).join("")}<button class="again">↻ 다시</button>`;
 nav.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; play(b.dataset.k || cur); });

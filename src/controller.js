@@ -16,11 +16,12 @@ const STEPS_UPL = [["상 소개", "설명 · 상금"], ["후보", "후보 등장
 const STEPS_COVER = [["표지", "시상 앞 타이틀 화면"]];
 const STEPS_LONG = [["상 이름", "N년 장기근속상"], ["수상자", "상금 · 수상자 · 축하"], ["설명", "설명 타이틀 · 설명"]];
 const STEPS_GIFT = [["선물", "번호를 눌러 열기"]];
+const STEPS_SPECIAL = [["애니메이션", "상 이름 → 문구 → 수상자 공개"], ["축하", "상 이름 · 수상자 · 축하"]];
 // 공로상에 시작 애니메이션이 있으면 수상자는 애니메이션 속에 나오므로 '수상자' 단계를 건너뛴다(상 이름 → 상 설명)
 export const skipWho = (m) => !!(m && m.kind === "merit" && m.intro);
 const STEPS_MERIT_INTRO = [STEPS_MERIT[0], STEPS_MERIT[2]];
-export const stepsOf = (kind) => (kind === "upleaders" ? STEPS_UPL : kind === "cover" ? STEPS_COVER : kind === "gift" ? STEPS_GIFT : kind === "longsvc" ? STEPS_LONG : STEPS_MERIT);
-const COVERS = ["프로젝트 공로상", "장기근속상", "올해의 유플리더스", "휴식타임"];
+export const stepsOf = (kind) => (kind === "upleaders" ? STEPS_UPL : kind === "cover" ? STEPS_COVER : kind === "gift" ? STEPS_GIFT : kind === "longsvc" ? STEPS_LONG : kind === "special" ? STEPS_SPECIAL : STEPS_MERIT);
+const COVERS = ["프로젝트 공로상", "특별상", "장기근속상", "올해의 유플리더스", "휴식타임"];
 // 올해의 유플리더스 상 목록(상금 기본값). 설명은 행사 자료에 있는 루키만 미리 채움.
 export const UPL_AWARDS = [
   ["rookie", "올해의 루키", "300,000원", "올해의 루키상은 올해 입사한 유플리더 중 업무에 대해 전문성을 갖춘 태도를 보여주며, 조직에 신선한 변화를 가져온 분께 수여됩니다."],
@@ -246,7 +247,7 @@ export function mountController({ entries, dock = null }) {
     if (view === "score") return renderScore();
     if (view === "cho") return renderChoEdit();
     const m = show && menus.find((x) => x.sid === show.sid), pc = el.classList.contains("pc");
-    const tagOf = (k) => (k === "upleaders" ? ["u", "🏆"] : k === "cover" ? ["c", "📜"] : k === "gift" ? ["c", "🎁"] : k === "longsvc" ? ["c", "🎖"] : ["", "🏅"]);
+    const tagOf = (k) => (k === "upleaders" ? ["u", "🏆"] : k === "cover" ? ["c", "📜"] : k === "gift" ? ["c", "🎁"] : k === "longsvc" ? ["c", "🎖"] : k === "special" ? ["", "⭐"] : ["", "🏅"]);
     const qst = quiz ? (quiz.phase === "end" ? "끝" : quiz.phase === "award" ? "점수" : quiz.phase === "ready" ? "대기" : `Q${quiz.idx + 1}`) : `${quizQs.length}문제`;
     const G = {
       quiz: () => `<div class="bi" data-tok="g:quiz">
@@ -448,13 +449,13 @@ export function mountController({ entries, dock = null }) {
   function refreshPicked() { el.querySelector(".picked").innerHTML = pickedHTML(); const c = el.querySelector(".pcnt"); if (c) c.textContent = draft.people.length; }
   function refreshList() { el.querySelector(".plist").innerHTML = listHTML(); }
   function renderEdit() {
-    const ppl = draft.kind === "upleaders" ? peopleBox("🙋 후보 (최대 8명)") : draft.kind === "merit" || draft.kind === "longsvc" ? peopleBox(`<span>수상자 <span class="pcnt">${draft.people.length}</span>명</span>`) : "";
+    const ppl = draft.kind === "upleaders" ? peopleBox("🙋 후보 (최대 8명)") : draft.kind === "merit" || draft.kind === "longsvc" || draft.kind === "special" ? peopleBox(`<span>수상자 <span class="pcnt">${draft.people.length}</span>명</span>`) : "";
     el.innerHTML = `
       <div class="ctl-head"><b>${draft.sid ? "메뉴 수정" : "새 메뉴"}</b>${kbHint()}<button data-a="back">취소</button></div>
       <div class="ctl-body ed-b">
         <div class="ed"><div class="ed-l">
-        <div class="ktabs"><button data-a="kind" data-v="merit" class="m ${draft.kind === "merit" ? "on" : ""}">🏅 공로상</button><button data-a="kind" data-v="upleaders" class="${draft.kind === "upleaders" ? "on" : ""}">🏆 유플리더스</button><button data-a="kind" data-v="cover" class="${draft.kind === "cover" ? "on" : ""}">📜 표지</button><button data-a="kind" data-v="longsvc" class="${draft.kind === "longsvc" ? "on" : ""}">🎖 장기근속</button><button data-a="kind" data-v="gift" class="${draft.kind === "gift" ? "on" : ""}">🎁 선물</button></div>
-        ${draft.kind === "upleaders" ? uplFormHTML() : draft.kind === "cover" ? coverFormHTML() : draft.kind === "gift" ? giftFormHTML() : draft.kind === "longsvc" ? longFormHTML() : meritFormHTML()}
+        <div class="ktabs"><button data-a="kind" data-v="merit" class="m ${draft.kind === "merit" ? "on" : ""}">🏅 공로상</button><button data-a="kind" data-v="special" class="${draft.kind === "special" ? "on" : ""}">⭐ 특별상</button><button data-a="kind" data-v="upleaders" class="${draft.kind === "upleaders" ? "on" : ""}">🏆 유플리더스</button><button data-a="kind" data-v="cover" class="${draft.kind === "cover" ? "on" : ""}">📜 표지</button><button data-a="kind" data-v="longsvc" class="${draft.kind === "longsvc" ? "on" : ""}">🎖 장기근속</button><button data-a="kind" data-v="gift" class="${draft.kind === "gift" ? "on" : ""}">🎁 선물</button></div>
+        ${draft.kind === "upleaders" ? uplFormHTML() : draft.kind === "cover" ? coverFormHTML() : draft.kind === "gift" ? giftFormHTML() : draft.kind === "longsvc" ? longFormHTML() : draft.kind === "special" ? specialFormHTML() : meritFormHTML()}
         </div>${ppl ? `<div class="ed-r">${ppl}</div>` : ""}</div>
         <div class="msg">${esc(msg)}</div>
         <div class="cta-c">${draft.sid ? `<button class="ghost del" data-a="del" data-sid="${draft.sid}" ${busy ? "disabled" : ""}>🗑 삭제</button>` : ""}<button class="big" data-a="save" ${busy ? "disabled" : ""}>저장</button></div>
@@ -506,9 +507,17 @@ export function mountController({ entries, dock = null }) {
         <label class="f">제목<input type="text" data-f="title" maxlength="40" value="${esc(draft.title)}" placeholder="예) 장기근속상"></label>
         <label class="f">메뉴명<input type="text" data-f="name" maxlength="30" value="${esc(draft.name)}" placeholder="비우면 자동"></label>`;
   }
+  // ⭐ 특별상: 애니메이션이 상 이름 → 문구(한 줄씩 장면에 맞춰) → 수상자·상 이름 공개 순서로 보여 준다
+  function specialFormHTML() {
+    return `
+        <label class="f">애니메이션<select data-f="intro" style="font:inherit;font-size:15px;padding:10px;background:#15101f;color:#f4eefc;border:2px solid #4a3f6a"><option value="">없음</option>${Object.entries(INTROS).filter(([, v]) => v.kind === "special").map(([k, v]) => `<option value="${k}" ${draft.intro === k ? "selected" : ""}>${esc(v.label)}</option>`).join("")}</select></label>
+        <label class="f">상 이름<input type="text" data-f="title" maxlength="40" value="${esc(draft.title)}" placeholder="예) 도시 횡단 여행자상"></label>
+        <label class="f">문구 <small style="color:#7a7090">한 줄이 애니메이션 장면 하나(보통 3줄). 수상자는 마지막에 공개돼요</small><textarea data-f="desc" maxlength="300" rows="4" placeholder="예) 이분의 하루는 출근이 아니라 여행으로 시작됩니다.">${esc(draft.desc)}</textarea></label>
+        <label class="f">메뉴명<input type="text" data-f="name" maxlength="30" value="${esc(draft.name)}" placeholder="비우면 상 이름과 같게"></label>`;
+  }
   function meritFormHTML() {
     return `
-        <label class="f">시작 애니메이션 <small style="color:#7a7090">커튼 열리기 전 3~5초</small><select data-f="intro" style="font:inherit;font-size:15px;padding:10px;background:#15101f;color:#f4eefc;border:2px solid #4a3f6a"><option value="">없음</option>${Object.entries(INTROS).map(([k, v]) => `<option value="${k}" ${draft.intro === k ? "selected" : ""}>${esc(v.label)}</option>`).join("")}</select></label>
+        <label class="f">시작 애니메이션 <small style="color:#7a7090">커튼 열리기 전 3~5초</small><select data-f="intro" style="font:inherit;font-size:15px;padding:10px;background:#15101f;color:#f4eefc;border:2px solid #4a3f6a"><option value="">없음</option>${Object.entries(INTROS).filter(([, v]) => v.kind !== "special").map(([k, v]) => `<option value="${k}" ${draft.intro === k ? "selected" : ""}>${esc(v.label)}</option>`).join("")}</select></label>
         <label class="f">상 이름<input type="text" data-f="title" maxlength="40" value="${esc(draft.title)}" placeholder="예) 이어달리기상"></label>
         <label class="f">프로젝트 이름<input type="text" data-f="sub" maxlength="60" value="${esc(draft.sub)}" placeholder="예) KB국민은행 UX 운영팀"></label>
         <label class="f">상 설명 타이틀<textarea data-f="descTitle" maxlength="80" rows="2" placeholder="예) 4년을 쉬지 않고 이어 달린 팀">${esc(draft.descTitle)}</textarea></label>
