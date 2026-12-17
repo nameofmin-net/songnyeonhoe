@@ -1387,10 +1387,16 @@ function fitDt(t, max = 4.2, w = 84) {
   return Math.min(max, (w / need) * 0.97).toFixed(2) + "cqw";
 }
 function fillShow(sh) {
-  const n = sh.people.length, ph = n <= 6 ? 10 : n <= 12 ? 8 : n <= 24 ? 6.5 : 5, pf = n <= 6 ? 1.4 : n <= 12 ? 1.3 : n <= 24 ? 1.15 : 1.05;
+  const ids = sh.people.filter((id) => ALL[id]), n = ids.length, two = n > 8;
+  // 9명 이상은 인트로(castWalk)처럼 두 줄: 뒷줄·앞줄을 번갈아 나눠 반 칸씩 엇갈려 세운다(한 줄에 몰리고 몇 명만 아래로 떨어지던 문제)
+  const ph = two ? (n <= 16 ? 10 : n <= 24 ? 8 : 6) : n <= 6 ? 10 : 8, pf = two ? (n <= 16 ? 1.35 : n <= 24 ? 1.2 : 1.05) : n <= 6 ? 1.4 : 1.3;
   showCard.style.setProperty("--ph", ph + "cqh"); showCard.style.setProperty("--pf", pf + "cqw");
   const fit = (t, max, w) => Math.min(max, w / Math.max(1, [...String(t)].length)).toFixed(2) + "cqw";
-  const pplHTML = `<div class="ppl">${sh.people.filter((id) => ALL[id]).map((id) => `<div class="pp" data-id="${id}"><div class="bub"></div><div class="emo"></div><canvas width="${SW}" height="${SH}"></canvas><b>${esc(ALL[id].name)}${ALL[id].rank ? `<small>${ALL[id].rank}</small>` : ""}</b></div>`).join("")}</div>`;
+  const ppHTML = (id) => `<div class="pp" data-id="${id}"><div class="bub"></div><div class="emo"></div><canvas width="${SW}" height="${SH}"></canvas><b>${esc(ALL[id].name)}${ALL[id].rank ? `<small>${ALL[id].rank}</small>` : ""}</b></div>`;
+  const front = ids.filter((_, i) => i % 2 === 0), back = ids.filter((_, i) => i % 2 === 1);
+  const pplHTML = two
+    ? `<div class="ppl two${back.length === front.length ? " even" : ""}" style="--slot:${Math.min(11, 80 / front.length).toFixed(2)}cqw"><div class="pr bk">${back.map(ppHTML).join("")}</div><div class="pr fr">${front.map(ppHTML).join("")}</div></div>`
+    : `<div class="ppl">${ids.map(ppHTML).join("")}</div>`;
   if (sh.kind === "special") {
     // ⭐ 특별상: mm-0 상 이름 상자(애니메이션이 없을 때) / mm-1 상 이름 + 수상자(② 공개·③ 축하에서, 애니메이션이 걷힌 뒤)
     showCard.innerHTML = `
@@ -1412,7 +1418,7 @@ function fillShow(sh) {
   showCard.innerHTML = `
     <div class="mm mm-0"><div class="chips"><span class="chip">프로젝트 공로상</span></div><div class="lk"><div class="lk-big">${esc(sh.title)}</div></div></div>
     <div class="mm mm-1"><div class="chips"><span class="chip">${esc(sh.title)}</span></div>${sh.sub ? `<div class="mm-proj" style="font-size:${fit(sh.sub, 6, 80)}">${esc(sh.sub)}</div>` : ""}
-      <div class="ppl">${sh.people.filter((id) => ALL[id]).map((id) => `<div class="pp" data-id="${id}"><div class="bub"></div><div class="emo"></div><canvas width="${SW}" height="${SH}"></canvas><b>${esc(ALL[id].name)}${ALL[id].rank ? `<small>${ALL[id].rank}</small>` : ""}</b></div>`).join("")}</div></div>
+      ${pplHTML}</div>
     <div class="mm mm-2 pin"><div class="chips"><span class="chip">${esc(sh.sub || "프로젝트 공로상")}</span></div>
       ${sh.descTitle ? `<div class="mm-dt dt-fix" style="font-size:${fitDt(sh.descTitle)}">${esc(sh.descTitle)}</div>` : sh.desc ? "" : `<div class="mm-dt" style="font-size:${fitDt(sh.title)}">${esc(sh.title)}</div>`}${sh.desc ? `<p class="mm-desc${sh.desc.length > 200 ? " long" : ""}">${esc(sh.desc)}</p>` : ""}</div>`;
   walkers = []; cancelAnimationFrame(walkRaf); walkRaf = 0;

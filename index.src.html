@@ -259,6 +259,11 @@
   #show .chip { padding: .7cqh 1.4cqw; background: #0029d2; color: #fff; font-size: 2.1cqw; font-weight: 800; }
   #show .chip.big { padding: 1.2cqh 2.4cqw 1.5cqh; line-height: 1; }
   #show .mm .ppl { margin-top: 3cqh; }
+  /* 9명 이상: 두 줄(뒷줄 위 · 앞줄 아래), 칸 폭 고정(--slot), 두 줄 인원이 같으면 뒷줄은 왼쪽·앞줄은 오른쪽으로 1/4칸씩 밀어 엇갈리게(가운데 유지) */
+  #show .ppl.two { flex-direction: column; flex-wrap: nowrap; align-items: center; gap: 1.6cqh; max-width: none; }
+  #show .ppl.two .pr { display: flex; justify-content: center; }
+  #show .ppl.two.even .pr.bk { transform: translateX(calc(var(--slot) / -4)); } #show .ppl.two.even .pr.fr { transform: translateX(calc(var(--slot) / 4)); }
+  #show .ppl.two .pp { width: var(--slot); }
   /* 상 이름 화면: 큰 타이틀이 화면 정가운데, 작은 칩은 그 위에 얹힌다(칩 높이가 가운데 맞춤에 끼지 않게) */
   #show .mm-0:not(.gift) { display: grid; grid-template-rows: 1fr auto 1fr; justify-items: center; gap: 0; }
   #show .mm-0:not(.gift) > .chips { grid-row: 1; align-self: end; margin-bottom: 2.4cqh; }
