@@ -211,6 +211,11 @@
   body.full .col { display: none !important; }
   body.full .row { gap: 0; }
   body.full #stage { box-shadow: none; }
+  /* TV 광장(main.js FULL = TV): 채팅·'아직 도착 전' 칸 없이 광장이 화면을 꽉 채우고, '송년회 참석 중'과 QR만 왼쪽 아래에 반쯤 크기로 띄운다 */
+  body.full.tv.plazaon .col.left { display: flex !important; position: fixed; left: 1.2vh; bottom: 1.2vh; width: 15vw !important; height: 46vh; z-index: 20; gap: 1vh; }
+  body.full.tv .col.left .panel.wait { display: none; }
+  body.full.tv .col.left .panel { background: #1c1624e6; }
+  body.full.tv .col.left .panel.pres { flex: 1 1 0; }
   /* 입장 알림도 무대 크기에 비례(1920 기준 글자 23·18px), 왼쪽 아래 QR 배지와 안 겹치게 폭 제한 */
   body.full #announce { bottom: 4%; max-width: 60%; gap: .75cqw; padding: .6cqw 1.15cqw .6cqw .75cqw; }
   body.full #announce img { width: 1.9cqw; height: 2.95cqw; }

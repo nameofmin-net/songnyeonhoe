@@ -39,14 +39,23 @@ if (ADMINPC) document.body.classList.add("adminpc");
 const TV = innerWidth >= 1000 && !ADMINPC && !/[?&](watch|side)(=|&|$)/.test(location.search);
 if (TV) document.body.classList.add("tv");
 let FULL = false; // 지금 전체 화면인지(resize가 정한다)
-const W = (() => { if (TV) return 640; const aw = innerWidth - 24 - LEFTW - 300 - 24, ah = innerHeight - 20; if (innerWidth < 1000) return 640; return Math.max(400, Math.min(760, Math.round((H * aw / ah) / 2) * 2)); })();
+// TV: 광장 가로폭을 화면 비율에 맞춘다(1920×1080 → 640, 1920×1200 → 576) → 광장·게임·시상이 화면을 위아래·양옆 빈칸 없이 꽉 채움
+const W = (() => { if (TV) return Math.max(560, Math.min(720, Math.round((H * innerWidth) / innerHeight / 2) * 2)); const aw = innerWidth - 24 - LEFTW - 300 - 24, ah = innerHeight - 20; if (innerWidth < 1000) return 640; return Math.max(400, Math.min(760, Math.round((H * aw / ah) / 2) * 2)); })();
 setQuizW(W);
 const CX = W / 2, FY = 216; // 광장 중심
 // 📱 입장 QR 배지(TV 전체 화면만, 광장 좌표): 왼쪽 아래 화단 위. 게임·시상 중엔 숨김
 // 배지 자리(+이름표 몫)로는 사람이 걸어 들어가지 않는다(blocked) — 배지가 캐릭터·글자를 가리지 않게
 // 무대 안 QR 배지: 광장은 왼쪽 패널에 QR이 있고 전체 화면은 게임·시상 중이라 지금은 쓰지 않는다(켜려면 TV일 때 { x0: 4, y0: 262, x1: 76, y1: 356 })
 const QRB = null;
-const inQR = (x, y) => !!QRB && x < QRB.x1 + 10 && y > QRB.y0 - 8;
+// TV 광장은 왼쪽 아래에 '송년회 참석 중'+QR 창이 떠 있다(index.src.html) → 그 밑(광장 좌표 PANB)으로는 걸어 들어가지 않고, 이름표·말풍선도 비켜 선다
+let PANB = null;
+const panOn = () => !!PANB && document.body.classList.contains("plazaon");
+// 광장 장면일 때만(시상·게임·달리기·초성 화면이 아닐 때) 왼쪽 아래 창을 띄운다
+if (TV) setInterval(() => {
+  const b = document.body.classList, on = !b.contains("awarding") && !b.contains("scoring") && !quizVis && !quizSt.q && !syncSt.s && !raceSt.r && !choSt.c;
+  if (b.contains("plazaon") !== on) b.toggle("plazaon", on);
+}, 150);
+const inQR = (x, y) => (!!QRB && x < QRB.x1 + 10 && y > QRB.y0 - 8) || (panOn() && x < PANB.x1 + 6 && y > PANB.y0 - 6);
 const qrShown = () => !!QRB && !document.body.classList.contains("awarding") && !document.body.classList.contains("scoring");
 let qrVis = false; // 지금 배지가 떠 있는지(tick이 장면에 맞춰 켜고 끈다)
 const TY = 148; // 대형 트리 밑동(위쪽 12시 방향, 예전 단상 자리)
@@ -78,7 +87,7 @@ function resize() {
     dpr = devicePixelRatio || 1; ov.width = Math.round(cw * dpr); ov.height = Math.round(ch * dpr);
     return;
   }
-  FULL = TV && (document.body.classList.contains("awarding") || document.body.classList.contains("scoring"));
+  FULL = TV; // TV는 늘 무대가 화면 전체(채팅·대기 칸 없음). 광장일 땐 '송년회 참석 중'+QR만 왼쪽 아래에 작게 뜬다
   document.body.classList.toggle("full", FULL);
   if (FULL) {
     // 16:9 무대를 창 안에 최대로(창 비율이 다르면 위아래나 양옆이 검게 남는다)
@@ -89,6 +98,9 @@ function resize() {
     stage.style.width = cw + "px"; stage.style.height = ch + "px";
     document.getElementById("row").style.height = ch + "px";
     dpr = devicePixelRatio || 1; ov.width = Math.round(cw * dpr); ov.height = Math.round(ch * dpr);
+    // 왼쪽 아래 창의 자리를 광장 좌표로
+    const L = document.querySelector(".col.left"), lr = L && getComputedStyle(L).display !== "none" ? L.getBoundingClientRect() : null, sr = cv.getBoundingClientRect();
+    PANB = lr && lr.width ? { x0: 0, y0: (lr.top - sr.top) / S, x1: (lr.right - sr.left) / S, y1: H } : PANB;
     return;
   }
   const awarding = document.body.classList.contains("awarding") || document.body.classList.contains("scoring");
@@ -666,7 +678,7 @@ function drawOverlay() {
   const nameF = Math.round(small * 1.3), talkF = Math.round(small * 1.5);
   const placed = []; // 말풍선끼리 겹치지 않게 이미 놓인 사각형(현수막·말풍선)
   // 왼쪽 아래 QR 배지가 떠 있으면 그 높이의 글자는 배지 오른쪽으로 비켜 선다
-  const qr = qrVis ? QRB : null, minX = (y) => (qr && y > qr.y0 * S ? qr.x1 * S + 4 : 4);
+  const qr = qrVis ? QRB : panOn() ? PANB : null, minX = (y) => (qr && y > qr.y0 * S ? qr.x1 * S + 4 : 4);
 
   // 현수막(퀴즈 운동장·싱크로율 화면에선 숨김 — 싱크로율 질문판·정답판 뒤로 비쳐 글자가 겹쳐 보였다)
   if (!quizVis && !officeOn && !syncSt.vis) {
