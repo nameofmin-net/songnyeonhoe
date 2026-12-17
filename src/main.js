@@ -1823,11 +1823,13 @@ async function giftIntro(sh) {
       t.style.setProperty("--r", ((Math.random() < 0.5 ? -1 : 1) * (200 + Math.random() * 340)).toFixed(0) + "deg");
       t.style.setProperty("--d", (order[i] * step).toFixed(2) + "s");
     });
-    total = n * step + 0.85; g.style.setProperty("--td", (total - 0.2).toFixed(2) + "s");
+    total = n * step + 1.6; g.style.setProperty("--td", (total + 0.9).toFixed(2) + "s"); // 제목은 대표님이 다 내려간 뒤 내려앉는다(머리가 제목 뒤로 비치지 않게)
     g.classList.add("gi"); showEl.classList.remove("gm-go"); sfx.scatter(n); confettiRain();
   } });
   if (!done || showCur?.sid !== sh.sid || showCur?.lastAt) return;
-  setTimeout(() => { if (showCur?.sid === sh.sid && !showCur.lastAt) sfx.jingle(); }, Math.max(0, total - 0.1) * 1000);
+  setTimeout(() => { if (showCur?.sid === sh.sid && !showCur.lastAt) sfx.jingle(); }, (total + 1) * 1000);
+  await wait(1500); // 선물이 흩어지는 동안 대표님은 활짝 웃으며 조금 더 머문다
+  if (showCur?.sid !== sh.sid || showCur?.lastAt) return;
   await giftMaster.rest(true);
 }
 async function doGift(sh, isNew) {

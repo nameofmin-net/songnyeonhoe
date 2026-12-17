@@ -232,19 +232,24 @@ export function createGiftMaster(host) {
       const my = ++run, live = () => my === run;
       st.tagShow = false; st.sparks = []; st.beam = 0; st.glow = 0; tag.classList.remove("shake");
       host.classList.add("gm-go");
+      // 12/17 사용자 요청: 대표님이 더 오래 보이게 — 올라와 미소·안경 반짝으로 인사 → 상자를 천천히 꺼내 → 머리 위로 오래 흔들고 → 내려 잠깐 뜸 → 활짝
       st.tx = st.x = MID; st.frame = 0; st.idle = true; st.showT = 1; st.spotT = 0.9; plateAt(); plate.classList.remove("off"); sfx.enter();
-      await wait(700); if (!live()) return false;
+      await wait(1000); if (!live()) return false;
+      st.glint = T(); st.spotT = 1.05; sfx.pop(); // 씨익(안경 반짝)
+      await wait(1000); if (!live()) return false;
       st.idle = false; sfx.pop();
-      await play(range(4, 10), 100); if (!live()) return false;
-      sfx.drumroll(1.1); st.spotT = 1.25; st.tiltT = TILT; plate.classList.add("off");
-      await wait(140); if (!live()) return false;
+      await play(range(4, 6), 170); st.glow = 0.6; await play(range(7, 10), 170); if (!live()) return false;
+      await wait(450); st.glow = 0; if (!live()) return false;
+      sfx.drumroll(2); st.spotT = 1.25; st.tiltT = TILT; plate.classList.add("off");
+      await wait(160); if (!live()) return false;
       st.raise = 0; sfx.pop();
-      for (let i = 0; i < 7; i++) { st.raise = i & 1; if (i % 2) st.sparks.push(...burst(5, 70, 145, -120)); await wait(115); if (!live()) return false; }
+      for (let i = 0; i < 15; i++) { st.raise = i & 1; if (i % 3 === 1) st.sparks.push(...burst(5, 70, 145, -120)); await wait(130); if (!live()) return false; }
       st.raise = null; st.tiltT = 0;
-      await wait(320); if (!live()) return false;
-      st.party = 1; st.face = "laugh";
-      const open = play(range(11, 15), 85);
-      await wait(130); if (!live()) return false;
+      await wait(380); if (!live()) return false;
+      st.glow = 1; st.glint = T(); await wait(520); if (!live()) return false; // 가슴께로 내려 잠깐 뜸 — 상자 뒤 빛이 부푼다
+      st.glow = 0; st.party = 1; st.face = "laugh";
+      const open = play(range(11, 15), 95);
+      await wait(140); if (!live()) return false;
       st.beam = 1; st.sparks.push(...burst(34, 190));
       const X = sx(); hooks.burst?.({ x: (X + OPEN.x) / W, y: (SY + OPEN.y) / H });
       await open; return live();
