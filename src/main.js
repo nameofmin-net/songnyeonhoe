@@ -1255,6 +1255,9 @@ let showCur = null, showChain = Promise.resolve();
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const HAPPY = ["감사합니다! 🙏", "제가요?! 😆", "와 대박!", "팀원들 덕분이에요!", "내년에도 열심히!", "기분 최고 ✨", "상금은요? 💰", "엄마 나 상 받았어!", "꺅! 🎉", "눈물 날 것 같아요 🥹", "다 같이 받은 상이에요!", "사랑합니다 💖"];
 const HAPPY_EMO = ["🎉", "✨", "💖", "👍", "😆", "🏆", "👏", "🥳"];
+// 후보(아직 수상 전): 기대·긴장하는 말
+const CAND = ["두근두근… 💓", "제발 제발 🤞", "혹시… 저일까요?", "떨려서 손에 땀이…", "누가 받아도 축하해요!", "후보도 영광이에요 ✨", "심장 터질 것 같아요", "기대돼요!", "제 이름 불러 주세요 🙏", "숨 참는 중… 😳", "다들 잘했어요 👏", "긴장된다…"];
+const CAND_EMO = ["🤞", "🙏", "😳", "💓", "✨", "👀", "😬"];
 // 수상자 걷기 애니메이션 상태
 let walkers = [], walkRaf = 0;
 function spriteImage(st, dir, step, cache) {
@@ -1297,7 +1300,7 @@ const pixCv = showEl.querySelector(".sh-pix"), stageBg = createStage(pixCv);
 function startPix() { stageBg.start(); stageBg.powerOn(380); }
 function stopPix() { stageBg.stop(); }
 // 수상자들이 양옆에서 걸어 나와 자기 자리(일정한 간격)에 서고, 기뻐하며 대사·이모티콘을 반복한다
-function startWalkers(quiet = false) {
+function startWalkers(quiet = false, say = HAPPY, emo = HAPPY_EMO) {
   const cardR = showCard.getBoundingClientRect();
   const els = [...showCard.querySelectorAll(".pp")];
   walkers = els.map((el, i) => {
@@ -1328,8 +1331,10 @@ function startWalkers(quiet = false) {
         w.next -= dt;
         const party = showEl.classList.contains("s2");
         if (w.next <= 0 && !(quiet && !w.el.classList.contains("win"))) {
-          if (Math.random() < 0.5) { w.bub.textContent = choose(HAPPY); w.bub.classList.add("on"); clearTimeout(w.bt); w.bt = setTimeout(() => w.bub.classList.remove("on"), 1800); }
-          else { w.emo.textContent = choose(HAPPY_EMO); w.emo.classList.remove("on"); void w.emo.offsetWidth; w.emo.classList.add("on"); }
+          // 후보 화면은 말풍선을 한 번에 하나만(옆 사람과 겹치지 않게)
+          const busy = say === CAND && walkers.some((o) => o !== w && o.bub.classList.contains("on"));
+          if (!busy && Math.random() < 0.5) { w.bub.textContent = choose(say); w.bub.classList.add("on"); clearTimeout(w.bt); w.bt = setTimeout(() => w.bub.classList.remove("on"), 1800); }
+          else { w.emo.textContent = choose(emo); w.emo.classList.remove("on"); void w.emo.offsetWidth; w.emo.classList.add("on"); }
           w.next = party ? 0.9 + Math.random() * 1.2 : 2.2 + Math.random() * 2.8;
         }
       }
@@ -1621,7 +1626,7 @@ async function doUpl(sh, isNew) {
   if (sh.step === prev && !isNew) return;
   stepClass(sh.step);
   // 후보 단계에 들어올 때 걸어 나오고, 상 소개로 되돌아가면 다시 숨긴다
-  if (sh.step >= 1 && prev < 1) { sfx.drumroll(0.6); startWalkers(); }
+  if (sh.step >= 1 && prev < 1) { sfx.drumroll(0.6); startWalkers(false, CAND, CAND_EMO); }
   if (sh.step === 0 && prev > 0) setTimeout(() => coinBurst(showCard.querySelector(".up-i .sh-prize")), 400);
   if (sh.step === 0) { cancelAnimationFrame(walkRaf); walkRaf = 0; walkers = []; showCard.querySelectorAll(".up-c .pp").forEach((e) => { e.classList.remove("here", "go"); e.style.transform = ""; }); }
   if (sh.step === 2) sfx.fanfare();

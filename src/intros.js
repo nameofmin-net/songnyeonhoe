@@ -13,7 +13,7 @@
 //   새 인트로를 만들 때는 보통 장면 함수만 새로 짜고, 타이틀·사람 등장은 데이터로 정한다.
 //   메뉴의 intro 값으로 골라 커튼 앞에 재생하고, INTROS에 넣으면 관리자 드롭다운에 자동으로 뜬다.
 import { renderSprite, SW, SH } from "./characters.js";
-import { ALL } from "./joinform.js";
+import { ALL, styleOf } from "./joinform.js";
 import { AWARD_SCENES_1 } from "./awardscenes1.js";
 import { AWARD_SCENES } from "./awardscenes.js";
 import { AWARD_SCENES_2 } from "./awardscenes2.js";
@@ -115,7 +115,8 @@ export function castWalk(el, host, sh, opts = {}) {
     const back = rows === 2 && i % 2 === 1, k = rows === 2 ? i >> 1 : i, cnt = back ? nBack : nFront;
     const x = Math.round(CX - (gap * (cnt - 1)) / 2 + k * gap);
     const fromL = from === "left" ? true : from === "right" ? false : x < CX;
-    return { front: spriteCanvas(ALL[id].style), walk: [0, 1, 2, 3].map((s) => spriteCanvas(ALL[id].style, 2, s)), i, id,
+    const st = styleOf(id); // 광장에서 바꾼 옷(서버 저장분)을 그대로
+    return { front: spriteCanvas(st), walk: [0, 1, 2, 3].map((s) => spriteCanvas(st, 2, s)), i, id,
       x, y: back ? 0 : rows === 2 ? 12 : 0, back, fromL, name: ALL[id].name, dur: WALKD, delay: 0 };
   });
   // 입장 순서(지연)와 한 사람 입장 시간
@@ -248,66 +249,174 @@ export function castWalk(el, host, sh, opts = {}) {
 export const SCENES = {
   // [사계절 나무] 봄에 제목 → 나무가 사계절을 돈다 → 겨울밤 불이 켜지면 수상자 입장
   seasons() {
-    const S = [
-      { sky: [[255, 196, 214], [255, 236, 220]], leaf: ["#c9567f", "#ff94bd", "#ffd3e4"], fall: "#ffd0e2", ground: ["#7fbf6a", "#5f9f50"] }, // 봄
-      { sky: [[110, 190, 255], [200, 236, 255]], leaf: ["#2b6332", "#4a9a45", "#8ccc5c"], fall: null, ground: ["#4f9f48", "#3c8038"] },        // 여름
-      { sky: [[255, 150, 90], [255, 214, 150]], leaf: ["#9a3a1c", "#dc6a28", "#f6b446"], fall: "#e8862e", ground: ["#a8884a", "#8a6c38"] },    // 가을
-      { sky: [[40, 44, 90], [96, 102, 160]], leaf: ["#8c9cbc", "#d4def0", "#ffffff"], fall: "#ffffff", ground: ["#e8eef8", "#c8d2e6"] },      // 겨울
-    ];
-    // 0~TITLE: 첫 장면(봄)에 프로젝트명·상 이름 → 사계절 SEASON → 불빛 → (TITLE+SEASON+700-2000)부터 수상자 입장
-    const GY = 84, TX = 134, TITLE = 2200, SEASON = 3000;
-    // 수관: 둥근 덩어리 여러 개를 겹쳐 한 번만 계산 → 픽셀마다 톤·교체 순서
+    // 같은 자리의 큰 나무 한 그루(굵은 줄기·갈라지는 가지·덩어리마다 빛과 그늘이 있는 수관) + 먼 언덕의 집 두 채 + 나무 곁 벤치
+    // 봄(분홍 꽃, 꽃잎이 날림·제목) → 여름(짙은 초록, 해·구름) → 가을(바깥 잎부터 물들고 떨어져 발밑에 쌓임)
+    // → 겨울밤(잎이 다 지고 맨가지에 눈이 쌓임, 달·별·눈) → 가지에 건 전구 줄을 따라 불씨가 달려가며 하나씩 켜지고 집 창에도 불 → 수상자 입장
+    const GY = 84, TX = 96;
+    const SW1 = [2200, 2550], SW2 = [3050, 3450], SW3 = [3900, 4500], LIT = 4750, LITD = 760, BLOOM = LIT + LITD;
+    const cl = (t) => (t < 0 ? 0 : t > 1 ? 1 : t), mixA = (a, b, t) => a.map((v, i) => lerp(v, b[i], t)), rgb = (c) => `rgb(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])})`;
+    const light = (g, fn) => { g.globalCompositeOperation = "lighter"; fn(); g.globalCompositeOperation = "source-over"; };
+    const P = (g, c, x, y, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
     let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    const clumps = [[0, 34, 15], [-13, 39, 11], [13, 39, 11], [-8, 25, 10], [8, 24, 11], [0, 17, 9], [-19, 45, 8], [19, 45, 8], [-3, 46, 10], [10, 49, 7], [-11, 50, 7]];
-    const leaves = [], seen = new Set();
-    for (let ci = clumps.length - 1; ci >= 0; ci--) {
-      const [cx, cy, r] = clumps[ci];
+    const hsh = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+    // 계절 팔레트: 0 봄 · 1 여름 · 2 가을 · 3 겨울밤
+    const S = [
+      { sky: [[150, 200, 240], [255, 214, 226], [255, 240, 228]], far: [176, 208, 172], near: [126, 186, 110], gr: [[132, 198, 100], [104, 168, 82]], leaf: [[184, 70, 122], [230, 122, 168], [255, 178, 207], [255, 236, 242]] },
+      { sky: [[66, 146, 232], [136, 200, 250], [214, 240, 255]], far: [110, 168, 140], near: [72, 148, 78], gr: [[82, 160, 70], [60, 128, 56]], leaf: [[26, 76, 40], [44, 118, 54], [84, 166, 66], [154, 214, 104]] },
+      { sky: [[110, 86, 156], [244, 148, 104], [255, 212, 144]], far: [186, 140, 116], near: [184, 122, 62], gr: [[178, 142, 74], [150, 112, 56]], leaf: [[128, 40, 20], [196, 74, 28], [240, 138, 42], [255, 204, 98]] },
+      { sky: [[8, 12, 36], [30, 36, 84], [64, 68, 124]], far: [86, 96, 140], near: [196, 206, 230], gr: [[226, 234, 248], [190, 202, 228]], leaf: [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]] },
+    ];
+    const phase = (ms) => ms < SW1[0] ? 0 : ms < SW1[1] ? ease((ms - SW1[0]) / (SW1[1] - SW1[0])) : ms < SW2[0] ? 1 : ms < SW2[1] ? 1 + ease((ms - SW2[0]) / (SW2[1] - SW2[0])) : ms < SW3[0] ? 2 : ms < SW3[1] ? 2 + ease((ms - SW3[0]) / (SW3[1] - SW3[0])) : 3;
+    const pal = (f, fn) => { const i = Math.min(2, Math.floor(f)); return mixA(fn(S[i]), fn(S[i + 1]), f - i); };
+    // 언덕 능선 2겹
+    const ridgeF = Array.from({ length: W }, (_, x) => Math.round(62 + 3 * Math.sin(x * 0.045 + 1) + 2 * Math.sin(x * 0.11)));
+    const ridgeN = Array.from({ length: W }, (_, x) => Math.round(73 + 3 * Math.sin(x * 0.06 + 2.2) + 1.5 * Math.sin(x * 0.15)));
+    const HOUSES = [[26, 0], [170, 1]].map(([x, k]) => [x, ridgeN[x] - 1, k]);
+    // 가지(줄기 꼭대기에서 갈라짐): [x0,y0,x1,y1,굵기] — x는 나무 가운데 기준
+    const BR = [
+      [0, 62, -13, 50, 3], [-13, 50, -24, 43, 2], [-24, 43, -33, 40, 1], [-13, 50, -15, 39, 2], [-15, 39, -19, 31, 1],
+      [0, 62, 13, 51, 3], [13, 51, 25, 45, 2], [25, 45, 34, 42, 1], [13, 51, 16, 40, 2], [16, 40, 21, 32, 1],
+      [0, 62, 1, 44, 3], [1, 44, -1, 33, 2], [-1, 33, -3, 26, 1], [1, 44, 7, 35, 1],
+      [-2, 67, -19, 60, 2], [-19, 60, -30, 58, 1], [2, 66, 19, 61, 2], [19, 61, 31, 60, 1],
+    ];
+    for (const b of BR) { b[1] += 3; b[3] += 3; } // 나무 전체를 3px 내려 타이틀과 덜 겹치게
+    for (const b of BR.slice()) if (b[4] === 1) { const dx = b[2] - b[0], dy = b[3] - b[1], l = Math.hypot(dx, dy), ux = dx / l, uy = dy / l; for (const s of [-1, 1]) BR.push([b[2], b[3], b[2] + Math.round((ux * 0.6 - s * uy * 0.8) * 4), b[3] + Math.round((uy * 0.6 + s * ux * 0.8) * 4) - 1, 1]); }
+    const BPX = new Map(); // 가지 픽셀(위쪽 면은 밝게, 눈은 위쪽에 쌓임)
+    for (const [x0, y0, x1, y1, th] of BR) { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0)); for (let i = 0; i <= n; i++) { const x = Math.round(TX + lerp(x0, x1, i / n)), y = Math.round(lerp(y0, y1, i / n)); for (let a = 0; a < th; a++) for (let b = 0; b < th; b++) { const k = (x + a - (th >> 1)) * 1000 + y + b - (th >> 1); if (!BPX.has(k) || BPX.get(k) < th) BPX.set(k, th); } } }
+    const BRANCH = [...BPX.keys()].map((k) => [Math.floor(k / 1000), k % 1000]);
+    const BSET = new Set(BPX.keys()), SNOWB = BRANCH.filter(([x, y]) => !BSET.has(x * 1000 + y - 1));
+    // 수관: 덩어리마다 왼쪽 위가 밝고 오른쪽 아래가 어둡다(뒤 덩어리 먼저, 앞 덩어리가 덮음)
+    const CL = [[-8, 30, 8], [9, 31, 8], [0, 34, 12], [-15, 37, 11], [15, 38, 11], [-28, 46, 9], [28, 47, 9], [0, 46, 12], [-18, 52, 10], [18, 53, 10], [-32, 55, 7], [32, 56, 7], [-7, 57, 9], [8, 58, 9]];
+    const LV = new Map();
+    CL.forEach(([cx, cy, r], ci) => {
+      const ch = hsh(ci + 3);
       for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) {
-        const d = Math.hypot(x, y * 1.1) + rnd() * 1.6; if (d > r) continue;
-        const X = TX + cx + x, Y = cy + y, key = X * 1000 + Y; if (seen.has(key)) continue; seen.add(key);
-        const lit = (-x * 0.6 - y) / r, edge = d / r;
-        let tone = lit > 0.45 ? 2 : lit < -0.35 || (edge > 0.82 && y > 0) ? 0 : 1;
-        if (rnd() < 0.08) tone = Math.max(0, tone - 1);
-        leaves.push([X, Y, tone, rnd()]);
+        const d = Math.hypot(x, y * 1.1) / r; if (d > 1 - rnd() * 0.22) continue;
+        const lit = (-x * 0.6 - y) / r; let tone = lit > 0.5 && d < 0.78 ? 3 : lit > 0.1 ? 2 : lit > -0.5 ? 1 : 0;
+        if (d > 0.82 && y > 0) tone = 0; if (rnd() < 0.1) tone = Math.max(0, tone - 1);
+        const X = TX + cx + x, Y = cy + y + 3, E = Math.min(1, Math.hypot((cx + x) / 40, (cy + y - 45) / 24));
+        LV.set(X * 1000 + Y, [X, Y, tone, ch, E, rnd(), rnd()]);
       }
-    }
-    const bulbs = leaves.filter((p, i) => i % 23 === 0 && p[2] !== 0).slice(0, 26);
-    const parts = []; for (let i = 0; i < 60; i++) parts.push([(i * 37) % W, (i * 53) % H, 0.6 + (i % 5) * 0.2, i]);
-    const tufts = []; for (let i = 0; i < 26; i++) tufts.push([(i * 29 + 5) % W, GY + 3 + ((i * 7) % 18)]);
-    let si = 0, k = 0, a = S[0], b = S[0], cur = S[0];
+    });
+    const LEAVES = [...LV.values()];
+    // 잎이 떨어지는 시각(가을 → 겨울): 바깥·무작위부터
+    for (const l of LEAVES) l.push(0.5 * hsh(l[3] * 97 + 11) + 0.3 * (1 - l[4]) + 0.2 * l[6]); // 덩어리째 + 바깥부터
+    const BOUT = new Set(BRANCH.filter(([x, y]) => !LV.has(x * 1000 + y)).map(([x, y]) => x * 1000 + y)); // 수관 밖으로 삐져나온 잔가지(잎철엔 숨김)
+    const FALLERS = LEAVES.filter((l, i) => i % 21 === 0 && l[7] < 0.75).map((l) => ({ x: l[0], y: l[1], t: SW3[0] + l[7] * (SW3[1] - SW3[0]), c: l[2], ph: l[5] * 6 }));
+    const PILE = Array.from({ length: 70 }, (_, i) => { const a = rnd() * 6.283, r = Math.sqrt(rnd()); return [TX + Math.cos(a) * r * 42, GY + 2 + Math.abs(Math.sin(a)) * r * 6, i / 70, rnd()]; });
+    const TUFT = Array.from({ length: 30 }, (_, i) => [(i * 29 + 5) % W, GY + 4 + ((i * 7) % 18)]);
+    const FLOWER = Array.from({ length: 22 }, (_, i) => [(i * 41 + 11) % W, GY + 3 + ((i * 13) % 20), i % 3]);
+    const DRIFT = Array.from({ length: 9 }, (_, i) => [(i * 23 + 7) % W, GY + 6 + ((i * 11) % 16), 6 + (i % 3) * 3]);
+    // 전구 줄 2가닥(가지 사이에 늘어짐) — 한 가닥처럼 아래 줄 왼→오, 위 줄 오→왼 순서로 켜진다
+    const sag = (pts) => { const out = []; for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]; for (let x = x0; x < x1; x++) { const t = (x - x0) / (x1 - x0); out.push([TX + x, Math.round(lerp(y0, y1, t) + Math.sin(t * Math.PI) * 3.2) + 3]); } } return out; };
+    const WIRE1 = sag([[-35, 57], [-18, 53], [0, 51], [18, 53], [35, 57]]), WIRE2 = sag([[-30, 45], [-15, 40], [0, 37], [15, 40], [30, 45]]).reverse();
+    const WIRE = [...WIRE1, ...WIRE2], BULBS = WIRE.filter((_, i) => i % 4 === 2).map(([x, y], i, a) => ({ x, y: y + 1, t: LIT + (i / a.length) * LITD, c: i % 4 }));
+    const BC = ["#ffd36a", "#ffb04a", "#fff0c0", "#ff9a72"];
+    const PARTS = Array.from({ length: 70 }, (_, i) => [hsh(i) * W, hsh(i + 70) * H, 0.6 + hsh(i + 140) * 0.8, i]);
+    let f = 0;
     return {
-      cast: { ground: GY, at: TITLE + SEASON + 700 - 2000, walk: 1500, from: "sides" },
+      cast: { ground: GY, at: LIT + 550, walk: 1500, from: "sides" },
       back(g, ms) {
-        const f = Math.min(Math.max(0, ms - TITLE), SEASON) / SEASON * 3.999;
-        si = Math.floor(f); k = ease((f - si) * 2 - 1); a = S[si]; b = S[Math.min(3, si + 1)]; cur = k > 0.5 ? b : a;
+        f = phase(ms);
+        const wint = cl(f - 2), night = ease(cl((ms - SW3[0]) / (SW3[1] - SW3[0] + 200))), bloom = ease((ms - BLOOM) / 600);
         // 하늘
-        const sk = g.createLinearGradient(0, 0, 0, GY);
-        sk.addColorStop(0, mix(a.sky[0], b.sky[0], k)); sk.addColorStop(1, mix(a.sky[1], b.sky[1], k));
-        g.fillStyle = sk; g.fillRect(0, 0, W, H);
-        if (si === 3) { g.fillStyle = "#fff8d0"; for (let i = 0; i < 14; i++) if ((i + Math.floor(ms / 300)) % 5) g.fillRect((i * 41) % W, (i * 17) % 40, 1, 1); }
-        // 땅(잔디 결)
-        g.fillStyle = cur.ground[0]; g.fillRect(0, GY, W, H - GY);
-        g.fillStyle = cur.ground[1]; g.fillRect(0, GY, W, 1); for (const [x, y] of tufts) { g.fillRect(x, y, 1, 1); g.fillRect(x + 2, y, 1, 1); g.fillRect(x + 1, y - 1, 1, 1); }
-        // 나무 그림자 + 줄기(땅에서 올라와 뿌리가 퍼짐)
-        g.fillStyle = "#0002"; g.fillRect(TX - 22, GY + 1, 44, 2); g.fillRect(TX - 15, GY + 3, 30, 1);
-        g.fillStyle = "#5e3c22"; g.fillRect(TX - 3, 46, 7, GY - 46); g.fillRect(TX - 5, GY - 4, 11, 4); g.fillRect(TX - 7, GY - 1, 15, 1);
-        g.fillRect(TX - 9, 48, 7, 2); g.fillRect(TX - 10, 46, 2, 3); g.fillRect(TX + 4, 44, 7, 2); g.fillRect(TX + 10, 42, 2, 3);
-        g.fillStyle = "#3e2614"; g.fillRect(TX + 2, 46, 2, GY - 46); g.fillRect(TX + 4, GY - 3, 2, 3);
-        g.fillStyle = "#7a5232"; g.fillRect(TX - 2, 52, 1, 6); g.fillRect(TX - 1, 66, 1, 5);
-        // 잎: 픽셀마다 교체 순서가 달라 계절이 번지듯 바뀐다
-        for (const [x, y, t, r] of leaves) { g.fillStyle = (r < k ? b : a).leaf[t]; g.fillRect(x, y, 1, 1); }
+        const sk = g.createLinearGradient(0, 0, 0, GY), sc = [0, 1, 2].map((j) => pal(f, (s) => s.sky[j]));
+        sk.addColorStop(0, rgb(sc[0])); sk.addColorStop(0.6, rgb(sc[1])); sk.addColorStop(1, rgb(sc[2])); g.fillStyle = sk; g.fillRect(0, 0, W, H);
+        // 여름 해 · 구름 / 겨울 달 · 별
+        const sumW = cl(1 - Math.abs(f - 1) * 1.6);
+        if (sumW > 0) { g.globalAlpha = sumW; light(g, () => { const rg = g.createRadialGradient(30, 44, 2, 30, 44, 18); rg.addColorStop(0, "rgba(255,240,180,.6)"); rg.addColorStop(1, "rgba(255,240,180,0)"); g.fillStyle = rg; g.fillRect(10, 24, 40, 40); }); for (let y = -4; y <= 4; y++) { const w = Math.round(Math.sqrt(20 - y * y)); P(g, y < -1 ? "#fffbe0" : "#ffe680", 30 - w, 44 + y, w * 2 + 1, 1); } g.globalAlpha = 1; }
+        const cloudA = cl(1 - Math.abs(f - 1.2) * 1.3);
+        if (cloudA > 0) { g.globalAlpha = cloudA; for (const [cx, cy, s] of [[150, 40, 1], [62, 50, 0.7]]) { const x = cx + ms * 0.004; for (const [dx, dy, r] of [[0, 0, 5], [6, -2, 6], [12, 0, 5], [6, 2, 5]]) { const R = r * s; for (let y = -R; y <= R; y++) { const w = Math.sqrt(R * R - y * y); P(g, y < -R * 0.3 ? "#ffffff" : "#e6f0fa", x + dx * s - w, cy + dy * s + y, Math.round(w * 2), 1); } } } g.globalAlpha = 1; }
+        if (night > 0.2) { for (let i = 0; i < 40; i++) P(g, `rgba(255,250,224,${(night - 0.2) * (0.45 + 0.4 * Math.sin(ms / 340 + i * 1.7))})`, (i * 47 + 13) % W, (i * 23 + 5) % 58); }
+        if (night > 0) { g.globalAlpha = night; light(g, () => { const rg = g.createRadialGradient(32, 44, 2, 32, 44, 14); rg.addColorStop(0, "rgba(220,230,255,.35)"); rg.addColorStop(1, "rgba(220,230,255,0)"); g.fillStyle = rg; g.fillRect(16, 28, 32, 32); }); for (let y = -4; y <= 4; y++) { const w = Math.round(Math.sqrt(20 - y * y)); P(g, "#f4f2dc", 32 - w, 44 + y, w * 2 + 1, 1); } for (let y = -4; y <= 4; y++) { const w = Math.round(Math.sqrt(14 - y * y)); if (w > 0) P(g, rgb(sc[1]), 34 - w + 1, 43 + y, w * 2, 1); } g.globalAlpha = 1; }
+        // 먼 언덕 → 가까운 언덕 + 집
+        const farC = rgb(pal(f, (s) => s.far)), nearC = pal(f, (s) => s.near);
+        g.fillStyle = farC; for (let x = 0; x < W; x++) g.fillRect(x, ridgeF[x], 1, GY - ridgeF[x]);
+        g.fillStyle = rgb(nearC); for (let x = 0; x < W; x++) g.fillRect(x, ridgeN[x], 1, GY - ridgeN[x]);
+        g.fillStyle = rgb(mixA(nearC, [255, 255, 255], 0.25)); for (let x = 0; x < W; x++) g.fillRect(x, ridgeN[x], 1, 1);
+        const winOn = (i) => ms > BLOOM + 120 + i * 160;
+        for (const [hx, hy, k] of HOUSES) {
+          const wall = mixA([236, 222, 196], [120, 120, 160], night * 0.7), roof = mixA(k ? [150, 70, 50] : [80, 90, 140], [236, 240, 250], wint);
+          P(g, "rgba(0,0,0,.18)", hx - 5, hy + 1, 12, 1);
+          P(g, rgb(wall), hx - 4, hy - 5, 9, 6); P(g, rgb(mixA(wall, [0, 0, 0], 0.25)), hx + 3, hy - 5, 2, 6);
+          for (let j = 0; j < 4; j++) P(g, rgb(roof), hx - 5 + j, hy - 6 - j, 11 - j * 2, 1);
+          P(g, rgb(mixA(roof, [0, 0, 0], 0.3)), hx - 5, hy - 6, 11, 1);
+          P(g, "#5a3a2a", hx - 3, hy - 3, 2, 4);
+          const on = winOn(k); P(g, on ? "#ffd270" : rgb(mixA([120, 140, 170], [30, 34, 60], night)), hx + 1, hy - 3, 2, 2);
+          if (on) light(g, () => P(g, "rgba(255,190,90,.35)", hx - 0, hy - 4, 4, 4));
+        }
+        // 땅: 봄 꽃 · 여름 풀 · 가을 낙엽 · 겨울 눈 더미
+        const gr0 = pal(f, (s) => s.gr[0]), gr1 = pal(f, (s) => s.gr[1]);
+        P(g, rgb(gr0), 0, GY, W, H - GY); P(g, rgb(gr1), 0, GY, W, 1);
+        g.fillStyle = rgb(gr1); for (const [x, y] of TUFT) { g.fillRect(x, y, 1, 1); g.fillRect(x + 2, y, 1, 1); g.fillRect(x + 1, y - 1, 1, 1); }
+        const springW = cl(1 - f * 1.5);
+        if (springW > 0) { g.globalAlpha = springW; for (const [x, y, k] of FLOWER) { P(g, ["#ffffff", "#ffd2e4", "#ffe26a"][k], x, y); P(g, "#fff8b0", x + 1, y); } g.globalAlpha = 1; }
+        if (wint > 0) { g.globalAlpha = wint; for (const [x, y, w] of DRIFT) { P(g, "#ffffff", x - w / 2, y, w, 1); P(g, "#d6deef", x - w / 2 + 1, y + 1, w - 1, 1); } g.globalAlpha = 1; }
+        // 나무 그림자(여름엔 짙고 넓게, 밤엔 따뜻한 빛 웅덩이)
+        const shA = 0.12 + 0.14 * cl(1 - Math.abs(f - 1));
+        P(g, `rgba(20,30,10,${shA})`, TX - 34, GY + 1, 68, 2); P(g, `rgba(20,30,10,${shA * 0.7})`, TX - 26, GY + 3, 52, 1);
+        // 가을 낙엽 더미(겨울엔 눈에 덮인다)
+        const pileN = cl((f - 1.5) / 1.3), pileA = 1 - cl((ms - SW3[0] - 350) / 450);
+        if (pileN > 0 && pileA > 0) { g.globalAlpha = pileA; for (const [x, y, k, c] of PILE) if (k < pileN) P(g, c < 0.4 ? "#c84a1c" : c < 0.75 ? "#e88a2a" : "#f6c050", x, y, 2, 1); g.globalAlpha = 1; }
+        // 벤치(나무 곁, 같은 자리)
+        { const bx = 122, by = GY - 5, wood = rgb(mixA([150, 98, 56], [90, 70, 80], night * 0.6)), dk = rgb(mixA([96, 60, 34], [50, 40, 56], night * 0.6));
+          P(g, "rgba(0,0,0,.2)", bx - 1, GY, 17, 1); P(g, dk, bx + 1, by + 2, 1, 3); P(g, dk, bx + 13, by + 2, 1, 3);
+          P(g, wood, bx, by - 3, 15, 1); P(g, wood, bx, by - 1, 15, 1); P(g, dk, bx + 1, by - 3, 1, 3); P(g, dk, bx + 13, by - 3, 1, 3); P(g, wood, bx - 1, by + 1, 17, 1); P(g, dk, bx - 1, by + 2, 17, 1);
+          if (wint > 0.3) { g.globalAlpha = cl((wint - 0.3) / 0.5); P(g, "#ffffff", bx - 1, by, 17, 1); P(g, "#ffffff", bx, by - 4, 15, 1); g.globalAlpha = 1; } }
+        // 줄기: 아래로 갈수록 굵고 뿌리가 퍼짐, 왼쪽 밝음 · 오른쪽 그늘 · 나무껍질 결
+        for (let y = 61; y < GY; y++) {
+          const t = (y - 61) / (GY - 61), w = Math.round(lerp(6, 9, t) + (y > GY - 4 ? (y - (GY - 4)) * 2 : 0)), x0 = TX - (w >> 1);
+          P(g, "#6a4428", x0, y, w, 1); P(g, "#8e6442", x0, y, 2, 1); P(g, "#3e2616", x0 + w - 2, y, 2, 1);
+          if (hsh(y * 3) < 0.35) P(g, "#4e321c", x0 + 2 + Math.floor(hsh(y) * (w - 4)), y, 1, 2);
+        }
+        // 가지
+        const bareA = cl((f - 2.1) / 0.5);
+        for (const [x, y] of BRANCH) { const out = BOUT.has(x * 1000 + y); if (out && bareA <= 0) continue; if (out) g.globalAlpha = bareA; P(g, BPX.get(x * 1000 + y) > 1 ? "#5e3c22" : "#4e3220", x, y); g.globalAlpha = 1; }
+        for (const [x, y] of SNOWB) if (BPX.get(x * 1000 + y) > 1) P(g, "#7e5636", x, y);
+        // 잎: 봄→여름은 덩어리째 번지듯, 여름→가을은 바깥 잎부터, 가을→겨울은 하나씩 떨어져 사라진다
+        for (const l of LEAVES) {
+          const [x, y, tone, ch, E, r1, , fall] = l; let c;
+          if (f < 1) c = (f > 0.62 * ch + 0.38 * r1 ? S[1] : S[0]).leaf[tone];
+          else if (f < 2) c = (f - 1 > 0.7 * (1 - E) + 0.3 * r1 ? S[2] : S[1]).leaf[tone];
+          else { if (f - 2 > fall) continue; c = S[2].leaf[tone]; }
+          P(g, rgb(c), x, y);
+        }
+        // 맨가지에 쌓이는 눈
+        const snowB = cl((ms - SW3[1] + 300) / 500);
+        if (snowB > 0) for (const [x, y] of SNOWB) if (hsh(x * 7 + y) < snowB * 0.9) P(g, "#f4f8ff", x, y - 1);
+        // 겨울밤 푸른 어둠(땅·나무에도)
+        if (night > 0) { P(g, `rgba(14,18,52,${0.32 * night * (1 - 0.6 * bloom)})`, 0, 52, W, GY - 52); P(g, `rgba(14,18,52,${0.14 * night * (1 - 0.6 * bloom)})`, 0, GY, W, H - GY); }
+        // 전구 줄: 전선 → 불씨가 달리며 하나씩 켜짐 → 따뜻한 빛
+        if (ms > SW3[1]) {
+          const wa = cl((ms - SW3[1]) / 250);
+          g.globalAlpha = wa; for (const [x, y] of WIRE) P(g, "#2a2230", x, y); g.globalAlpha = 1;
+          for (const b of BULBS) { const on = ms >= b.t; P(g, on ? BC[b.c] : "#4a4050", b.x, b.y, 2, 2); P(g, on ? "#fffbe8" : "#6a6070", b.x, b.y); }
+        }
+        if (bloom > 0) light(g, () => {
+          const rg = g.createRadialGradient(TX, 50, 6, TX, 50, 70); rg.addColorStop(0, `rgba(255,170,80,${0.3 * bloom})`); rg.addColorStop(1, "rgba(255,170,80,0)"); g.fillStyle = rg; g.fillRect(TX - 70, 0, 140, H);
+          const rg2 = g.createRadialGradient(TX, GY + 4, 2, TX, GY + 4, 50); rg2.addColorStop(0, `rgba(255,190,110,${0.28 * bloom})`); rg2.addColorStop(1, "rgba(255,190,110,0)"); g.fillStyle = rg2; g.fillRect(TX - 50, GY - 6, 100, 30);
+        });
       },
       front(g, ms) {
-        // 떨어지는 것
-        const fc = cur.fall;
-        if (fc) { g.fillStyle = fc; for (const [px, py, v, i] of parts) { const y = (py + ms * 0.02 * v) % H, x = (px + Math.sin(ms / 400 + i) * 4 - ms * 0.008 * v + W) % W; g.fillRect(Math.round(x), Math.round(y), si === 3 ? 1 : 2, 1); } }
-        // 마지막: 따뜻한 불빛 + 전구
-        if (ms > TITLE + SEASON) {
-          const t = ease((ms - TITLE - SEASON) / 700);
-          g.fillStyle = `rgba(255,190,90,${0.22 * t})`; g.fillRect(0, 0, W, H);
-          const LC = ["#ffd84a", "#ff6a7a", "#7fe0ff", "#9aff8a"];
-          bulbs.forEach(([x, y], i) => { if (i / bulbs.length > t) return; g.fillStyle = LC[(i + Math.floor(ms / 250)) % 4]; g.fillRect(x, y, 2, 2); });
+        // 날리는 것: 봄 꽃잎 · 가을 잎 · 겨울 눈(앞쪽 몇 송이는 크게)
+        const spring = cl(1 - f * 1.4), autumn = cl(1 - Math.abs(f - 2) * 1.6), snow = cl((ms - SW3[0] - 200) / 500);
+        for (const [x0, y0, v, i] of PARTS) {
+          const y = (y0 + ms * 0.018 * v) % H, x = (x0 + Math.sin(ms / 420 + i) * 4 - ms * 0.007 * v + W * 4) % W, flip = Math.floor(ms / 180 + i) % 2;
+          if (spring > hsh(i + 5)) { P(g, "#ffc2d8", x, y, flip ? 2 : 1, flip ? 1 : 2); P(g, "#fff0f6", x, y); }
+          else if (autumn > hsh(i + 9) && i % 2) { P(g, i % 3 ? "#e8782a" : "#c8401c", x, y, flip ? 2 : 1, flip ? 1 : 2); }
+          else if (snow > hsh(i + 11)) P(g, "#ffffff", x, y, i % 9 === 0 ? 2 : 1, i % 9 === 0 ? 2 : 1);
         }
+        // 가지에서 떨어지는 잎(가을 → 겨울)
+        for (const p of FALLERS) {
+          const t = ms - p.t; if (t < 0 || t > 750) continue;
+          const k = t / 750, y = lerp(p.y, GY + 2, k * k * 0.6 + k * 0.4), x = p.x + Math.sin(k * 9 + p.ph) * 3 + k * 4;
+          const fl = Math.floor(t / 120) % 2; P(g, rgb(S[2].leaf[Math.max(1, p.c)]), x, y, 2, 2); P(g, rgb(S[2].leaf[0]), x + fl, y + 1);
+        }
+        // 전구 빛 + 불씨
+        if (ms > LIT) light(g, () => {
+          for (const b of BULBS) { const t = ms - b.t; if (t < 0) continue; const tw = 0.75 + 0.25 * Math.sin(ms / 300 + b.x * 0.9), pop = t < 120 ? 1 - t / 120 : 0; P(g, `rgba(255,190,90,${0.32 * tw + 0.5 * pop})`, b.x - 1, b.y - 1, 4, 4); if (pop) P(g, `rgba(255,255,255,${pop})`, b.x, b.y); }
+          const run = (ms - LIT) / LITD; if (run < 1) { const b = BULBS[Math.min(BULBS.length - 1, Math.floor(run * BULBS.length))]; P(g, "rgba(255,255,240,.9)", b.x, b.y - 1); P(g, "rgba(255,220,150,.5)", b.x - 2, b.y - 2, 5, 3); }
+        });
       },
     };
   },
