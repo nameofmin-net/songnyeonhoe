@@ -34,7 +34,10 @@ const H = 360;
 const ADMINPC = innerWidth >= 1000 && !/[?&](watch|noadmin)/.test(location.search) && !!adminKey.get();
 const LEFTW = ADMINPC ? 380 : 236;
 if (ADMINPC) document.body.classList.add("adminpc");
-const W = (() => { const aw = innerWidth - 24 - LEFTW - 300 - 24, ah = innerHeight - 20; if (innerWidth < 1000) return 640; return Math.max(400, Math.min(760, Math.round((H * aw / ah) / 2) * 2)); })();
+// TV(관리자 PC가 아닌 큰 화면): 좌우 패널 없이 무대만 16:9로 화면을 꽉 채운다(광장 640×360). 예전 배치는 ?side
+const FULL = innerWidth >= 1000 && !ADMINPC && !/[?&](watch|side)(=|&|$)/.test(location.search);
+if (FULL) document.body.classList.add("full");
+const W = (() => { if (FULL) return 640; const aw = innerWidth - 24 - LEFTW - 300 - 24, ah = innerHeight - 20; if (innerWidth < 1000) return 640; return Math.max(400, Math.min(760, Math.round((H * aw / ah) / 2) * 2)); })();
 setQuizW(W);
 const CX = W / 2, FY = 216; // 광장 중심
 const TY = 148; // 대형 트리 밑동(위쪽 12시 방향, 예전 단상 자리)
@@ -63,6 +66,17 @@ function resize() {
     for (const c of [cv, ov]) { c.style.width = cw + "px"; c.style.height = ch + "px"; }
     stage.style.width = row.style.width = cw + "px"; stage.style.height = row.style.height = ch + "px";
     row.style.transform = `translate(-50%, -50%)${rot ? " rotate(90deg)" : ""}`;
+    dpr = devicePixelRatio || 1; ov.width = Math.round(cw * dpr); ov.height = Math.round(ch * dpr);
+    return;
+  }
+  if (FULL) {
+    // 16:9 무대를 창 안에 최대로(창 비율이 다르면 위아래나 양옆이 검게 남는다)
+    S = Math.min(innerWidth / W, innerHeight / H);
+    const cw = Math.round(W * S), ch = Math.round(H * S);
+    for (const c of [cv, ov]) { c.style.width = cw + "px"; c.style.height = ch + "px"; c.style.left = "0px"; c.style.right = "auto"; }
+    const lab = document.getElementById("syncLabels"); if (lab) { lab.style.left = "0px"; lab.style.width = cw + "px"; lab.style.right = "auto"; }
+    stage.style.width = cw + "px"; stage.style.height = ch + "px";
+    document.getElementById("row").style.height = ch + "px";
     dpr = devicePixelRatio || 1; ov.width = Math.round(cw * dpr); ov.height = Math.round(ch * dpr);
     return;
   }

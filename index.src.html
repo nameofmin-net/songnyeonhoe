@@ -202,6 +202,11 @@
   body.adminpc #setDock { flex: 1; min-height: 0; border: 3px solid #3a2f52; background: #110d18; }
   #setDock iframe { width: 100%; height: 100%; border: 0; display: block; }
   body.adminpc #ctlDock .ctl { flex: 1; }
+  /* TV 전체 화면(main.js FULL): 좌우 패널 없이 16:9 무대만 */
+  body.full { padding: 0; gap: 0; background: #000; }
+  body.full .col { display: none !important; }
+  body.full .row { gap: 0; }
+  body.full #stage { box-shadow: none; }
   body.watch { padding: 0; display: block; background: #000; }
   body.watch .col, body.watch .bar, body.watch .hint, body.watch #modal { display: none !important; }
   body.watch .row { position: fixed; left: 50%; top: 50%; gap: 0; transform-origin: center; }
