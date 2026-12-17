@@ -700,7 +700,7 @@ export const AWARD_SCENES_2 = {
       if (i) { const a = STR[i - 1][STR[i - 1].length - 1], b = pts[0], dur = Math.max(60, Math.hypot(b[0] - a[0], b[1] - a[1]) / VA) + (PAUSE[i] || 0); SEG.push({ t0: tw, t1: tw + dur, a, b }); tw += dur; }
       const L = plen(pts), dur = Math.max(70, L / VW); SEG.push({ t0: tw, t1: tw + dur, pts, L, o0: TOT, si: i }); tw += dur; TOT += L;
     });
-    const WE = tw, LIFE0 = WE + 250, LIFED = 600, PT0 = LIFE0 + 1650, PT1 = PT0 + 1000, CAST = PT1 + 150; // 글씨 끝 · 잉크가 살아나는 물결 · 책장 넘김 · 수상자 입장
+    const WE = tw, LIFE0 = WE + 250, LIFED = 600, PT0 = LIFE0 + 3000, PT1 = PT0 + 1000, CAST = PT1 + 150; // 글씨 끝 · 잉크가 살아나는 물결 · 책장 넘김 · 수상자 입장
     const lifeAt = (of) => LIFE0 + of * LIFED;
     // 잉크 픽셀(2px 펜): [x, y, 쓰인 시각, 글 전체에서의 순서 0~1]
     const INK = new Map();
@@ -779,6 +779,15 @@ export const AWARD_SCENES_2 = {
       }
       if (s >= 2.5) { P(g, "#ffd84a", x - 1, y - 1, 2, 2); P(g, "#e8902a", x, y); } else P(g, s > 1.6 ? "#ffcf40" : "#e8902a", x, y);
     }
+    // 같은 꽃은 한 번만 그려 두고 찍는다(크기·색·벌어짐 단계별)
+    const BC = new Map();
+    function bloomC(g, x, y, s, ci, o) {
+      s = Math.round(s * 5) / 5; o = Math.max(0, Math.round(o * 20) / 20);
+      const k = s * 100 + ci * 10000 + o, R = Math.ceil(s * 1.5 + 3);
+      let cv = BC.get(k);
+      if (!cv) { cv = document.createElement("canvas"); cv.width = cv.height = R * 2 + 1; bloom(cv.getContext("2d"), R, R, s, FL[ci], o); BC.set(k, cv); }
+      g.drawImage(cv, Math.round(x) - R, Math.round(y) - R);
+    }
     // 잎(획 둘레): [x, y, 바깥 방향 nx·ny, 획 방향 tx·ty, 순서]
     const LEAF = [];
     for (const s of SEG) if (s.pts) for (let d = 4, k = 0; d < s.L - 2; d += 8, k++) {
@@ -798,7 +807,17 @@ export const AWARD_SCENES_2 = {
     };
     const VINES = [vine(STR[0][0][0] - 2, 86, -1, lifeAt(0.02)), vine(STR[10][1][0] + 2, 87, 1, LIFE0 + 420)];
     const VV = 0.16; // 덩굴 자라는 속도(px/ms)
-    const TWK = Array.from({ length: 22 }, () => [40 + rnd() * 112, 46 + rnd() * 48, rnd() * 6]); // 꽃이 핀 뒤 반짝임
+    const TWK = Array.from({ length: 40 }, () => [rnd() * W, rnd() * H, rnd() * 6]); // 꽃이 핀 뒤 반짝임
+    // 글씨에서 번져 나가 종이를 가득 채우는 꽃밭: 글줄에서 먼 곳일수록 늦게 돋는다(글자 획 바로 위는 비워 'Next Lab.'이 끝까지 읽힌다)
+    const FILL = [];
+    for (let gy = -3; gy < H + 4; gy += 6.5) for (let gx = -3; gx < W + 4; gx += 6.5) {
+      const x = gx + rnd() * 5.5, y = gy + rnd() * 5.5;
+      let d = 99; for (const [ix, iy] of INKS) { const q = Math.hypot(ix - x, iy - y); if (q < d) d = q; }
+      if (d < 4.6) continue;
+      const lv = Array.from({ length: 3 + Math.floor(rnd() * 4) }, () => [Math.round((rnd() - 0.5) * 7), Math.round(1 + rnd() * 4), rnd() < 0.5]);
+      FILL.push({ x, y, t0: LIFE0 + 380 + d * 24 + rnd() * 260, s: Math.min(3.4, 1.4 + rnd() * 1.6 + d * 0.012), c: Math.floor(rnd() * FL.length), lv, bud: rnd() < 0.12 });
+    }
+    FILL.sort((a, b) => a.y - b.y);
     const INKD = [30, 40, 92], WET = [80, 108, 212], GRN = [46, 116, 58];
     // ── 3D 기울기: 책상 위 노트를 비스듬히 내려다본다(위쪽이 멀어지고 살짝 돌아간 원근). 꽃이 다 피면 카메라가 정면으로 내려와 책장을 넘긴다 ──
     const TL = { tx: 0.6, ty: -0.24, tz: -0.1, zoom: 0.97, D: 230, cu: 96, cv: 73, sy: 66 }; // tx: 위로 눕힘 · ty: 오른쪽 돌림 · tz: 종이 자체 회전(rad)
@@ -845,6 +864,14 @@ export const AWARD_SCENES_2 = {
     // ── 장면 1: 종이 클로즈업(글씨 → 꽃) ──
     function flat(c, ms) {
       c.drawImage(paperC, 0, 0);
+      for (const f of FILL) { // 잎 덤불이 먼저 돋고 → 줄기 → 꽃
+        const e = ms - f.t0; if (e <= -220) continue;
+        const gr = ease((e + 220) / 260);
+        for (const [dx, dy, lt] of f.lv) if (gr * 6 > dy) P(c, lt ? "#7ccc54" : "#3a8a3a", f.x + dx * gr, f.y + 1 + dy);
+        if (e <= 0) continue;
+        P(c, "#3a8a3a", f.x, f.y + 1, 1, 3);
+        bloomC(c, f.x, f.y, f.s, f.c, f.bud ? 0 : backOut((e - 60) / 380));
+      }
       // 잉크: 갓 쓴 자리는 젖어서 밝은 남색 → 마르면 짙은 남색 → 물결이 지나가면 금빛으로 반짝이고 초록 줄기가 된다
       for (const [x, y, tt, of] of INKS) {
         if (ms < tt) continue;
@@ -878,16 +905,20 @@ export const AWARD_SCENES_2 = {
     // ── 장면 2: 다음 장 — 꽃 핀 봄 언덕(그림책 한 장처럼 종이 결이 비친다) ──
     const farR = Array.from({ length: W }, (_, x) => Math.round(66 + 2.6 * Math.sin(x * 0.05 + 0.4) + 1.8 * Math.sin(x * 0.13 + 1.3)));
     const nearR = Array.from({ length: W }, (_, x) => Math.round(77 + 2.2 * Math.sin(x * 0.07 + 2.2) + 1.3 * Math.sin(x * 0.19)));
-    const FARDOT = Array.from({ length: 46 }, () => { const x = Math.floor(rnd() * W); return [x, farR[x] + 1 + Math.floor(rnd() * Math.max(1, nearR[x] - farR[x] - 1)), ["#fff6f0", "#ffd2e4", "#fff2a8", "#e6d8ff"][Math.floor(rnd() * 4)]]; });
-    // 들꽃: 멀리는 작은 십자 꽃, 앞쪽 양옆 꽃밭엔 큰 꽃. 수상자·이름표 자리는 비운다
-    const MEAD = Array.from({ length: 66 }, (_, i) => {
-      const side = i % 3 ? (i % 2 ? 1 : -1) : 0, x = Math.floor(side ? (side < 0 ? 4 + rnd() * 44 : 144 + rnd() * 44) : 4 + rnd() * (W - 8)), y = nearR[x] + 2 + Math.floor(rnd() * (H - nearR[x] - 4));
-      return [x, y, Math.floor(rnd() * FL.length), side && y > 93 ? 1.7 : 0];
-    }).filter(([x, y]) => !(x > 46 && x < 146 && y > 84)).sort((a, b) => a[1] - b[1]);
-    const TUFT = Array.from({ length: 40 }, () => { const x = Math.floor(rnd() * W); return [x, nearR[x] + 3 + Math.floor(rnd() * (H - nearR[x] - 4))]; });
+    const FARDOT = Array.from({ length: 300 }, () => { const x = Math.floor(rnd() * W); return [x, farR[x] + 1 + Math.floor(rnd() * Math.max(1, nearR[x] - farR[x] - 1)), ["#fff6f0", "#ffd2e4", "#fff2a8", "#e6d8ff", "#ffb0cc", "#ffe08a"][Math.floor(rnd() * 6)]]; });
+    // 들꽃: 수상자·이름표 자리(가운데 아래)는 비운다. s 0 = 작은 십자 꽃, s > 0 = 꽃잎 꽃
+    const clear = (x, y, big) => (big ? x > 50 && x < 142 && y > 82 : x > 56 && x < 136 && y > 89); // 큰 꽃은 수상자 뒤까지 비우고, 작은 꽃은 발밑·이름표 자리만 비운다
+    const MEAD = [];
+    for (let i = 0; i < 520; i++) { const x = Math.floor(2 + rnd() * (W - 4)), y = nearR[x] + 2 + Math.floor(rnd() * (H - nearR[x] - 3)); if (!clear(x, y, 0)) MEAD.push([x, y, Math.floor(rnd() * FL.length), 0]); }
+    for (let i = 0; i < 150; i++) { const x = Math.floor(2 + rnd() * (W - 4)), y = nearR[x] + 1 + Math.floor(rnd() * 9); if (!clear(x, y, 1)) MEAD.push([x, y, Math.floor(rnd() * FL.length), 1.1 + rnd() * 0.7]); } // 언덕 마루를 따라 중간 꽃
+    for (let i = 0; i < 110; i++) { const L = i % 2, x = Math.floor(L ? 2 + rnd() * 56 : 134 + rnd() * 56), y = nearR[x] + 5 + Math.floor(rnd() * (H - nearR[x] - 4)); if (!clear(x, y, 1)) MEAD.push([x, y, Math.floor(rnd() * FL.length), 1.4 + rnd() * (y > 92 ? 1.2 : 0.6)]); }
+    MEAD.sort((a, b) => a[1] - b[1]);
+    const TUFT = Array.from({ length: 140 }, () => { const x = Math.floor(rnd() * W); return [x, nearR[x] + 3 + Math.floor(rnd() * (H - nearR[x] - 4))]; });
+    // 화면 앞 양쪽 모서리: 키 큰 꽃 무더기가 바람에 살랑인다
+    const FRONT = Array.from({ length: 14 }, (_, i) => { const L = i % 2, x = L ? -4 + rnd() * 34 : 162 + rnd() * 34, y = 96 + rnd() * 12; return [x, y, Math.floor(rnd() * FL.length), 2.8 + rnd() * 0.8, rnd() * 6]; }).sort((a, b) => a[1] - b[1]);
     const CLOUDS = [[24, 41, 1], [104, 35, 0.85], [158, 46, 1.1]];
-    const BUTTER = [[30, 76, 0, "#fff6d8"], [164, 72, 2.1, "#ffd84a"]];
-    const PETALS = Array.from({ length: 18 }, () => [rnd() * W, rnd() * H, 0.5 + rnd() * 0.7, rnd() * 6, rnd() < 0.6 ? 0 : 2]);
+    const BUTTER = [[30, 76, 0, "#fff6d8"], [164, 72, 2.1, "#ffd84a"], [58, 64, 4.2, "#ffb0cc"], [136, 60, 1.3, "#c8e8ff"]];
+    const PETALS = Array.from({ length: 48 }, () => [rnd() * W, rnd() * H, 0.5 + rnd() * 0.7, rnd() * 6, rnd() < 0.6 ? 0 : 2]);
     const [grainC, gcx] = mk(); // 종이 결
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const r = rnd(); if (r < 0.05) { gcx.fillStyle = "rgba(110,80,40,.05)"; gcx.fillRect(x, y, 1, 1); } else if (r > 0.95) { gcx.fillStyle = "rgba(255,255,255,.06)"; gcx.fillRect(x, y, 1, 1); } }
     function cloud(g, x, y, s) {
@@ -924,23 +955,34 @@ export const AWARD_SCENES_2 = {
       const cr = 3.6 * S;
       for (let yy = -4; yy <= 4; yy++) for (let xx = -4; xx <= 4; xx++) { const r = Math.hypot(xx, yy); if (r > cr) continue; P(g, r > cr - 1 ? "#e8962a" : xx + yy < -2 ? "#fff2a8" : (xx * 3 + yy * 5) % 4 === 0 ? "#f0b030" : "#ffd84a", cx + xx, cy + yy); }
     }
+    let meadC = null;
     function world(g, ms) {
       const sk = g.createLinearGradient(0, 0, 0, 78); sk.addColorStop(0, "#6aa4e4"); sk.addColorStop(0.55, "#bfe0f6"); sk.addColorStop(1, "#ffe6d2"); g.fillStyle = sk; g.fillRect(0, 0, W, H);
       g.globalCompositeOperation = "lighter";
       const hg = g.createRadialGradient(FX, FY, 0, FX, FY, 60); hg.addColorStop(0, "rgba(255,236,196,.5)"); hg.addColorStop(1, "rgba(255,236,196,0)"); g.fillStyle = hg; g.fillRect(0, 0, W, H);
       g.globalCompositeOperation = "source-over";
       for (const [x0, y, s] of CLOUDS) cloud(g, ((x0 + 25 + ms * 0.0025 * s) % (W + 50)) - 25, y, s); // 천천히 흘러 화면 밖으로 나가면 반대편에서 다시
-      for (let x = 0; x < W; x++) { P(g, "#a8d69c", x, farR[x], 1, H - farR[x]); P(g, "#ccecb4", x, farR[x]); }
-      for (const [x, y, c] of FARDOT) P(g, c, x, y);
-      for (let x = 0; x < W; x++) { P(g, "#7cc46a", x, nearR[x], 1, H - nearR[x]); P(g, "#a8de86", x, nearR[x]); }
-      const fg = g.createLinearGradient(0, 80, 0, H); fg.addColorStop(0, "rgba(40,110,50,0)"); fg.addColorStop(1, "rgba(40,110,50,.32)"); g.fillStyle = fg; g.fillRect(0, 80, W, H - 80);
-      g.fillStyle = "#5aa84e"; for (const [x, y] of TUFT) { g.fillRect(x, y, 1, 1); g.fillRect(x + 2, y, 1, 1); g.fillRect(x + 1, y - 1, 1, 1); }
-      bigFlower(g, ms);
-      for (const [x, y, c, s] of MEAD) {
-        if (s) { P(g, "#3f8f3c", x, y + 1, 1, 3); bloom(g, x, y, s, FL[c], 1); continue; }
-        P(g, "#3f8f3c", x, y + 2); g.fillStyle = FL[c][0]; g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); P(g, "#ffe27a", x, y); // 작은 십자 꽃
+      if (!meadC) { // 언덕·들꽃은 움직이지 않으니 처음 한 번만 그린다
+        let m; [meadC, m] = mk();
+        for (let x = 0; x < W; x++) { P(m, "#a8d69c", x, farR[x], 1, H - farR[x]); P(m, "#ccecb4", x, farR[x]); }
+        for (const [x, y, c] of FARDOT) { P(m, c, x, y); if ((x + y) % 3 === 0) P(m, c, x + 1, y); } // 먼 언덕 꽃: 점 한두 개
+        for (let x = 0; x < W; x++) { P(m, "#7cc46a", x, nearR[x], 1, H - nearR[x]); P(m, "#a8de86", x, nearR[x]); }
+        const fg = m.createLinearGradient(0, 80, 0, H); fg.addColorStop(0, "rgba(40,110,50,0)"); fg.addColorStop(1, "rgba(40,110,50,.32)"); m.fillStyle = fg; m.fillRect(0, 80, W, H - 80);
+        m.fillStyle = "#5aa84e"; for (const [x, y] of TUFT) { m.fillRect(x, y, 1, 1); m.fillRect(x + 2, y, 1, 1); m.fillRect(x + 1, y - 1, 1, 1); }
+        for (const [x, y, c, s] of MEAD) {
+          if (s) { P(m, "#3f8f3c", x, y + 1, 1, 3); P(m, "#5aa84e", x - 1, y + 3); P(m, "#7ccc54", x + 1, y + 2); bloomC(m, x, y, s, c, 1); continue; }
+          P(m, "#3f8f3c", x, y + 2); m.fillStyle = FL[c][0]; m.fillRect(x - 1, y, 3, 1); m.fillRect(x, y - 1, 1, 3); P(m, "#ffe27a", x, y); // 작은 십자 꽃
+        }
       }
-      for (const [bx, by, ph, c] of BUTTER) { // 나비 둘
+      g.drawImage(meadC, 0, 0);
+      bigFlower(g, ms);
+      for (const [x0, y, c, s, ph] of FRONT) { // 앞 모서리 꽃: 줄기 끝이 살랑
+        const sw = Math.sin(ms / 900 + ph) * 1.2;
+        for (let k = 0; k < 7; k++) P(g, k > 4 ? "#2f7a34" : "#3f8f3c", x0 + sw * (1 - k / 7), y + 2 + k);
+        P(g, "#7ccc54", x0 - 2 + sw * 0.5, y + 5, 2, 1); P(g, "#4ea442", x0 + 1 + sw * 0.4, y + 6, 2, 1);
+        bloomC(g, x0 + sw, y, s, c, 1);
+      }
+      for (const [bx, by, ph, c] of BUTTER) { // 나비 넷
         const x = Math.round(bx + Math.sin(ms / 1500 + ph) * 12), y = Math.round(by + Math.sin(ms / 640 + ph * 2) * 4);
         P(g, "#5a3a2a", x, y - 1, 1, 2);
         if (Math.floor(ms / 110 + ph * 5) % 2) { P(g, c, x - 2, y - 3, 2, 2); P(g, c, x + 1, y - 3, 2, 2); } else { P(g, c, x - 2, y - 1, 2, 1); P(g, c, x + 1, y - 1, 2, 1); }
