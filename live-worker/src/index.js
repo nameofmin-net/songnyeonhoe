@@ -16,6 +16,8 @@ function cors(req) {
     "Vary": "Origin",
   };
 }
+// 게임 문제마다 제한시간(OX·초성·싱크로율). 끝난 뒤 LATE ms까지는 네트워크 지연으로 보고 받아 준다
+const GAME_T = 20000, LATE = 1500;
 const json = (req, data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8", ...cors(req) } });
 
 export default {
@@ -240,7 +242,7 @@ export class Room extends DurableObject {
     // OX 퀴즈 투표(입장한 사람만, 문제가 열려 있을 때만)
     if (path === "/api/quiz/vote") {
       const id = Number(body.id), pick = body.pick === "O" || body.pick === "X" ? body.pick : null;
-      if (!pick || !this.quiz || this.quiz.phase !== "ask") return json(req, { error: "closed" }, 409);
+      if (!pick || !this.quiz || this.quiz.phase !== "ask" || (this.quiz.endAt && Date.now() > this.quiz.endAt + LATE)) return json(req, { error: "closed" }, 409);
       if ((this.quiz.out || []).includes(id)) return json(req, { error: "out" }, 403);
       if (!this.ctx.storage.sql.exec("SELECT id FROM att WHERE id = ?", id).toArray().length) return json(req, { error: "not joined" }, 403);
       if (this.votes.get(id) === pick) return json(req, { ok: true });
@@ -251,7 +253,7 @@ export class Room extends DurableObject {
     // 🔤 초성 퀴즈 답 제출: 맞히면 순서대로 기록(테이블·이름), 틀리면 본인에게만 알림
     if (path === "/api/cho/answer") {
       const id = Number(body.id), c = this.cho;
-      if (!c || c.phase !== "ask") return json(req, { error: "closed" }, 409);
+      if (!c || c.phase !== "ask" || (c.endAt && Date.now() > c.endAt + LATE)) return json(req, { error: "closed" }, 409);
       if (!this.ctx.storage.sql.exec("SELECT id FROM att WHERE id = ?", id).toArray().length) return json(req, { error: "not joined" }, 403);
       if ((c.solved || []).some((x) => x.id === id)) return json(req, { ok: true, already: true });
       const norm = (t) => String(t ?? "").replace(/[\s.,!?~·]/g, "").toLowerCase();
@@ -281,7 +283,7 @@ export class Room extends DurableObject {
     // 🔗 싱크로율 투표(입장한 사람만, 질문이 열려 있을 때만)
     if (path === "/api/sync/vote") {
       const id = Number(body.id), pick = Number(body.pick);
-      if (!this.sync || this.sync.phase !== "ask") return json(req, { error: "closed" }, 409);
+      if (!this.sync || this.sync.phase !== "ask" || (this.sync.endAt && Date.now() > this.sync.endAt + LATE)) return json(req, { error: "closed" }, 409);
       if (!Number.isInteger(pick) || pick < 0 || pick >= (this.sync.opts || []).length) return json(req, { error: "bad pick" }, 400);
       if (!this.ctx.storage.sql.exec("SELECT id FROM att WHERE id = ?", id).toArray().length) return json(req, { error: "not joined" }, 403);
       if (this.syncVotes.get(id) === pick) return json(req, { ok: true });
@@ -355,16 +357,16 @@ export class Room extends DurableObject {
       const txt = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
       if (path === "/api/menus") return json(req, { ok: true, gameOrder: (await this.ctx.storage.get("gameOrder")) || [], menus: this.menus(), show: this.show, mode: this.mode, quizQs: this.quizQs, quiz: this.quiz, votes: Object.fromEntries(this.votes), race: this.raceView(), scores: this.scores, choQs: this.choQs, cho: this.cho, syncQs: this.syncQs, sync: this.sync, svotes: Object.fromEntries(this.syncVotes) });
       if (path === "/api/quiz/save") {
-        this.quizQs = (Array.isArray(body.questions) ? body.questions : []).slice(0, 50).map((q) => ({ q: txt(q.q, 80), a: q.a === "X" ? "X" : "O" })).filter((q) => q.q);
+        this.quizQs = (Array.isArray(body.questions) ? body.questions : []).slice(0, 50).map((q) => ({ q: txt(q.q, 120), a: q.a === "X" ? "X" : "O", exp: txt(q.exp, 200) })).filter((q) => q.q);
         await this.ctx.storage.put("quizQs", this.quizQs);
         return json(req, { ok: true, quizQs: this.quizQs });
       }
       if (path === "/api/quiz/ctl") {
         const act = String(body.action || ""), n = this.quizQs.length;
-        const ask = (idx, out) => { this.votes = new Map(); this.quiz = { on: true, idx, total: n, phase: "ask", q: this.quizQs[idx].q, out, startScores: this.quiz?.startScores || { ...this.scores }, at: Date.now() }; };
+        const ask = (idx, out) => { this.votes = new Map(); this.quiz = { on: true, idx, total: n, phase: "ask", q: this.quizQs[idx].q, out, startScores: this.quiz?.startScores || { ...this.scores }, at: Date.now(), endAt: Date.now() + GAME_T, dur: GAME_T }; };
         if (act === "start") { if (!n) return json(req, { error: "no questions" }, 400); await this.stopOthers("quiz"); this.votes = new Map(); this.quiz = { on: true, idx: -1, total: n, phase: "ready", q: "", out: [], startScores: { ...this.scores }, at: Date.now() }; }
         else if (act === "reveal" && this.quiz) { const qq = this.quizQs[this.quiz.idx]; const c = { O: 0, X: 0 }; for (const v of this.votes.values()) c[v]++; const ans = qq ? qq.a : "O", out = new Set(this.quiz.out || []); for (const [k, v] of this.votes) if (v !== ans) out.add(k);
-          for (const a of this.list()) if (!this.votes.has(a.id)) out.add(a.id); /* 입력 안 한 사람도 탈락 */ this.quiz = { ...this.quiz, phase: "reveal", a: ans, counts: c, out: [...out] }; }
+          for (const a of this.list()) if (!this.votes.has(a.id)) out.add(a.id); /* 입력 안 한 사람도 탈락 */ this.quiz = { ...this.quiz, phase: "reveal", a: ans, exp: qq?.exp || "", counts: c, out: [...out] }; }
         else if (act === "next" && this.quiz && this.quiz.phase === "ready") ask(0, []);
         else if (act === "next" && this.quiz) {
           if (this.quiz.phase === "award") this.quiz = { ...this.quiz, phase: "end" }; // ② 등수
@@ -393,7 +395,7 @@ export class Room extends DurableObject {
       if (path === "/api/cho/ctl") {
         const act = String(body.action || ""), n = this.choQs.length;
         const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ", cho = (t) => [...t].map((ch) => { const c = ch.charCodeAt(0) - 0xac00; return c >= 0 && c < 11172 ? CHO[Math.floor(c / 588)] : ch; }).join("");
-        const ask = (idx) => { const q = this.choQs[idx]; this.cho = { on: true, idx, total: n, phase: "ask", cho: cho(q.a), hint: q.hint, answer: q.a, solved: [], startScores: this.cho?.startScores || { ...this.scores }, at: Date.now() }; };
+        const ask = (idx) => { const q = this.choQs[idx]; this.cho = { on: true, idx, total: n, phase: "ask", cho: cho(q.a), hint: q.hint, answer: q.a, solved: [], startScores: this.cho?.startScores || { ...this.scores }, at: Date.now(), endAt: Date.now() + GAME_T, dur: GAME_T }; };
         if (act === "start") { if (!n) return json(req, { error: "no questions" }, 400); await this.stopOthers("cho"); this.cho = { on: true, idx: -1, total: n, phase: "ready", solved: [], startScores: { ...this.scores }, at: Date.now() }; }
         else if (act === "reveal" && this.cho?.phase === "ask") this.cho = { ...this.cho, phase: "reveal" };
         else if (act === "next" && this.cho) { if (this.cho.idx + 1 >= n) this.cho = { ...this.cho, phase: "end" }; else ask(this.cho.idx + 1); }
@@ -420,13 +422,13 @@ export class Room extends DurableObject {
         return json(req, { ok: true, race: this.raceView() });
       }
       if (path === "/api/sync/save") {
-        this.syncQs = (Array.isArray(body.questions) ? body.questions : []).slice(0, 50).map((q) => ({ q: txt(q.q, 60), opts: (Array.isArray(q.opts) ? q.opts : []).map((o) => txt(o, 16)).filter(Boolean).slice(0, 4) })).filter((q) => q.q && q.opts.length >= 2);
+        this.syncQs = (Array.isArray(body.questions) ? body.questions : []).slice(0, 50).map((q) => ({ q: txt(q.q, 80), opts: (Array.isArray(q.opts) ? q.opts : []).map((o) => txt(o, 30)).filter(Boolean).slice(0, 4) })).filter((q) => q.q && q.opts.length >= 2);
         await this.ctx.storage.put("syncQs", this.syncQs);
         return json(req, { ok: true, syncQs: this.syncQs });
       }
       if (path === "/api/sync/ctl") {
         const act = String(body.action || ""), n = this.syncQs.length, prev = this.sync;
-        const ask = (idx) => { this.syncVotes = new Map(); const q = this.syncQs[idx]; this.sync = { on: true, idx, total: n, phase: "ask", q: q.q, opts: q.opts, scores: prev?.scores || [], startScores: prev?.startScores || { ...this.scores }, at: Date.now() }; };
+        const ask = (idx) => { this.syncVotes = new Map(); const q = this.syncQs[idx]; this.sync = { on: true, idx, total: n, phase: "ask", q: q.q, opts: q.opts, scores: prev?.scores || [], startScores: prev?.startScores || { ...this.scores }, at: Date.now(), endAt: Date.now() + GAME_T, dur: GAME_T }; };
         if (act === "start") { if (!n) return json(req, { error: "no questions" }, 400); await this.stopOthers("sync"); this.syncVotes = new Map(); this.sync = { on: true, idx: -1, total: n, phase: "ready", q: "", opts: [], scores: [], startScores: { ...this.scores }, at: Date.now() }; }
         else if (act === "reveal" && this.sync?.phase === "ask") {
           const c = this.sync.opts.map(() => 0); for (const v of this.syncVotes.values()) c[v]++;

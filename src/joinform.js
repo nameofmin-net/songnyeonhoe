@@ -1,5 +1,6 @@
 // 입장(메인 팝업 · 모바일 입장 페이지 공용): 이름+한마디 입장 → 내 캐릭터(복장·한마디 수정)
 import { makePopulation, renderSprite, applyStyle, optionsFor, LABELS, SW, SH, isDress, FIXED_TOPS } from "./characters.js";
+import { timerTag, startPhoneTimers } from "./gametimer.js";
 import { createFrame, clearFrame, painterFor, composite } from "../pixelfx/core/index.js";
 import { drawSpecial, floatOf } from "./special.js";
 
@@ -72,6 +73,7 @@ export const adminKey = { get: () => { try { return localStorage.getItem(ADMIN_L
 // 🏃 달리기: 서버 시계와의 차이(카운트다운을 모든 폰에서 맞추려고)
 export let raceClock = 0;
 export const raceNow = () => Date.now() + raceClock;
+startPhoneTimers(raceNow); // 게임 제한시간 표시(서버 시각 기준)
 export const sendRaceTap = (id, n, table) => post("/api/race/tap", { id, n, table });
 export const sendChoAnswer = (id, text, table) => post("/api/cho/answer", { id, text, table });
 export const sendSyncVote = (id, pick) => post("/api/sync/vote", { id, pick });
@@ -333,6 +335,7 @@ button:disabled { opacity: .45; filter: grayscale(.6); cursor: default; }
 .sy-btns button.on { outline: 4px solid #fff; transform: translateY(3px); box-shadow: 0 2px 0 #000; }
 .sy-btns button:disabled { opacity: .35; } .sy-btns button.best { opacity: 1; outline: 5px solid #fff; box-shadow: 0 0 24px var(--c); }
 .sy-btns button small { font-size: 14px; }
+.sy-btns.long button { font-size: 16px; line-height: 1.3; word-break: keep-all; text-wrap: balance; }
 .sy-st { font-size: 15px; color: #c9c0dc; min-height: 1.4em; } .sy-st b { font-size: 22px; color: #ffd84a; font-weight: normal; }
 .sy-win { width: 100%; padding: 12px; background: #1c1630; border: 2px solid #3a2f52; display: flex; flex-direction: column; gap: 8px; align-items: center; }
 .sy-win small { font-size: 13px; color: #c9c0dc; } .sy-win div { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
@@ -397,6 +400,7 @@ button:disabled { opacity: .45; filter: grayscale(.6); cursor: default; }
 .qz-btns button.on { transform: translateY(4px); box-shadow: 0 2px 0 #1c1624; outline: 4px solid #ffd84a; }
 .qz-btns button:disabled { opacity: .35; } .qz-btns button.ans { opacity: 1; outline: 5px solid #5ae08a; }
 .qz-st { font-size: 15px; min-height: 1.4em; } .qz-st .ok { color: #1a8a3a; font-size: 20px; } .qz-st .ng { color: #c81e2a; font-size: 20px; }
+.qz-exp { margin: 10px 0 0; padding: 10px 12px; font-size: 13.5px; line-height: 1.5; color: #3a3450; background: #f4f1fa; text-align: left; word-break: keep-all; }
 .qz-end { font-size: 22px; line-height: 1.6; } .qz-end small { font-size: 14px; color: #6a5a4a; }
 .mob-admin { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px 10px; border-bottom: 1px solid #ffffff14; }
 .mob-admin .btn { flex: 1; padding: 8px 6px; font-size: 13px; }
@@ -701,9 +705,9 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
         if (q.phase === "award") { const myT = me !== null ? tableOf(me) : "", ks = Object.keys(q.gain || {}); qbox.innerHTML = `<div class="sy-in"><div class="sy-n">SURVIVORS</div><div class="sy-q">끝까지 살아남은 테이블</div><div class="sy-win"><small>테이블마다 +100</small><div>${ks.map((t) => `<b class="${t === myT ? "me" : ""}">${esc(tableLabel(t))}</b>`).join("") || "<small>없어요</small>"}</div>${q.gain?.[myT] ? "<p>🎉 우리 테이블 +100점!</p>" : ""}</div></div>`; return; }
         const pick = myPick[q.idx], out = (q.out || []).includes(id) && q.phase !== "reveal", rev = q.phase === "reveal" || out;
         const res = out ? `<b class="ng">탈락했어요 💀 구경 모드</b>` : rev ? (pick ? (pick === q.a ? `<b class="ok">⭕ 정답! 살아남았어요 🎉</b>` : `<b class="ng">탈락… 💀</b>`) : `<b class="ng">안 골라서 탈락… 💀</b>`) : pick ? `${pick} 쪽으로 이동했어요` : "O 또는 X를 골라 주세요";
-        qbox.innerHTML = `<div class="qz-n">Q${q.idx + 1}${q.total ? ` / ${q.total}` : ""}</div><div class="qz-q">${esc(q.q)}</div>
+        qbox.innerHTML = `${q.phase === "ask" && !out ? timerTag(q.endAt, q.dur) : ""}<div class="qz-n">Q${q.idx + 1}${q.total ? ` / ${q.total}` : ""}</div><div class="qz-q">${esc(q.q)}</div>
           <div class="qz-btns"><button data-pick="O" class="o ${pick === "O" ? "on" : ""} ${rev && q.a === "O" ? "ans" : ""}" ${rev ? "disabled" : ""}>O</button><button data-pick="X" class="x ${pick === "X" ? "on" : ""} ${rev && q.a === "X" ? "ans" : ""}" ${rev ? "disabled" : ""}>X</button></div>
-          <div class="qz-st">${res}</div>`;
+          <div class="qz-st">${res}</div>${q.phase === "reveal" && q.exp ? `<p class="qz-exp">${esc(q.exp)}</p>` : ""}`;
       };
       qbox.addEventListener("click", async (e) => {
         const b = e.target.closest("[data-pick]"); if (!b || !quizState || quizState.phase !== "ask") return;
@@ -758,8 +762,8 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
         const myT = me !== null ? tableOf(me) : "";
         if (q.phase === "end") { sbox.innerHTML = mobRank("RESULT", q.startScores || {}); return; }
         const pick = syncPick[q.idx], rev = q.phase === "reveal";
-        sbox.innerHTML = `<div class="sy-in"><div class="sy-n">Q${q.idx + 1} / ${q.total}</div><div class="sy-q">${esc(q.q)}</div>
-          <div class="sy-btns n${q.opts.length}">${q.opts.map((o, i) => `<button data-spick="${i}" class="${pick === i ? "on" : ""} ${rev && q.best === i ? "best" : ""}" style="--c:${SYNC_COLORS[i]}" ${rev ? "disabled" : ""}>${esc(o)}${rev ? `<small>${q.counts?.[i] ?? 0}명</small>` : ""}</button>`).join("")}</div>
+        sbox.innerHTML = `<div class="sy-in">${q.phase === "ask" ? timerTag(q.endAt, q.dur) : ""}<div class="sy-n">Q${q.idx + 1} / ${q.total}</div><div class="sy-q">${esc(q.q)}</div>
+          <div class="sy-btns n${q.opts.length}${q.opts.some((o) => [...o].length > 10) ? " long" : ""}">${q.opts.map((o, i) => `<button data-spick="${i}" class="${pick === i ? "on" : ""} ${rev && q.best === i ? "best" : ""}" style="--c:${SYNC_COLORS[i]}" ${rev ? "disabled" : ""}>${esc(o)}${rev ? `<small>${q.counts?.[i] ?? 0}명</small>` : ""}</button>`).join("")}</div>
           ${rev ? `<div class="sy-win">${Object.keys(q.gain || {}).length ? `<small>정답에 가장 많이 모인 팀 · +100</small><div>${Object.keys(q.gain).map((t) => `<b class="${t === myT ? "me" : ""}">${esc(tableLabel(t))}</b>`).join("")}</div>${q.gain[myT] ? `<p>🎉 우리 테이블 +100점!</p>` : ""}` : `<small>점수 받은 팀이 없어요</small>`}</div>` : ""}
           <div class="sy-st">${rev ? (pick === q.best ? "찌찌뽕! 🙌 나도 정답" : pick === undefined ? "안 골랐어요" : "아깝다 😅") : pick !== undefined ? "골랐어요! 바꿔도 돼요" : "모두가 고를 것 같은 답은?"}</div></div>`;
       };
@@ -841,7 +845,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
         const tiles = `<div class="ch-tiles">${[...(c.cho || "")].map((ch) => ch === " " ? `<i class="sp"></i>` : `<i>${esc(ch)}</i>`).join("")}</div>`;
         if (c.phase === "reveal") { cbox.innerHTML = `<div class="sy-in"><div class="sy-n">Q${c.idx + 1} / ${c.total}</div>${tiles}<div class="sy-q">정답: ${esc(c.answer || "")}</div><div class="sy-st">${mine >= 0 ? `🎉 ${mine + 1}번째로 맞혔어요!` : "다음 문제를 기다려요"}</div></div>`; return; }
         if (mine >= 0) { cbox.innerHTML = `<div class="sy-in"><div class="sy-n">Q${c.idx + 1} / ${c.total}</div>${tiles}<div class="sy-q">정답! 🎉</div><div class="ch-rank">${mine + 1}<small>번째</small></div>${c.solved[mine]?.pts ? `<div class="sy-win"><p>우리 테이블 +${c.solved[mine].pts}점!</p></div>` : ""}</div>`; return; }
-        cbox.innerHTML = `<div class="sy-in"><div class="sy-n">Q${c.idx + 1} / ${c.total}</div>${tiles}${c.hint ? `<p>💡 ${esc(c.hint)}</p>` : ""}
+        cbox.innerHTML = `<div class="sy-in">${timerTag(c.endAt, c.dur)}<div class="sy-n">Q${c.idx + 1} / ${c.total}</div>${tiles}${c.hint ? `<p>💡 ${esc(c.hint)}</p>` : ""}
           <form class="ch-form"><input type="text" autocomplete="off" enterkeyhint="send" placeholder="정답 입력"><button class="btn">제출</button></form><div class="sy-st">${esc(choMsg)}</div></div>`;
         const f = cbox.querySelector("form"), inp = f.querySelector("input");
         f.addEventListener("submit", async (e) => {

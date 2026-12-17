@@ -19,6 +19,7 @@ import { dollSprite } from "./doll.js";
 import { buildQuizBg, WALL, O_ZONE, X_ZONE, setQuizW } from "./quiz.js";
 import { createStage } from "./stagebg.js";
 import { mountStadium } from "./stadium.js";
+import { mountStageTimer } from "./gametimer.js";
 import { sfx, setSound, soundOn, savedPref, setTrack, setMusic } from "./audio.js";
 import { mountController } from "./controller.js";
 import { playIntro, closeIntro, INTROS } from "./intros.js";
@@ -1809,7 +1810,7 @@ function renderQuizBar() {
   const c = { O: 0, X: 0 }; Object.values(quizSt.votes).forEach((v) => c[v]++);
   if (q.phase === "end") { el.innerHTML = `<b>🏁 OX 퀴즈 끝!</b><span>모두 수고했어요</span>`; return; }
   if (q.phase === "ready") { el.innerHTML = `<small>OX QUIZ</small><b>곧 시작합니다!</b><span>휴대폰을 준비해 주세요 📱</span>`; return; }
-  el.innerHTML = `<small>Q${q.idx + 1}${q.total ? ` / ${q.total}` : ""}</small><b>${esc(q.q)}</b>${q.phase === "reveal" && quizSt.hl ? `<i class="ans ${q.a === "O" ? "o" : "x"}">정답 ${q.a === "O" ? "⭕" : "❌"}</i>` : ""}<span>⭕ ${c.O} · ❌ ${c.X}</span>`;
+  el.innerHTML = `<small>Q${q.idx + 1}${q.total ? ` / ${q.total}` : ""}</small><b>${esc(q.q)}</b>${q.phase === "reveal" && quizSt.hl ? `<i class="ans ${q.a === "O" ? "o" : "x"}">정답 ${q.a === "O" ? "⭕" : "❌"}</i>` : ""}<span>⭕ ${c.O} · ❌ ${c.X}</span>${q.phase === "reveal" && quizSt.hl && q.exp ? `<p class="qexp">${esc(q.exp)}</p>` : ""}`;
 }
 
 // ---------- 🔤 초성 퀴즈: 큰 초성 타일 + 맞힌 순서(테이블·이름) ----------
@@ -1939,7 +1940,11 @@ function renderSyncBar() {
   if (s.phase === "end") { bar.innerHTML = `<small>FINAL</small><b>우리 팀 싱크로율</b>`; lab.innerHTML = ""; return; }
   const answered = Object.keys(syncSt.votes).length;
   bar.innerHTML = `<small>Q${s.idx + 1} / ${s.total}${s.phase === "ask" ? ` · ${answered}명 답함` : ""}</small><b>${esc(s.q)}</b>`;
-  lab.innerHTML = syncSt.scene.zones.map((z, i) => `<div class="sl${s.phase === "reveal" && syncSt.hl && s.best === i ? " best" : ""}" style="left:${(z.x / W) * 100}%;top:${((z.y + z.ry + 6) / H) * 100}%;--c:${SYNC_COLORS[i]}"><b>${esc(s.opts[i] || "")}</b><i>${s.phase === "reveal" && syncSt.hl ? `${s.counts?.[i] ?? c[i]}명` : "?"}</i></div>`).join("");
+  // 보기 글자가 길면: 이웃 자리와 겹치지 않게 자리 간격만큼의 폭 안에서 여러 줄로
+  const longOpt = (s.opts || []).some((o) => [...String(o)].length > 8);
+  const zx = syncSt.scene.zones.map((z) => z.x).sort((a, b) => a - b), zgap = Math.min(W * 0.4, ...zx.slice(1).map((x, j) => x - zx[j]));
+  const lw = longOpt ? `width:${((zgap / W) * 94).toFixed(1)}%;` : "";
+  lab.innerHTML = syncSt.scene.zones.map((z, i) => `<div class="sl${longOpt ? " long" : ""}${s.phase === "reveal" && syncSt.hl && s.best === i ? " best" : ""}" style="${lw}left:${(z.x / W) * 100}%;top:${((z.y + z.ry + 6) / H) * 100}%;--c:${SYNC_COLORS[i]}"><b>${esc(s.opts[i] || "")}</b><i>${s.phase === "reveal" && syncSt.hl ? `${s.counts?.[i] ?? c[i]}명` : "?"}</i></div>`).join("");
 }
 function syncPop(html, ms = 3200, cls = "") {
   const el = document.createElement("div"); el.className = "syncpop" + (cls ? " " + cls : ""); el.innerHTML = html; stage.appendChild(el);
@@ -2241,6 +2246,8 @@ if (ADMINPC) {
     if (isSet && !set.firstChild) set.innerHTML = `<iframe src="admin.html" title="설정"></iframe>`;
   });
 }
+// ⏱ 게임 제한시간: OX·싱크로율·초성 문제를 푸는 동안 오른쪽 위에 20초 타이머(10초 남으면 붉게)
+mountStageTimer(stage, () => quizSt.q || syncSt.s || choSt.c, raceNow);
 if (params.has("debug")) window.__plaza = { get people() { return people; }, styleOf, ride, explode: () => explodeTree(), leaveAll: () => { for (const id of [...present.keys()]) leave(id); }, show: (sh) => applyShow(sh), quiz: (q, v) => applyQuiz(q, v), vote: onVote, race: (r) => { applyRace(r); scoreVis(); }, sync: (q, v) => { applySync(q, v); scoreVis(); }, cho: (c) => { applyCho(c); scoreVis(); }, get qs() { return quizSt; }, ceremony: (on) => setCeremony(on), office: () => toggleOffice(), arrive: (id, m) => arrive(id, m || ""), emote: (m) => onEmote(m), out: (id) => kickOut(id), get present() { return present; } };
 (document.fonts?.ready ?? Promise.resolve()).then(() => requestAnimationFrame(tick));
 

@@ -1,0 +1,66 @@
+// ⏱ 게임 제한시간(OX·초성·싱크로율 문제마다 20초) — 서버가 문제를 열 때 endAt(서버 시각)을 함께 보낸다.
+//   광장 화면: mountStageTimer(host, getGame, now) → 오른쪽 위 큰 타이머(진행 막대 포함)
+//   휴대폰: timerTag(endAt, dur) 를 게임 상자 안에 넣고 startPhoneTimers(now) 한 번 → 0초가 되면 상자에 .timeup(입력 잠금)
+//   10초 남으면 붉어지며 깜빡이고, 0초면 '시간 종료!'
+export const WARN = 10000;
+const left = (endAt, now) => Math.max(0, endAt - now);
+
+const CSS = `
+.gtimer { position: absolute; right: 1.6%; top: 2.2%; z-index: 60; display: none; align-items: center; gap: .35em; padding: .25em .55em .3em; font-family: Galmuri11, Galmuri14, "Apple SD Gothic Neo", sans-serif; font-size: clamp(22px, 3.4vw, 64px); line-height: 1; color: #fff; background: #0029d2; box-shadow: 0 0 0 .08em #fff, .12em .12em 0 .08em #0008; letter-spacing: 0; }
+.gtimer.on { display: flex; }
+.gtimer i { font-style: normal; font-size: .6em; }
+.gtimer b { min-width: 1.3em; text-align: right; font-variant-numeric: tabular-nums; }
+.gtimer small { font-size: .42em; opacity: .85; }
+.gtimer .bar { position: absolute; left: 0; right: 0; bottom: -.32em; height: .14em; background: #fff3; }
+.gtimer .bar u { display: block; height: 100%; background: #ffd84a; transform-origin: left; }
+.gtimer.warn { background: #d8202e; animation: gtWarn .5s steps(2) infinite; }
+.gtimer.warn .bar u { background: #fff; }
+.gtimer.over { background: #6a0d16; animation: none; }
+.gtimer.over b { min-width: 0; }
+@keyframes gtWarn { 50% { background: #ff4a4a; transform: scale(1.06); } }
+/* 휴대폰 */
+.gt { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0 auto 10px; width: max-content; padding: 4px 12px; font-size: 18px; font-weight: 700; color: #fff; background: #0029d2; border-radius: 999px; font-variant-numeric: tabular-nums; letter-spacing: 0; }
+.gt.warn { background: #d8202e; animation: gtWarn .5s steps(2) infinite; }
+.gt.over { background: #6a0d16; animation: none; }
+.timeup button:not(.btn-keep), .timeup input { pointer-events: none; opacity: .45; }
+`;
+function injectCSS() { if (document.getElementById("gtimer-css")) return; const st = document.createElement("style"); st.id = "gtimer-css"; st.textContent = CSS; document.head.appendChild(st); }
+
+// 광장 화면: getGame()이 { phase, endAt, dur }를 돌려주면(문제 푸는 중) 보이고, 아니면 숨긴다
+export function mountStageTimer(host, getGame, now = Date.now) {
+  injectCSS();
+  const el = document.createElement("div"); el.className = "gtimer";
+  el.innerHTML = `<i>⏱</i><b></b><small>초</small><div class="bar"><u></u></div>`;
+  host.appendChild(el);
+  const num = el.querySelector("b"), unit = el.querySelector("small"), bar = el.querySelector(".bar u");
+  let lastTxt = "";
+  setInterval(() => {
+    const g = getGame();
+    const on = !!(g && g.phase === "ask" && g.endAt);
+    el.classList.toggle("on", on); if (!on) { lastTxt = ""; return; }
+    const l = left(g.endAt, now()), over = l <= 0, warn = !over && l <= WARN;
+    const txt = over ? "시간 종료!" : String(Math.ceil(l / 1000));
+    if (txt !== lastTxt) { num.textContent = txt; unit.hidden = over; lastTxt = txt; }
+    el.classList.toggle("warn", warn); el.classList.toggle("over", over);
+    bar.style.transform = `scaleX(${(l / (g.dur || 20000)).toFixed(3)})`;
+  }, 100);
+  return el;
+}
+
+// 휴대폰: 게임 상자 안에 넣을 타이머 태그
+export const timerTag = (endAt, dur) => (endAt ? `<div class="gt" data-end="${endAt}" data-dur="${dur || 20000}">⏱ <span></span></div>` : "");
+export function startPhoneTimers(now = Date.now) {
+  injectCSS();
+  setInterval(() => {
+    for (const t of document.querySelectorAll(".gt[data-end]")) {
+      const l = left(+t.dataset.end, now()), over = l <= 0;
+      const txt = over ? "시간 종료!" : `${Math.ceil(l / 1000)}초`;
+      const sp = t.querySelector("span"); if (sp.textContent !== txt) sp.textContent = txt;
+      t.classList.toggle("warn", !over && l <= WARN); t.classList.toggle("over", over);
+      // 0초: 이 게임 상자의 버튼·입력을 잠근다(서버도 마감 뒤 답은 받지 않음)
+      const box = t.closest(".mob-quiz, .mob-sync, .mob-cho"); if (box) box.classList.toggle("timeup", over);
+    }
+    // 새 화면(공개·다음 문제)으로 바뀌어 끝난 타이머가 없어지면 잠금도 푼다
+    for (const b of document.querySelectorAll(".timeup")) if (!b.querySelector(".gt.over")) b.classList.remove("timeup");
+  }, 100);
+}

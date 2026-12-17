@@ -38,10 +38,14 @@ if (DEMO) {
   const q = { on: true, idx: 0, total: 3, phase: "ask", q: "회식 메뉴는?", opts: ["삼겹살", "회", "치킨"] };
   const sc0 = { "1": 500, "9": 100, "10": 100 }, sc1 = { ...sc0, "2": 300, "3": 100 };
   ui.scores?.(sc0);
-  if (!new URLSearchParams(location.search).has("race")) setTimeout(() => ui.syncGame({ ...q, idx: -1, phase: "ready", q: "", opts: [] }, {}), 800);
-  setTimeout(() => ui.syncGame(q, {}), 4000);
-  setTimeout(() => ui.syncGame({ ...q, phase: "reveal", counts: [17, 54, 18], best: 1, gain: { "3": 100 } }, {}), 7000);
-  setTimeout(() => { ui.scores?.(sc1); ui.syncGame({ ...q, phase: "end", startScores: sc0 }, {}); }, 11000);
+  // join.html?syncdemo&game — 재생 없이 콘솔(window.__ui)로 게임 화면을 직접 띄워 보는 검수용
+  if (new URLSearchParams(location.search).has("game")) window.__ui = ui;
+  else {
+    if (!new URLSearchParams(location.search).has("race")) setTimeout(() => ui.syncGame({ ...q, idx: -1, phase: "ready", q: "", opts: [] }, {}), 800);
+    setTimeout(() => ui.syncGame(q, {}), 4000);
+    setTimeout(() => ui.syncGame({ ...q, phase: "reveal", counts: [17, 54, 18], best: 1, gain: { "3": 100 } }, {}), 7000);
+    setTimeout(() => { ui.scores?.(sc1); ui.syncGame({ ...q, phase: "end", startScores: sc0 }, {}); }, 11000);
+  }
 }
 // 미리보기: join.html?syncdemo&race — 폰 달리기 화면(발 두 개)만
 if (DEMO && new URLSearchParams(location.search).has("race")) setTimeout(() => { const n = Date.now(); ui.race({ on: true, phase: "run", dur: 20000, startAt: n + 1500, endAt: n + 21500 }); }, 1200);

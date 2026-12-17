@@ -389,8 +389,8 @@ export function mountController({ entries, dock = null }) {
     el.innerHTML = `
       <div class="ctl-head"><b>🔗 싱크로율 질문</b>${kbHint()}<button data-a="back">취소</button></div>
       <div class="ctl-body qe">
-        ${sdraft.map((q, i) => `<div class="card"><label class="f">Q${i + 1}<textarea data-sq="${i}" maxlength="60" placeholder="예) 회식 2차는?">${esc(q.q)}</textarea></label>
-          <div class="sopts">${[0, 1, 2, 3].map((k) => `<input type="text" data-so="${i}" data-k="${k}" maxlength="16" value="${esc(q.opts[k] || "")}" placeholder="${k < 2 ? `보기 ${k + 1}` : `보기 ${k + 1} (선택)`}">`).join("")}</div>
+        ${sdraft.map((q, i) => `<div class="card"><label class="f">Q${i + 1}<textarea data-sq="${i}" maxlength="80" placeholder="예) 회식 2차는?">${esc(q.q)}</textarea></label>
+          <div class="sopts">${[0, 1, 2, 3].map((k) => `<input type="text" data-so="${i}" data-k="${k}" maxlength="30" value="${esc(q.opts[k] || "")}" placeholder="${k < 2 ? `보기 ${k + 1}` : `보기 ${k + 1} (선택)`}">`).join("")}</div>
           <div class="row"><button class="ghost" data-a="sdel" data-i="${i}">삭제</button></div></div>`).join("")}
         <button class="ghost" data-a="sadd">＋ 질문 추가</button>
         <div class="msg">${esc(msg)}</div>
@@ -401,7 +401,8 @@ export function mountController({ entries, dock = null }) {
     el.innerHTML = `
       <div class="ctl-head"><b>OX 퀴즈 문제</b>${kbHint()}<button data-a="back">취소</button></div>
       <div class="ctl-body qe">
-        ${qdraft.map((q, i) => `<div class="card"><label class="f">Q${i + 1}<textarea data-q="${i}" maxlength="80" placeholder="예) 우리 회사 창립일은 3월이다">${esc(q.q)}</textarea></label>
+        ${qdraft.map((q, i) => `<div class="card"><label class="f">Q${i + 1}<textarea data-q="${i}" maxlength="120" placeholder="예) 우리 회사 창립일은 3월이다">${esc(q.q)}</textarea></label>
+          <label class="f">해설 <small style="color:#7a7090">정답 공개 때 보여 줌(선택)</small><textarea data-qe="${i}" maxlength="200" rows="2" placeholder="예) 1973년 제록스 연구소에서…">${esc(q.exp || "")}</textarea></label>
           <div class="row"><div class="seg" style="flex:2"><button data-a="qans" data-i="${i}" data-v="O" class="${q.a === "O" ? "on" : ""}">정답 ⭕</button><button data-a="qans" data-i="${i}" data-v="X" class="${q.a === "X" ? "on" : ""}">정답 ❌</button></div><button class="ghost" data-a="qdel" data-i="${i}">삭제</button></div></div>`).join("")}
         <button class="ghost" data-a="qadd">＋ 문제 추가</button>
         <div class="msg">${esc(msg)}</div>
@@ -553,6 +554,7 @@ export function mountController({ entries, dock = null }) {
     if (sdraft && e.target.dataset.so !== undefined) { sdraft[+e.target.dataset.so].opts[+e.target.dataset.k] = e.target.value; return; }
     if (e.target.dataset.gi !== undefined && draft?.giftRows) { const r = draft.giftRows[+e.target.dataset.gi], k = e.target.dataset.gk; if (k === "n") r.n = parseInt(e.target.value, 10) || ""; if (k === "name") r.name = e.target.value; return; }
     if (e.target.dataset.q !== undefined && qdraft) { qdraft[+e.target.dataset.q].q = e.target.value; return; }
+    if (e.target.dataset.qe !== undefined && qdraft) { qdraft[+e.target.dataset.qe].exp = e.target.value; return; }
     const f = e.target.dataset.f; if (!f || !draft) return;
     if (f === "q") { query = e.target.value.trim(); refreshList(); el.querySelector(".plist").scrollTop = 0; return; }
     if (f === "prizeOn") { draft.prizeOn = e.target.checked; const t = el.querySelector("[data-f=prize]"); t.disabled = !draft.prizeOn; if (draft.prizeOn) t.focus(); return; }
