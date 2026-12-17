@@ -610,7 +610,7 @@ export const INTROS = {
     preview: { no: 12, title: "어쩌다 항해사", sub: "KB국민은행 코어현대화뱅킹 구축", names: ["이희업", "양종식", "박민수", "박준영", "이재연", "이성남", "김수연", "남희숙", "신상현", "김태호", "이호성"] } }),
   opendoor: defineIntro({ label: "13 오늘, 문을 엽니다 — 리본 끊고 열리는 문", scene: "opendoor", cast: { enter: "door", origin: { x: 96, y: 83 } }, fallbackTitle: "오늘, 문을 엽니다",
     preview: { no: 13, title: "오늘, 문을 엽니다", sub: "케이뱅크 기업뱅킹 고도화", names: ["김범석", "김승환", "송지오", "김영경", "이효민", "최정욱", "남승헌"] } }),
-  storybook: defineIntro({ label: "14 다시 피어날 이야기 — 펜 글씨에서 피는 꽃", scene: "storybook", cast: { enter: "pop" }, fallbackTitle: "다시 피어날 이야기",
+  storybook: defineIntro({ label: "14 다시 피어날 이야기 — 실험실 플라스크", scene: "labflask", cast: { enter: "pop" }, fallbackTitle: "다시 피어날 이야기",
     preview: { no: 14, title: "다시 피어날 이야기", sub: "넥스트랩", names: ["김은서", "최민우", "송규호"] } }),
   bridgehead: defineIntro({ label: "15 교두보를 세운 사람들 — 낯선 땅에 첫발", scene: "bridgehead", cast: { enter: "chute" }, fallbackTitle: "교두보를 세운 사람들",
     preview: { no: 15, title: "교두보를 세운 사람들", sub: "U NAD", names: ["박진우", "정승훈", "임형조"] } }),

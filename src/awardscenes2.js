@@ -1178,6 +1178,419 @@ export const AWARD_SCENES_2 = {
     };
   },
 
+  // 14 다시 피어날 이야기 · 넥스트랩: 실험실 플라스크
+  // 불 꺼진 실험실 → 스탠드 조명이 깜빡이며 켜짐 · 삼각 플라스크 → 스포이트가 내려와 빛나는 방울 셋(분홍·보라·노랑 = 수상자 셋)을 떨어뜨림
+  // → 물빛이 섞이며 빛나고 씨앗이 트고 덩굴이 플라스크를 가득 채움 → 유리에 금이 가며 떨림 → 쨍! 깨지며 큰 꽃이 카메라 쪽으로 화면을 덮음
+  // → 꽃이 물러나면 꽃 들판(하늘·언덕·겹꽃) → 수상자마다 자기 꽃(줄기→봉오리→활짝)에서 차례로 튀어나옴
+  // (12/17 사용자 확정: 펜 글씨 버전(storybook) 대신 이 장면을 '14 다시 피어날 이야기'에 씀 — storybook 코드는 남겨 둠)
+  labflask() {
+    const cl = (t) => (t < 0 ? 0 : t > 1 ? 1 : t);
+    let seed = 31; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const P = (g, c, x, y, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+    const mk = () => { const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d"); x.imageSmoothingEnabled = false; return [c, x]; };
+    const backOut = (p) => { p = Math.max(0, Math.min(1, p)); return 1 + 2.4 * (p - 1) ** 3 + 1.4 * (p - 1) ** 2; };
+    const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a.toFixed(3)})`;
+    const mixc = (a, b, t) => a.map((v, i) => lerp(v, b[i], cl(t)));
+
+    // ── 시간표(ms) ──
+    const LAMP = 380, PIP0 = 950, DROPS = [1850, 2600, 3350], PIPOUT = 3900, GLOW0 = 4050, SPR0 = 4300, VINE0 = 4800, CRACK0 = 5700, BOOM = 6900;
+    const GD = 1300, COV = BOOM + 1550, SET0 = COV + 150, SETD = 1400, CAST = SET0 + SETD + 700;
+    // ── 자리 ──
+    const FX = 96, FY = 52, DESK = 88, GY = 94;
+    // 삼각 플라스크: 바닥 넓게(반폭 BW) → 어깨(SH)에서 목(반폭 NW) → 입구(NK1)
+    const BASE = DESK - 2, SH = 57, NK1 = 41, NW = 4, BW = 21, BY = 74, LIQ0 = 75;
+    const hw = (y) => (y < SH ? NW : lerp(NW + 0.5, BW, (y - SH) / (BASE - SH)) - (y > BASE - 2 ? (y - (BASE - 2)) * 1.2 : 0)); // 높이별 안쪽 반폭(바닥 모서리는 살짝 둥글게)
+    const inside = (x, y, m = 0) => y > NK1 && y <= BASE && Math.abs(x - FX) < hw(y) - m;
+    const DC = [[255, 122, 168], [200, 154, 255], [255, 216, 74]]; // 방울 색 = 수상자 꽃 색
+    const C0 = [96, 176, 214], GOLD = [255, 238, 176];
+
+      // 꽃 색: [꽃잎, 밝은 쪽, 테두리]
+      const FL = [["#ff7aa8", "#ffc4da", "#c2406e"], ["#ffd84a", "#fff3a8", "#c08a14"], ["#ffffff", "#ffffff", "#8c98c0"], ["#ff9a5a", "#ffd2aa", "#c45a24"], ["#c89aff", "#ead8ff", "#7e52c0"], ["#7ad0ff", "#d4f2ff", "#3a86c0"]];
+      // 꽃 한 송이: 꽃잎 5장이 o(0→1)만큼 벌어진다. o ≤ 0이면 봉오리. 테두리를 둘러 종이 위에서도 또렷하게
+      function bloom(g, x, y, s, c, o) {
+        x = Math.round(x); y = Math.round(y);
+        if (o <= 0) { P(g, "#2f7a34", x - 1, y + 1, 3, 1); P(g, c[2], x, y - 1, 1, 2); P(g, c[0], x, y - 1); return; }
+        const d = s * 0.8 * o, pr = 0.45 + s * 0.5 * o, R = Math.ceil(d + pr + 1), pet = [];
+        for (let k = 0; k < 5; k++) { const a = (k / 5) * 6.283 - 1.571 + s; pet.push([Math.cos(a) * d, Math.sin(a) * d]); }
+        for (let yy = -R; yy <= R; yy++) for (let xx = -R; xx <= R; xx++) {
+          let best = 9; for (const [a, b] of pet) best = Math.min(best, Math.hypot(xx - a, yy - b) - pr);
+          if (best > 0.9) continue;
+          P(g, best > 0 ? c[2] : xx + yy < -d * 0.6 ? c[1] : c[0], x + xx, y + yy);
+        }
+        if (s >= 2.5) { P(g, "#ffd84a", x - 1, y - 1, 2, 2); P(g, "#e8902a", x, y); } else P(g, s > 1.6 ? "#ffcf40" : "#e8902a", x, y);
+      }
+      // 팔레트: [안쪽, 밝은 앞꽃잎, 앞꽃잎, 주름, 앞 테두리, 밝은 뒤꽃잎, 뒤꽃잎, 뒤 테두리] (FL과 같은 색 순서)
+      const PALS = [
+        ["#ffd6e6", "#ffc0d8", "#ff94bc", "#f07aa8", "#c8467a", "#ff7eae", "#f0609a", "#a8305e"], // 분홍(가운데 꽃)
+        ["#fff8d0", "#fff0a0", "#ffd84a", "#f0bc30", "#c08a14", "#ffcc40", "#f0b020", "#a87810"], // 노랑
+        ["#ffffff", "#ffffff", "#f4f0ff", "#dcd6f0", "#8c98c0", "#e8e4f8", "#d4cef0", "#7a84b0"], // 하양
+        ["#ffe2cc", "#ffd2aa", "#ff9a5a", "#f08048", "#c45a24", "#ff8a4a", "#f07038", "#a84818"], // 주황
+        ["#f0e4ff", "#ead8ff", "#c89aff", "#b080f0", "#7e52c0", "#b88af8", "#a070e8", "#5e3a98"], // 보라
+        ["#e4f6ff", "#d4f2ff", "#7ad0ff", "#60b8f0", "#3a86c0", "#6ac4fa", "#50aee8", "#2a6aa0"], // 하늘
+      ];
+      const RGB = {}, rgbOf = (h) => RGB[h] || (RGB[h] = [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
+      const qS = (S) => (S < 0.5 ? Math.round(S * 50) / 50 : S < 1.5 ? Math.round(S * 20) / 20 : Math.round(S * 10) / 10);
+      const SPR = new Map();
+      function sprite(S, pi) {
+        S = qS(S); const key = pi * 1000 + S; let sp = SPR.get(key); if (sp) return sp;
+        const pal = PALS[pi], R = Math.ceil(13 * S) + 1, HW = Math.max(R, Math.ceil(17 * S) + 2), w = HW * 2 + 1, h = R + Math.ceil(41 * S) + 1, ox = HW, oy = R;
+        const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+        const cx = cv.getContext("2d"), im = cx.createImageData(w, h), d = im.data;
+        const put = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= w || y >= h) return; const [r, g, b] = rgbOf(c), i = (y * w + x) * 4; d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255; };
+        const sw = Math.max(1, Math.round(2 * S)); // 줄기 굵기
+        for (let y = oy + Math.round(8 * S); y < h; y++) for (let k = 0; k < sw; k++) put(ox + k - Math.floor(sw / 2), y, k === sw - 1 && sw > 1 ? "#6cc04a" : "#3f8f3c");
+        const leaf = (bx, by, tx, ty) => {
+          const L = Math.hypot(tx - bx, ty - by), ux = (tx - bx) / L, uy = (ty - by) / L, n = Math.ceil(L * 2);
+          for (let i = 0; i <= n; i++) {
+            const t = i / n, ww = 3.2 * S * Math.sin(Math.PI * Math.min(1, t * 1.1)), x = bx + ux * t * L, y = by + uy * t * L - Math.sin(Math.PI * t) * 1.5 * S;
+            for (let k = -ww; k <= ww; k += 0.5) put(x - uy * k, y + ux * k, Math.abs(k) < 0.5 ? "#3f8f3c" : k * ux > 0 ? "#86d25e" : "#4ea442");
+          }
+        };
+        if (S >= 0.3) { leaf(ox, oy + 26 * S, ox - 15 * S, oy + 18 * S); leaf(ox + 1, oy + 31 * S, ox + 16 * S, oy + 23 * S); }
+        const fr = 4.6 * S, br = 4.4 * S; // 뒤 6장 짙게 · 앞 6장 밝게(앞 꽃잎 사이엔 주름)
+        for (let yy = -R; yy <= R; yy++) for (let xx = -R; xx <= R; xx++) {
+          let f1 = 9, f2 = 9, bb = 9;
+          for (let k = 0; k < 6; k++) {
+            const a = (k / 6) * 6.283 - 1.571, b = a + 0.524, q = Math.hypot(xx - Math.cos(a) * 5.4 * S, yy - Math.sin(a) * 5.4 * S) / fr;
+            if (q < f1) { f2 = f1; f1 = q; } else if (q < f2) f2 = q;
+            bb = Math.min(bb, Math.hypot(xx - Math.cos(b) * 7.4 * S, yy - Math.sin(b) * 7.4 * S) / br);
+          }
+          const r = Math.hypot(xx, yy);
+          const c = f1 <= 1 ? (f2 <= 1 && f2 - f1 < 0.14 && r > 4 * S ? pal[3] : r < 5 * S ? pal[0] : xx + yy < -4 * S ? pal[1] : pal[2])
+            : f1 <= 1 + 1 / fr ? pal[4] : bb <= 1 ? (xx + yy < -6 * S ? pal[5] : pal[6]) : bb <= 1 + 1 / br ? pal[7] : null;
+          if (c) put(ox + xx, oy + yy, c);
+        }
+        const cr2 = 3.6 * S, CR = Math.ceil(cr2); // 노란 꽃술
+        for (let yy = -CR; yy <= CR; yy++) for (let xx = -CR; xx <= CR; xx++) { const r = Math.hypot(xx, yy); if (r <= cr2) put(ox + xx, oy + yy, r > cr2 - 1 ? "#e8962a" : xx + yy < -2 * S ? "#fff2a8" : (Math.round(xx / Math.max(1, S)) * 3 + Math.round(yy / Math.max(1, S)) * 5) % 4 === 0 ? "#f0b030" : "#ffd84a"); } // 꽃술 점무늬도 크기만큼 굵게
+        cx.putImageData(im, 0, 0); sp = { cv, ox, oy }; SPR.set(key, sp); return sp;
+      }
+      const drawFlower = (g, x, y, S, pi) => { const sp = sprite(S, pi); g.drawImage(sp.cv, Math.round(x - sp.ox), Math.round(y - sp.oy)); };
+
+
+    // ── 실험실 배경(한 번만 그림) ──
+    const [labC, lc] = mk();
+    {
+      for (let y = 0; y < H; y++) { const t = y / H; lc.fillStyle = `rgb(${lerp(10, 22, t) | 0},${lerp(20, 34, t) | 0},${lerp(34, 48, t) | 0})`; lc.fillRect(0, y, W, 1); }
+      lc.fillStyle = "rgba(255,255,255,.025)"; for (let y = 6; y < DESK; y += 9) lc.fillRect(0, y, W, 1); for (let x = 4; x < W; x += 12) lc.fillRect(x, 0, 1, DESK); // 벽 타일
+      // 칠판(수식 낙서)
+      lc.fillStyle = "#1a3a30"; lc.fillRect(8, 16, 46, 28); lc.fillStyle = "#3a2a1e"; lc.fillRect(6, 14, 50, 2); lc.fillRect(6, 44, 50, 2); lc.fillRect(6, 14, 2, 32); lc.fillRect(54, 14, 2, 32);
+      lc.fillStyle = "rgba(220,240,230,.55)"; for (let r = 0; r < 4; r++) for (let x = 12; x < 50; x += 2) if (rnd() < 0.7) lc.fillRect(x, 20 + r * 6 + (rnd() < 0.3 ? 1 : 0), rnd() < 0.5 ? 2 : 1, 1);
+      // 선반 둘 + 유리병들
+      const shelf = (x0, x1, y) => {
+        lc.fillStyle = "#5a4030"; lc.fillRect(x0, y, x1 - x0, 2); lc.fillStyle = "#2a1c14"; lc.fillRect(x0, y + 2, x1 - x0, 1);
+        for (let x = x0 + 2; x < x1 - 5;) {
+          const w = 3 + Math.floor(rnd() * 3), h = 5 + Math.floor(rnd() * 8), col = [[90, 200, 160], [220, 120, 90], [150, 120, 220], [230, 200, 90], [120, 180, 230]][Math.floor(rnd() * 5)];
+          lc.fillStyle = rgba(col, 0.55); lc.fillRect(x, y - h + 2, w, h - 2); lc.fillStyle = rgba(col.map((v) => v * 0.5), 0.9); lc.fillRect(x, y - h + 2, 1, h - 2); lc.fillRect(x + w - 1, y - h + 2, 1, h - 2);
+          lc.fillStyle = "#8a7a6a"; lc.fillRect(x + (w > 3 ? 1 : 0), y - h, Math.max(1, w - 2), 2); lc.fillStyle = "rgba(255,255,255,.5)"; lc.fillRect(x + 1, y - h + 3, 1, Math.max(1, h - 6));
+          if (rnd() < 0.5) { lc.fillStyle = "#e8e0d0"; lc.fillRect(x + 1, y - Math.ceil(h / 2), Math.max(1, w - 2), 2); }
+          x += w + 1 + Math.floor(rnd() * 3);
+        }
+      };
+      shelf(2, 60, 58); shelf(136, 190, 52);
+      // 책상
+      lc.fillStyle = "#4a5a6c"; lc.fillRect(0, DESK, W, 2); lc.fillStyle = "#6a7e92"; lc.fillRect(0, DESK, W, 1);
+      for (let y = DESK + 2; y < H; y++) { lc.fillStyle = `rgb(${lerp(36, 20, (y - DESK) / 20) | 0},${lerp(44, 26, (y - DESK) / 20) | 0},${lerp(56, 34, (y - DESK) / 20) | 0})`; lc.fillRect(0, y, W, 1); }
+      lc.fillStyle = "#151b24"; lc.fillRect(0, 98, W, 1); lc.fillRect(64, DESK + 2, 1, 20); lc.fillRect(128, DESK + 2, 1, 20); lc.fillStyle = "#8a96a6"; lc.fillRect(30, 93, 6, 1); lc.fillRect(158, 93, 6, 1);
+      // 현미경(왼쪽)
+      const mic = ["....##....", "....##....", "...####...", "....##....", "....###...", "....####..", "...##.##..", "..##...#..", "..#....#..", ".######...", ".#.##.....", "...##.....", "########.."];
+      mic.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === "#") { lc.fillStyle = x < 4 ? "#7a8a9a" : "#4a5868"; lc.fillRect(26 + x, DESK - mic.length + y, 1, 1); } }));
+      // 노트
+      lc.fillStyle = "#e8e2d0"; lc.fillRect(46, DESK - 1, 16, 1); lc.fillStyle = "#c8c0a8"; lc.fillRect(47, DESK - 2, 14, 1);
+      // 시험관 꽂이(오른쪽)
+      lc.fillStyle = "#6a4a30"; lc.fillRect(146, DESK - 4, 22, 4); lc.fillStyle = "#4a3020"; lc.fillRect(146, DESK - 1, 22, 1);
+      [[90, 200, 160], [220, 120, 150], [120, 180, 230], [230, 200, 90]].forEach((c, k) => { const x = 149 + k * 5; lc.fillStyle = "rgba(200,230,240,.35)"; lc.fillRect(x, DESK - 16, 3, 12); lc.fillStyle = rgba(c, 0.8); lc.fillRect(x, DESK - 9 + (k % 2) * 2, 3, 6 - (k % 2) * 2); lc.fillStyle = "rgba(255,255,255,.6)"; lc.fillRect(x, DESK - 15, 1, 8); });
+      // 비커(오른쪽 앞)
+      lc.fillStyle = "rgba(190,225,240,.3)"; lc.fillRect(124, DESK - 9, 8, 9); lc.fillStyle = "rgba(190,225,240,.8)"; lc.fillRect(124, DESK - 9, 1, 9); lc.fillRect(131, DESK - 9, 1, 9); lc.fillRect(124, DESK - 1, 8, 1);
+      lc.fillStyle = "rgba(120,200,180,.5)"; lc.fillRect(125, DESK - 5, 6, 4);
+      // 코르크 받침(플라스크 자리)
+      lc.fillStyle = "rgba(0,0,0,.35)"; lc.fillRect(FX - 22, DESK, 44, 1); // 플라스크 그림자
+    }
+    // 스탠드 조명: 오른쪽 위에서 팔이 뻗어 플라스크를 비춘다
+    const LX = 128, LY = 46;
+    function lamp(g, k) {
+      P(g, "#2a3038", 150, 30, 2, DESK - 30); P(g, "#2a3038", 140, 30, 12, 2); P(g, "#2a3038", 132, 36, 10, 2); P(g, "#2a3038", 128, 40, 6, 2); // 팔
+      P(g, "#1e5a44", LX - 6, LY - 4, 12, 4); P(g, "#2a7a5c", LX - 5, LY - 5, 9, 1); P(g, "#123a2c", LX - 7, LY, 14, 1); // 갓
+      P(g, k > 0.5 ? "#fff4c8" : "#4a4a3a", LX - 3, LY + 1, 6, 1); P(g, "#3a3f48", 146, DESK - 1, 10, 1);
+      if (k <= 0) return;
+      g.globalCompositeOperation = "lighter";
+      const cone = g.createLinearGradient(LX, LY, FX, DESK); cone.addColorStop(0, `rgba(255,236,190,${0.32 * k})`); cone.addColorStop(1, `rgba(255,236,190,${0.06 * k})`);
+      g.fillStyle = cone; g.beginPath(); g.moveTo(LX - 6, LY + 1); g.lineTo(LX + 6, LY + 1); g.lineTo(FX + 34, DESK + 1); g.lineTo(FX - 30, DESK + 1); g.closePath(); g.fill();
+      const pool = g.createRadialGradient(FX, DESK, 0, FX, DESK, 40); pool.addColorStop(0, `rgba(255,230,180,${0.22 * k})`); pool.addColorStop(1, "rgba(255,230,180,0)"); g.fillStyle = pool; g.fillRect(FX - 40, DESK - 30, 80, 40);
+      g.globalCompositeOperation = "source-over";
+    }
+    const lampK = (ms) => { const t = ms - LAMP; if (t < 0) return 0; if (t < 260) return [1, 0, 0.8, 0, 1, 0.3, 1][Math.floor(t / 38)] ?? 1; return 1; }; // 딸깍 — 몇 번 깜빡이다 켜짐
+
+    // ── 플라스크 속: 물빛·거품·씨앗·덩굴·금 ──
+    const liqCol = (ms) => {
+      let c = C0;
+      DROPS.forEach((t, i) => { const mixT = [DC[0], mixc(DC[0], DC[1], 0.5), mixc(mixc(DC[0], DC[1], 0.5), DC[2], 0.45)][i]; c = mixc(c, mixT, (ms - t - 280) / 380); });
+      return mixc(c, GOLD, (ms - GLOW0) / 700);
+    };
+    const liqY = (ms) => LIQ0 - DROPS.filter((t) => ms > t + 280).length * 0.7;
+    const flashAt = (ms) => { let f = 0; for (const t of DROPS) { const e = ms - t - 280; if (e > 0 && e < 500) f = Math.max(f, 1 - e / 500); } return f; };
+    const BUB = Array.from({ length: 50 }, (_, i) => [rnd() * 2 - 1, rnd(), 0.012 + rnd() * 0.02, i]);
+    // 덩굴: 씨앗에서 출발해 유리 안쪽을 따라 감기며 자란다(벽에 닿으면 안쪽으로 꺾임), 0번은 목을 타고 위로
+    const VINES = Array.from({ length: 8 }, (_, v) => {
+      const pts = []; let x = FX + (v - 3.5) * 0.8, y = BASE - 2, a = -Math.PI / 2 + (v - 3.5) * 0.36, len = v === 0 ? 62 : 30 + rnd() * 24;
+      for (let s = 0; s < len; s += 0.6) {
+        a += Math.sin(s * 0.22 + v * 1.7) * 0.09 * (v === 0 ? 0.3 : 1);
+        if (v === 0 && y < SH + 3) a = -Math.PI / 2 + Math.sin(s * 0.5) * 0.25;
+        let nx = x + Math.cos(a) * 0.6, ny = y + Math.sin(a) * 0.6;
+        if (!inside(nx, ny, 1.5)) { a += (v % 2 ? 1 : -1) * 0.55; nx = x + Math.cos(a) * 0.6; ny = y + Math.sin(a) * 0.6; if (!inside(nx, ny, 1.2)) continue; }
+        if (ny < NK1 + 1) break;
+        x = nx; y = ny; pts.push([x, y]);
+      }
+      return { pts, t0: VINE0 + v * 100, dur: 1100 + rnd() * 300, bud: v > 0 && v < 4 ? DC[v - 1] : null };
+    });
+    // 금: 양옆 비스듬한 벽에서 안쪽으로
+    const CRACKS = Array.from({ length: 10 }, (_, k) => {
+      const sd = k % 2 ? 1 : -1, y0 = lerp(SH + 3, BASE - 3, rnd()), pts = []; let x = FX + sd * hw(y0), y = y0, a = (sd > 0 ? Math.PI : 0) + (rnd() - 0.5) * 1.3;
+      for (let s = 0; s < 5 + rnd() * 7; s++) { a += (rnd() - 0.5) * 1.1; x += Math.cos(a) * 1.3; y += Math.sin(a) * 1.3; pts.push([x, y]); }
+      return { pts, t0: CRACK0 + rnd() * (BOOM - CRACK0 - 250) };
+    });
+    function flask(g, ms) {
+      const crack = cl((ms - CRACK0) / (BOOM - CRACK0)), sx = Math.round(Math.sin(ms * 0.11) * crack * crack * 1.4), sy = Math.round(Math.cos(ms * 0.13) * crack * crack * 0.8);
+      const cx = FX + sx, cy = BY + sy, ly = liqY(ms) + Math.sin(ms / 160) * 0.5 * (1 + flashAt(ms) * 2), col = liqCol(ms), fl = flashAt(ms), glow = cl((ms - GLOW0) / 600);
+      // 뒤쪽 은은한 빛(물이 빛나기 시작하면 강해짐)
+      if (fl > 0 || glow > 0) { g.globalCompositeOperation = "lighter"; const a = 0.25 * fl + 0.35 * glow + 0.25 * crack * (0.6 + 0.4 * Math.sin(ms / 70)), gr = g.createRadialGradient(cx, cy, 0, cx, cy, 34 + crack * 14);
+        gr.addColorStop(0, rgba(col, a)); gr.addColorStop(1, rgba(col, 0)); g.fillStyle = gr; g.fillRect(cx - 50, cy - 50, 100, 100); g.globalCompositeOperation = "source-over"; }
+      // 몸통(삼각) — 안쪽: 물 아래는 물빛(방울 색이 대리석처럼 소용돌이), 위는 유리 속 공기 / 테두리: 유리
+      for (let y = SH; y <= BASE + 1; y++) { const w = hw(y);
+        for (let x = -Math.ceil(w) - 1; x <= Math.ceil(w) + 1; x++) {
+          const X = cx + x, Y = y + sy, ax = Math.abs(x);
+          if (y <= BASE && ax < w - 0.6) {
+            if (Y >= ly) { const deep = (Y - ly) / 14, sh = x < -w + 4 ? 1.15 : 1 - deep * 0.2; let pc = C0;
+              DROPS.forEach((t, i) => { const wv = cl((ms - t - 260) / 420); if (wv > 0) pc = mixc(pc, DC[i], wv * (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(x * 0.34 + y * (0.3 + i * 0.22) + ms / (330 + i * 110) + i * 2.1 + Math.sin(y * 0.5 + ms / 700) * 1.6)))); });
+              pc = mixc(pc, GOLD, glow * (0.55 + 0.45 * Math.sin(x * 0.3 - y * 0.4 + ms / 160)));
+              P(g, rgba(pc.map((v) => Math.min(255, v * sh + glow * 30)), 0.66 + glow * 0.3), X, Y); }
+            else P(g, "rgba(200,235,250,.07)", X, Y);
+          } else if ((y <= BASE && ax < w + 0.6) || (y === BASE + 1 && ax < w + 0.6)) P(g, x < 0 ? "rgba(225,248,255,.95)" : "rgba(140,200,225,.85)", X, Y);
+        } }
+      // 수면 반짝 줄
+      { const Y = Math.round(ly), w = hw(Y - sy); for (let x = -Math.floor(w) + 2; x <= Math.floor(w) - 2; x++) P(g, rgba(col.map((v) => Math.min(255, v + 70)), 0.9), cx + x, Y); }
+      // 목 + 입구 테
+      for (let y = NK1 + sy; y < SH + sy; y++) { P(g, "rgba(225,248,255,.9)", cx - NW, y); P(g, "rgba(140,200,225,.85)", cx + NW, y); P(g, "rgba(200,235,250,.07)", cx - NW + 1, y, NW * 2 - 1, 1); P(g, "rgba(255,255,255,.6)", cx - NW + 1, y); }
+      P(g, "rgba(200,240,255,.95)", cx - NW - 1, NK1 + sy - 2, NW * 2 + 3, 1); P(g, "rgba(230,250,255,.9)", cx - NW - 1, NK1 + sy - 1, NW * 2 + 3, 1); P(g, "rgba(120,180,210,.9)", cx - NW - 1, NK1 + sy, NW * 2 + 3, 1);
+      // 유리 반사: 왼쪽 벽을 따라 긴 빛줄기 + 오른쪽 아래 작은 반짝
+      for (let y = SH + 3; y < BASE - 4; y++) { const w = hw(y); P(g, `rgba(255,255,255,${y < SH + 10 ? 0.45 : 0.75})`, cx - w + 2.5, y + sy); }
+      P(g, "rgba(255,255,255,.7)", cx + hw(BASE - 5) - 4, BASE - 5 + sy, 1, 2); P(g, "rgba(255,255,255,.45)", cx + hw(BASE - 8) - 3, BASE - 8 + sy);
+      // 눈금(mL)
+      for (const [y, L] of [[64, 4], [70, 3], [76, 4], [82, 3]]) { const x0 = cx + hw(y) - 2 - L; P(g, "rgba(255,255,255,.55)", x0, y + sy, L, 1); if (L === 4) P(g, "rgba(255,255,255,.4)", x0 - 2, y + sy - 1, 1, 2); }
+      // 거품: 방울이 떨어질 때·빛날 때 많이
+      const lv = Math.min(1, fl * 1.5 + glow + crack);
+      for (const [ox, ph, v, i] of BUB) {
+        if (i / BUB.length > 0.25 + lv * 0.75) continue;
+        const t = ((ms * v) / 30 + ph) % 1, y = BASE - 1 + sy - t * (BASE - 1 + sy - ly), x = cx + ox * (hw(y - sy) - 2) + Math.sin(ms / 200 + i) * 0.6;
+        if (inside(x - sx, y - sy, 1.5) && y > ly) P(g, "rgba(255,255,255,.75)", x, y);
+      }
+      // 씨앗(바닥) → 금빛으로 갈라짐
+      const sc = cl((ms - SPR0) / 300);
+      const sb = BASE - 3 + sy; P(g, "#5a3a1e", cx - 3, sb, 6, 3); P(g, "#8a5a2e", cx - 2, sb, 3, 1); P(g, "#3a2410", cx - 3, sb + 2, 6, 1); if (sc > 0) P(g, rgba([255, 230, 140], sc), cx, sb - 1, 1, 3);
+      // 덩굴(+잎, 끝에 수상자 색 봉오리)
+      for (const v of VINES) {
+        const u = cl((ms - v.t0) / v.dur), n = Math.floor(v.pts.length * (1 - (1 - u) ** 2)); if (n <= 0) continue;
+        for (let i = 0; i < n; i++) { const [x, y] = v.pts[i]; P(g, i % 3 ? "#3f9a44" : "#2f7a34", x + sx, y + sy); if (i % 9 === 4 && i < n - 2) P(g, "#8ad86a", x + sx + (i % 18 === 4 ? -1 : 1), y + sy - 1); }
+        if (v.bud && u >= 1) { const [x, y] = v.pts[n - 1], b = cl((ms - v.t0 - v.dur) / 300); P(g, rgba(v.bud, 1), x + sx - (b > 0.5 ? 1 : 0), y + sy - 1, b > 0.5 ? 3 : 2, 2); P(g, "#fff8e0", x + sx, y + sy - 1); }
+      }
+      // 금(점점 늘어남)
+      for (const c of CRACKS) { const k = cl((ms - c.t0) / 220); if (k <= 0) continue; const n = Math.ceil(c.pts.length * k); for (let i = 0; i < n; i++) P(g, "rgba(255,255,255,.95)", c.pts[i][0] + sx, c.pts[i][1] + sy); }
+    }
+    // 스포이트: 위에서 내려와 → 고무를 눌러 방울을 맺어 떨어뜨림(셋) → 올라감
+    function pipette(g, ms) {
+      if (ms < PIP0 || ms > PIPOUT + 700) return;
+      const tip = ms < PIPOUT ? lerp(-6, NK1 - 4, ease((ms - PIP0) / 550)) : lerp(NK1 - 4, -30, ease((ms - PIPOUT) / 600)); // 입구 바로 위
+      let sq = 0; for (const t of DROPS) { const e = ms - t + 260; if (e > 0 && e < 360) sq = Math.max(sq, Math.sin((e / 360) * Math.PI)); }
+      P(g, "rgba(200,235,250,.35)", FX - 1, tip - 22, 3, 22); P(g, "rgba(230,250,255,.9)", FX - 1, tip - 22, 1, 22); P(g, "rgba(150,200,220,.9)", FX + 1, tip - 22, 1, 22);
+      P(g, "rgba(230,250,255,.9)", FX, tip, 1, 1);
+      const bw = Math.round(7 - sq * 2); P(g, "#c0303a", FX - Math.floor(bw / 2), tip - 31, bw, 9); P(g, "#e8505a", FX - Math.floor(bw / 2), tip - 31, 2, 8); P(g, "#80202a", FX - 2, tip - 23, 5, 1);
+      // 방울: 맺힘 → 떨어짐 → 물에 닿음
+      DROPS.forEach((t, i) => {
+        const c = DC[i], form = (ms - t + 260) / 260, fall = (ms - t) / 280;
+        if (form > 0 && form < 1) { P(g, rgba(c, 1), FX, tip + 1, 1, 1 + Math.round(form)); }
+        if (fall > 0 && fall < 1) { const y = lerp(tip + 2, liqY(ms), fall * fall); P(g, rgba(c, 1), FX, y, 1, 2); P(g, "rgba(255,255,255,.9)", FX, y, 1, 1);
+          g.globalCompositeOperation = "lighter"; const gl = g.createRadialGradient(FX, y, 0, FX, y, 6); gl.addColorStop(0, rgba(c, 0.6)); gl.addColorStop(1, rgba(c, 0)); g.fillStyle = gl; g.fillRect(FX - 6, y - 6, 12, 12); g.globalCompositeOperation = "source-over"; }
+        const sp = (ms - t - 280) / 360; // 튀는 물
+        if (sp > 0 && sp < 1) for (let k = 0; k < 5; k++) { const a = -Math.PI / 2 + (k - 2) * 0.5, r = sp * 5; P(g, rgba(c, 1 - sp), FX + Math.cos(a) * r, liqY(ms) + Math.sin(a) * r * 1.3 + sp * sp * 4); }
+      });
+    }
+    // ── 쨍! 유리 조각·물방울 ──
+    const SHARDS = Array.from({ length: 60 }, (_, k) => {
+      const onNeck = k > 52, y = onNeck ? lerp(NK1, SH, rnd()) : lerp(SH, BASE, Math.sqrt(rnd())), x = FX + (rnd() < 0.5 ? -1 : 1) * hw(y) * (0.6 + rnd() * 0.4);
+      const a = Math.atan2(y - BY, x - FX) + (rnd() - 0.5) * 0.5, sp = 0.05 + rnd() * 0.11; return { x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 0.06, rot: rnd() * 6, vr: (rnd() - 0.5) * 0.03, L: 2 + Math.floor(rnd() * 3) };
+    });
+    const SPLASH = Array.from({ length: 26 }, () => { const a = -Math.PI / 2 + (rnd() - 0.5) * 2.6, sp = 0.04 + rnd() * 0.08; return { vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, c: DC[Math.floor(rnd() * 3)] }; });
+    function shatter(g, ms) {
+      const t = ms - BOOM; if (t < 0 || t > 1500) return;
+      const G = 0.00016;
+      for (const s of SHARDS) {
+        const x = s.x + s.vx * t, y = s.y + s.vy * t + G * t * t; if (y > H + 4) continue;
+        const a = s.rot + s.vr * t, al = 1 - t / 1500, dx = Math.cos(a), dy = Math.sin(a);
+        for (let i = 0; i < s.L; i++) P(g, i === 0 ? rgba([255, 255, 255], al) : rgba([170, 225, 245], al * 0.85), x + dx * i, y + dy * i);
+        if (Math.floor(t / 60 + s.rot * 3) % 5 === 0) P(g, rgba([255, 255, 255], al), x + 1, y - 1); // 반짝
+      }
+      for (const s of SPLASH) { const x = FX + s.vx * t, y = BY + s.vy * t + G * t * t; if (t < 900) P(g, rgba(s.c, 1 - t / 900), x, y, 2, 1); }
+    }
+    function boomFlash(g, ms) {
+      const t = ms - BOOM; if (t < -120 || t > 500) return;
+      g.globalCompositeOperation = "lighter";
+      const a = t < 0 ? 0.25 * (1 + t / 120) : 0.95 * (1 - t / 500) ** 2, gr = g.createRadialGradient(FX, BY, 0, FX, BY, 140);
+      gr.addColorStop(0, `rgba(255,250,230,${a})`); gr.addColorStop(0.4, `rgba(255,236,190,${a * 0.6})`); gr.addColorStop(1, "rgba(255,236,190,0)"); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+      g.globalCompositeOperation = "source-over";
+    }
+
+    // ── 큰 꽃: 깨진 플라스크에서 솟아 카메라 쪽으로 화면을 덮고 → 물러나 온실 자리에 ──
+    const BIG = [
+      [16, 14, 3.2, 40, 62, 0.5, 1, 140], [70, 8, 3.0, 66, 66, 0.4, 4, 220], [126, 10, 3.1, 126, 65, 0.42, 2, 160], [182, 16, 3.3, 152, 60, 0.55, 3, 260],
+      [40, 52, 3.4, 12, 76, 1.5, 5, 300], [152, 52, 3.4, 182, 74, 1.6, 1, 340], [10, 96, 3.3, -2, 102, 2.1, 3, 380], [64, 100, 3.2, 30, 100, 1.3, 2, 420],
+      [124, 98, 3.2, 164, 102, 1.3, 4, 400], [184, 94, 3.3, 196, 102, 2.2, 0, 360], [96, 50, 3.8, FX, 64, 0.34, 0, 80],
+    ].map(([cx, cy, cs, sx, sy, ss, pi, dl], i) => ({ cx, cy, cs, sx, sy, ss, pi, t0: BOOM - 60 + dl, ph: i * 1.7, bx: FX + (rnd() - 0.5) * 16, by: BY + (rnd() - 0.5) * 14 }));
+    const lgl = (a, b, t) => Math.exp(lerp(Math.log(a), Math.log(b), t));
+    const io = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+    function bigAt(f, ms) {
+      if (ms < SET0) { const u = (ms - f.t0) / GD; if (u <= 0) return null; const e = io(Math.min(1, u)); return [lerp(f.bx, f.cx, e), lerp(f.by, f.cy, e), lgl(0.06, f.cs, e)]; }
+      const e = io((ms - SET0) / SETD), sw = Math.sin(ms / 1100 + f.ph) * 0.8 * Math.sqrt(f.ss) * ease((ms - SET0 - SETD * 0.7) / 500);
+      return [lerp(f.cx, f.sx, e) + sw, lerp(f.cy, f.sy, e), lgl(f.cs, f.ss, e)];
+    }
+    function drawBigs(g, ms, heroes) {
+      const L = []; for (const f of BIG) { const st = bigAt(f, ms); if (st) L.push([st, f]); }
+      L.sort((a, b) => a[0][2] - b[0][2]);
+      let hd = !heroes;
+      for (const [[x, y, S], f] of L) {
+        if (!hd && S > 1.1) { drawHeroes(g, ms); hd = true; }
+        drawFlower(g, x, y, S, f.pi);
+        if (ms < COV && S < 2.4) for (let k = 0; k < 3; k++) { const a = ms / 260 + k * 2.09 + f.ph, rr = S * 15 + 2; g.fillStyle = `rgba(255,240,170,${(0.55 + 0.45 * Math.sin(ms / 90 + k)) * Math.min(1, S * 3)})`; g.fillRect(Math.round(x + Math.cos(a) * rr), Math.round(y + Math.sin(a) * rr * 0.8), 1, 1); }
+      }
+      if (!hd) drawHeroes(g, ms);
+    }
+    // ── 수상자 꽃(방울 색 그대로: 분홍·보라·노랑) ──
+    const POPGAP = 430, HPAL = [0, 4, 1, 5, 3, 2];
+    const heroY = (x) => 51 + Math.min(4, Math.abs(x - FX) / 9);
+    let HEROES = [];
+    function drawHeroes(g, ms) {
+      for (const h of HEROES) {
+        const t = ms - h.t0; if (t <= 0) continue;
+        const base = h.gy - 1, top = Math.round(h.hy) + 3, gu = 1 - (1 - Math.min(1, t / 420)) ** 3, len = Math.round((base - top) * gu);
+        const sway = t > 1300 ? Math.sin(ms / 1100 + h.k * 1.3) * 0.7 : 0;
+        for (let j = 0; j <= len; j++) { const f = j / Math.max(1, base - top), x = h.x + Math.round(sway * f * f); P(g, "#3f8f3c", x, base - j); P(g, "#6cc04a", x + 1, base - j); }
+        for (const [fy, sd] of [[0.3, -1], [0.55, 1]]) {
+          const ly = base - Math.round((base - top) * fy), lu = ease((len - (base - ly)) / 5); if (lu <= 0) continue;
+          const L = Math.round(2 + 6 * lu * h.S);
+          for (let k = 1; k <= L; k++) { const yy = ly - Math.round(Math.sin((k / L) * 3.1) * 1.6) - Math.round(k * 0.35); P(g, k < L * 0.5 ? "#4ea442" : "#86d25e", h.x + (sd > 0 ? 1 : 0) + sd * k, yy); if (k > 1 && k < L) P(g, "#3f8f3c", h.x + (sd > 0 ? 1 : 0) + sd * k, yy + 1); }
+        }
+        if (gu < 1) continue;
+        const hx = h.x + Math.round(sway), bu = (t - 420) / 140, ou = (t - 560) / 440;
+        if (ou <= 0) { const sh = Math.round(Math.sin(t / 30) * (bu > 0.5 ? 1 : 0)), pc = PALS[h.pi]; P(g, "#3f8f3c", hx - 1, h.hy + 1, 3, 2); P(g, pc[2], hx - 1 + sh, h.hy - 2, 3, 3); P(g, pc[1], hx + sh, h.hy - 3, 1, 2); P(g, pc[4], hx + 1 + sh, h.hy - 1); continue; }
+        const pop = Math.max(0, Math.sin(Math.min(1, Math.max(0, (ms - h.pt0) / 320)) * Math.PI));
+        const S = Math.max(0.06, h.S * backOut(Math.min(1, ou)) * (1 + 0.1 * pop)), sp = sprite(S, h.pi), hh = Math.min(sp.cv.height, sp.oy * 2 + 1);
+        g.drawImage(sp.cv, 0, 0, sp.cv.width, hh, Math.round(hx - sp.ox), Math.round(h.hy - sp.oy), sp.cv.width, hh);
+        if (ou < 1.6) { g.globalCompositeOperation = "lighter"; const a = 0.55 * (1 - Math.min(1, ou / 1.6)), gl = g.createRadialGradient(hx, h.hy, 0, hx, h.hy, 22 * h.S); gl.addColorStop(0, `rgba(255,240,200,${a})`); gl.addColorStop(1, "rgba(255,240,200,0)"); g.fillStyle = gl; g.fillRect(hx - 24, h.hy - 24, 48, 48); g.globalCompositeOperation = "source-over"; }
+      }
+    }
+    function heroBursts(g, ms) {
+      for (const h of HEROES) {
+        const t = ms - h.t0 - 560; if (t <= 0 || t > 1300) continue;
+        const pc = PALS[h.pi];
+        for (let k = 0; k < 14; k++) { const a = (k / 14) * 6.283 + h.k, v = 0.035 + ((k * 7) % 5) * 0.008, x = h.x + Math.cos(a) * v * t + Math.sin(t / 120 + k) * 1.5, y = h.hy + Math.sin(a) * v * t * 0.8 + 0.000045 * t * t; g.globalAlpha = Math.max(0, 1 - t / 1300); P(g, k % 3 ? pc[2] : pc[1], x, y, k % 2 ? 2 : 1, 1); }
+        g.globalAlpha = 1;
+        const u = t / 500; if (u < 1) { g.strokeStyle = `rgba(255,236,170,${(1 - u) * 0.8})`; g.lineWidth = 1; g.beginPath(); g.ellipse(h.x, h.hy, 4 + u * 20 * h.S, (4 + u * 20 * h.S) * 0.8, 0, 0, 6.283); g.stroke(); }
+      }
+    }
+
+      // ── 들판: 하늘·구름 → 언덕 → 겹꽃 들판(멀수록 작게) → 큰 꽃 11송이 ──
+      const farR = Array.from({ length: W }, (_, x) => Math.round(66 + 2.6 * Math.sin(x * 0.05 + 0.4) + 1.8 * Math.sin(x * 0.13 + 1.3)));
+      const nearR = Array.from({ length: W }, (_, x) => Math.round(77 + 2.2 * Math.sin(x * 0.07 + 2.2) + 1.3 * Math.sin(x * 0.19)));
+      const FIELD = [];
+      for (let i = 0; i < 260; i++) {
+        const x = -4 + rnd() * (W + 8), xi = Math.max(0, Math.min(W - 1, Math.round(x))), y = farR[xi] + 2 + rnd() * (H - farR[xi]), S = 0.14 + ((y - 64) / 44) * 0.55 + rnd() * 0.06;
+        if (x > 48 && x < 144 && y > 80) continue; // 수상자·이름표 자리는 비운다
+        FIELD.push([x, y, S, Math.floor(rnd() * PALS.length)]);
+      }
+      FIELD.sort((a, b) => a[1] - b[1]);
+      const TUFT = Array.from({ length: 140 }, () => { const x = Math.floor(rnd() * W); return [x, nearR[x] + 3 + Math.floor(rnd() * (H - nearR[x] - 4))]; });
+      const CLOUDS = [[24, 41, 1], [104, 35, 0.85], [158, 46, 1.1]];
+      const BUTTER = [[30, 76, 0, "#fff6d8"], [164, 72, 2.1, "#ffd84a"], [58, 64, 4.2, "#ffb0cc"], [136, 60, 1.3, "#c8e8ff"]];
+      const PETALS = Array.from({ length: 48 }, () => [rnd() * W, rnd() * H, 0.5 + rnd() * 0.7, rnd() * 6, rnd() < 0.6 ? 0 : 2]);
+      const [grainC, gcx] = mk(); // 그림책 종이 결
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const r = rnd(); if (r < 0.05) { gcx.fillStyle = "rgba(110,80,40,.05)"; gcx.fillRect(x, y, 1, 1); } else if (r > 0.95) { gcx.fillStyle = "rgba(255,255,255,.06)"; gcx.fillRect(x, y, 1, 1); } }
+      function cloud(g, x, y, s) {
+        const B = [[0, 0, 5], [6, -3, 6], [13, -1, 5], [7, 2, 5], [-5, 2, 3.5], [18, 2, 3.5]];
+        for (const [col, oy] of [["#d6e6f6", 1.5], ["#ffffff", 0]]) for (const [dx, dy, r] of B) { const R = r * s; for (let yy = -Math.floor(R); yy <= R; yy++) { const w = Math.sqrt(Math.max(0, R * R - yy * yy)); if (w >= 0.5) P(g, col, x + dx * s - w, y + dy * s + yy + oy, Math.round(w * 2), 1); } }
+      }
+      let meadC = null;
+      function buildMeadow() {
+        let m; [meadC, m] = mk();
+        for (let x = 0; x < W; x++) { P(m, "#a8d69c", x, farR[x], 1, H - farR[x]); P(m, "#ccecb4", x, farR[x]); }
+        for (let x = 0; x < W; x++) { P(m, "#7cc46a", x, nearR[x], 1, H - nearR[x]); P(m, "#a8de86", x, nearR[x]); }
+        const fg = m.createLinearGradient(0, 80, 0, H); fg.addColorStop(0, "rgba(40,110,50,0)"); fg.addColorStop(1, "rgba(40,110,50,.32)"); m.fillStyle = fg; m.fillRect(0, 80, W, H - 80);
+        m.fillStyle = "#5aa84e"; for (const [x, y] of TUFT) { m.fillRect(x, y, 1, 1); m.fillRect(x + 2, y, 1, 1); m.fillRect(x + 1, y - 1, 1, 1); }
+        for (const [x, y, S, pi] of FIELD) { if (S < 0.3) { P(m, "#3f8f3c", x, y + 1, 1, 3); bloom(m, x, y, 1.2 + S * 5, FL[pi], 1); } else drawFlower(m, x, y, S, pi); } // 아주 먼 꽃은 작은 다섯잎 꽃으로
+      }
+      function world(g, ms, noBig) {
+        const sk = g.createLinearGradient(0, 0, 0, 78); sk.addColorStop(0, "#6aa4e4"); sk.addColorStop(0.55, "#bfe0f6"); sk.addColorStop(1, "#ffe6d2"); g.fillStyle = sk; g.fillRect(0, 0, W, H);
+        g.globalCompositeOperation = "lighter";
+        const hg = g.createRadialGradient(FX, FY, 0, FX, FY, 60); hg.addColorStop(0, "rgba(255,236,196,.5)"); hg.addColorStop(1, "rgba(255,236,196,0)"); g.fillStyle = hg; g.fillRect(0, 0, W, H);
+        g.globalCompositeOperation = "source-over";
+        for (const [x0, y, s] of CLOUDS) cloud(g, ((x0 + 25 + ms * 0.0025 * s) % (W + 50)) - 25, y, s); // 천천히 흘러 화면 밖으로 나가면 반대편에서 다시
+        if (!meadC) buildMeadow();
+        g.drawImage(meadC, 0, 0);
+        if (!noBig) drawBigs(g, ms, true);
+        for (const [bx, by, ph, c] of BUTTER) { // 나비 넷
+          const x = Math.round(bx + Math.sin(ms / 1500 + ph) * 12), y = Math.round(by + Math.sin(ms / 640 + ph * 2) * 4);
+          P(g, "#5a3a2a", x, y - 1, 1, 2);
+          if (Math.floor(ms / 110 + ph * 5) % 2) { P(g, c, x - 2, y - 3, 2, 2); P(g, c, x + 1, y - 3, 2, 2); } else { P(g, c, x - 2, y - 1, 2, 1); P(g, c, x + 1, y - 1, 2, 1); }
+        }
+        g.drawImage(grainC, 0, 0);
+      }
+      // 꽃이 화면을 다 덮는 순간: 가운데서 따뜻한 빛이 번졌다 걷힌다
+      function coverGlow(g, ms) {
+        const u = (ms - COV + 320) / 700; if (u <= 0 || u >= 1) return;
+        g.globalCompositeOperation = "lighter"; const a = 0.38 * Math.sin(u * Math.PI), gl = g.createRadialGradient(FX, 54, 0, FX, 54, 120);
+        gl.addColorStop(0, `rgba(255,246,220,${a})`); gl.addColorStop(1, "rgba(255,246,220,0)"); g.fillStyle = gl; g.fillRect(0, 0, W, H); g.globalCompositeOperation = "source-over";
+      }
+    // ── 실험실 장면(깨지기 전까지) ──
+    const MOTES = Array.from({ length: 24 }, () => [rnd() * W, rnd() * H, 0.4 + rnd(), rnd() * 6]);
+    function lab(g, ms) {
+      g.drawImage(labC, 0, 0);
+      const k = lampK(ms);
+      // 어둠: 조명이 켜지기 전엔 깜깜(벽은 거의 안 보임) → 켜지면 플라스크 둘레만 밝다
+      g.fillStyle = `rgba(2,4,10,${lerp(0.78, 0.38, k)})`; g.fillRect(0, 0, W, H);
+      lamp(g, k);
+      if (ms < BOOM) { flask(g, ms); pipette(g, ms); }
+      else { for (let i = 0; i < 9; i++) P(g, "rgba(170,225,245,.75)", FX - 20 + i * 5 + (i % 3), DESK - 1 - (i % 2), 2 + (i % 2), 1); } // 책상에 남은 유리 부스러기
+      // 조명 속 먼지
+      if (k > 0) { g.globalCompositeOperation = "lighter"; for (const [x0, y0, v, ph] of MOTES) { const x = (x0 + ms * 0.004 * v) % W, y = (y0 + Math.sin(ms / 1700 + ph) * 5) % H, near = Math.max(0, 1 - Math.hypot(x - 110, y - 66) / 60), a = near * k * (0.4 + 0.4 * Math.sin(ms / 400 + ph * 3)); if (a > 0.03) { g.fillStyle = `rgba(255,240,200,${a.toFixed(3)})`; g.fillRect(Math.round(x), Math.round(y), 1, 1); } } g.globalCompositeOperation = "source-over"; }
+    }
+    // 스프라이트 미리 그리기
+    const WARM = [];
+    { const seen = new Set(), add = (S, pi) => { const k = pi * 1000 + qS(S); if (!seen.has(k)) { seen.add(k); WARM.push([S, pi]); } };
+      for (let i = 0; i <= 100; i++) for (const f of BIG) add(lgl(0.06, f.cs, io(i / 100)), f.pi);
+      for (let i = 0; i <= 100; i++) for (const f of BIG) add(lgl(f.cs, f.ss, io(i / 100)), f.pi); }
+    let warmI = 0;
+    const warm = () => { const t = Date.now(); while (warmI < WARM.length && Date.now() - t < 3) sprite(...WARM[warmI++]); if (warmI >= WARM.length && !meadC) buildMeadow(); };
+
+    return {
+      cast: { ground: GY, at: CAST, walk: 900, from: "sides", origin: { x: FX, y: FY }, popGap: POPGAP,
+        originOf: (x) => ({ x, y: heroY(x) }),
+        onSlots: (sl) => {
+          const xs = sl.filter((q) => !q.back).map((q) => q.x).sort((a, b) => a - b), gap = xs.length > 1 ? Math.min(...xs.slice(1).map((x, i) => x - xs[i])) : 40, S = Math.max(0.5, Math.min(0.9, gap / 30));
+          HEROES = [...sl].sort((a, b) => a.x - b.x).map((q, k) => ({ k, x: q.x, gy: GY + q.y, hy: heroY(q.x) + (q.back ? -4 : 0), S: q.back ? S * 0.85 : S, pi: HPAL[k % HPAL.length], t0: CAST + q.delay - 1000, pt0: CAST + q.delay }));
+          for (const h of HEROES) for (let i = 0; i <= 24; i++) WARM.push([Math.max(0.06, h.S * backOut(i / 24)), h.pi]);
+        } },
+      title: { color: "#f2fbff", shadow: "#0a1c2c", glow: "#7ad0ff88" },
+      back(g, ms) {
+        if (ms > 500 && ms < BOOM) warm();
+        if (ms < COV - 250) { lab(g, ms); drawBigs(g, ms); shatter(g, ms); boomFlash(g, ms); return; }
+        if (ms < COV + 50) { lab(g, ms); g.globalAlpha = ease((ms - COV + 250) / 300); world(g, ms, true); g.globalAlpha = 1; drawBigs(g, ms); coverGlow(g, ms); return; }
+        world(g, ms); coverGlow(g, ms);
+      },
+      front(g, ms) {
+        heroBursts(g, ms);
+        const a = ease((ms - SET0 - 200) / 600); if (a <= 0) return;
+        for (const [x0, y0, v, ph, k] of PETALS) { const x = Math.round(((x0 + ms * 0.006 * v) % W) + Math.sin(ms / 500 + ph) * 2), y = Math.round((y0 + ms * 0.009 * v) % H); g.fillStyle = k ? `rgba(255,255,255,${a * 0.9})` : `rgba(255,150,190,${a})`; g.fillRect(x, y, Math.floor(ms / 300 + ph) % 2 ? 2 : 1, 1); }
+      },
+    };
+  },
+
   // [16 언 땅을 깨우는 햇살] 눈 덮인 언 들판(눈 더미 결·얼어붙은 웅덩이) → 언덕 너머로 낮은 봄 해가 떠올라 햇살이 들판에 닿는다
   // → 얼음·눈에 금이 퍼진다 → 눈이 가운데부터 녹아 젖은 흙 이랑과 물웅덩이가 드러나고 김이 오른다 → 이랑마다 새싹이 흙 둔덕 → 굽은 줄기 → 떡잎 → 본잎 순서로 돋는다
   // → 풀이 번지고 언덕에 나무가 하나씩 솟아 숲이 된다 → 수상자가 새싹처럼 땅에서 솟아오른다(15명)
