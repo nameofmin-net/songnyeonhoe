@@ -2442,6 +2442,7 @@ function showRanking(title, before, after) {
 
 // ---------- 🏃 테이블 달리기: 테이블마다 한 레인, 평균 터치 수만큼 달려 나간다 ----------
 var raceSt = { r: null, tick: 0, ended: "" };
+const RACE_GLIDE = 5; // 달리는 중 주자가 새 자리까지 가는 시간(초) = 폰이 걸음을 모아 보내는 간격
 // 픽셀 흙먼지 한 덩이(9×8, 밝은 윗면·그늘진 아랫면)
 const DUST_PX = ["...aaa...", ".aabbaa..", "abbbbbaa.", "abbbbbbba", "acbbbbbba", "accbbbcca", ".acccccc.", "..aaaaa.."];
 const DUST_URL = (() => { const pal = { a: "#c9a77c", b: "#f4e6cc", c: "#e0c49c" }, c = document.createElement("canvas"); c.width = 9; c.height = 8; const g = c.getContext("2d"); DUST_PX.forEach((row, y) => [...row].forEach((ch, x) => { if (pal[ch]) { g.fillStyle = pal[ch]; g.fillRect(x, y, 1, 1); } })); return c.toDataURL(); })();
@@ -2486,6 +2487,9 @@ function applyRace(r) {
   const order = lanes.map((l) => l.t).sort((a, b) => avg(b) - avg(a));
   el.querySelectorAll(".rv-run").forEach((rn, i) => {
     const t = rn.dataset.t, p = Math.min(1, avg(t) / goal), tt = (i + 0.5) / n, x = XL(tt) + (XR(tt) - XL(tt)) * (0.07 + 0.86 * p);
+    // 폰은 걸음을 5초마다 모아 보낸다(joinform flush) → 달리는 동안은 새 자리까지 5초에 걸쳐 같은 빠르기로 달려가게(다음 묶음이 올 즈음 도착해 멈춤 없이 이어 달림)
+    // 결과가 나오면 남은 거리를 짧게 마저 달려 멈추고, 대기 중엔 바로 출발선에
+    rn.style.transition = r2.phase === "run" ? `left ${RACE_GLIDE}s linear` : r2.phase === "end" ? "left 1.4s cubic-bezier(.2,.7,.3,1)" : "none";
     rn.style.left = (x / 10).toFixed(2) + "%";
     rn.classList.toggle("lead", avg(t) > 0 && order[0] === t);
   });
