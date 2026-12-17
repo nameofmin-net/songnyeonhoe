@@ -1271,6 +1271,14 @@ function spriteImage(st, dir, step, cache) {
 }
 // 여러 줄이면 가장 긴 줄 기준으로 글자 크기
 const fitL = (t, max, w) => Math.min(max, w / Math.max(1, ...String(t).split("\n").map((l) => [...l].length))).toFixed(2) + "cqw";
+// 공로상 설명 타이틀: 두 줄까지만. 나눠 쓴 줄(\n)은 줄마다 한 줄에 다 들어가게, 안 나눈 긴 문장은 두 줄로 나뉠 만큼만 글자를 줄인다(최대 max cqw, 폭 w cqw)
+const dtMeasure = document.createElement("canvas").getContext("2d");
+function fitDt(t, max = 4.2, w = 84) {
+  dtMeasure.font = `900 100px ${getComputedStyle(document.body).fontFamily}`;
+  const ls = String(t).split("\n"), em = (s) => dtMeasure.measureText(s).width / 100 || [...s].length;
+  const need = ls.length > 1 ? Math.max(...ls.map(em)) : em(ls[0]) / 1.8; // 한 줄짜리는 균형 있게 두 줄로 나뉠 여유(1.8)
+  return Math.min(max, (w / need) * 0.97).toFixed(2) + "cqw";
+}
 function fillShow(sh) {
   const n = sh.people.length, ph = n <= 6 ? 10 : n <= 12 ? 8 : n <= 24 ? 6.5 : 5, pf = n <= 6 ? 1.4 : n <= 12 ? 1.3 : n <= 24 ? 1.15 : 1.05;
   showCard.style.setProperty("--ph", ph + "cqh"); showCard.style.setProperty("--pf", pf + "cqw");
@@ -1284,22 +1292,22 @@ function fillShow(sh) {
     walkers = []; cancelAnimationFrame(walkRaf); walkRaf = 0; return;
   }
   if (sh.kind === "longsvc") {
-    // 🎖 장기근속상: ① 장기근속상(작게) + "3년 장기근속상" ② 같은 제목 + 상금 + 수상자
-    // 공로상과 같은 틀: ① [N년 장기근속상 | 2026 | U PLEAT 장기근속상] 블록 ② 칩(N년 장기근속상) + 상금(크게) + 수상자
-    const bigT = sh.years && !sh.title.includes(sh.years) ? `${sh.years} ${sh.title}` : sh.title, CH = "장기근속상";
+    // 🎖 장기근속상: ① "3년 장기근속상"(작은 칩 없이 상 이름만) ② 같은 제목 + 상금 + 수상자 ③ 칩(N년 장기근속상) + 설명 타이틀 + 설명
+    const bigT = sh.years && !sh.title.includes(sh.years) ? `${sh.years} ${sh.title}` : sh.title;
     showCard.innerHTML = `
-    <div class="mm mm-0"><div class="chips"><span class="chip">${CH}</span></div><div class="lk"><div class="lk-big">${esc(bigT)}</div></div></div>
-    <div class="mm mm-1"><div class="chips"><span class="chip">${CH}</span></div><div class="mm-proj" style="font-size:${fit(bigT, 5, 60)}">${esc(bigT)}</div>${sh.prize ? `<div class="sh-prize ls-prize">상금 : ${esc(sh.prize)}</div>` : ""}${pplHTML}</div>
+    <div class="mm mm-0"><div class="lk"><div class="lk-big">${esc(bigT)}</div></div></div>
+    <div class="mm mm-1"><div class="mm-proj" style="font-size:${fit(bigT, 5, 60)}">${esc(bigT)}</div>${sh.prize ? `<div class="sh-prize ls-prize">상금 : ${esc(sh.prize)}</div>` : ""}${pplHTML}</div>
     <div class="mm mm-2"><div class="chips"><span class="chip">${esc(bigT)}</span></div>${sh.descTitle ? `<div class="mm-dt dt-fix">${esc(sh.descTitle)}</div>` : ""}${sh.desc ? `<p class="mm-desc${sh.desc.length > 200 ? " long" : ""}">${esc(sh.desc)}</p>` : ""}</div>`;
     walkers = []; cancelAnimationFrame(walkRaf); walkRaf = 0; return;
   }
-  // ① 프로젝트 공로상(작게) + 상 이름 ② 상 이름(작게) + 프로젝트 + 수상자 ③ 상 이름·프로젝트(작게) + 설명 타이틀 + 설명
+  // ① 프로젝트 공로상(작게) + 상 이름 ② 상 이름(작게) + 프로젝트 + 수상자
+  // ③ 파란 칩(프로젝트명)은 무대 위 빨간 휘장에 고정, 설명 타이틀(최대 두 줄)·설명은 정해진 높이에서부터 아래로(.pin)
   showCard.innerHTML = `
     <div class="mm mm-0"><div class="chips"><span class="chip">프로젝트 공로상</span></div><div class="lk"><div class="lk-big">${esc(sh.title)}</div></div></div>
     <div class="mm mm-1"><div class="chips"><span class="chip">${esc(sh.title)}</span></div>${sh.sub ? `<div class="mm-proj" style="font-size:${fit(sh.sub, 6, 80)}">${esc(sh.sub)}</div>` : ""}
       <div class="ppl">${sh.people.filter((id) => ALL[id]).map((id) => `<div class="pp" data-id="${id}"><div class="bub"></div><div class="emo"></div><canvas width="${SW}" height="${SH}"></canvas><b>${esc(ALL[id].name)}${ALL[id].rank ? `<small>${ALL[id].rank}</small>` : ""}</b></div>`).join("")}</div></div>
-    <div class="mm mm-2"><div class="chips"><span class="chip">프로젝트 공로상</span>${sh.sub ? `<span class="chip line">${esc(sh.sub)}</span>` : ""}</div>
-      ${sh.descTitle ? `<div class="mm-dt dt-fix">${esc(sh.descTitle)}</div>` : sh.desc ? "" : `<div class="mm-dt" style="font-size:${fit(sh.sub || sh.title, 5.6, 84)}">${esc(sh.sub || sh.title)}</div>`}${sh.desc ? `<p class="mm-desc${sh.desc.length > 200 ? " long" : ""}">${esc(sh.desc)}</p>` : ""}</div>`;
+    <div class="mm mm-2 pin"><div class="chips"><span class="chip">${esc(sh.sub || "프로젝트 공로상")}</span></div>
+      ${sh.descTitle ? `<div class="mm-dt dt-fix" style="font-size:${fitDt(sh.descTitle)}">${esc(sh.descTitle)}</div>` : sh.desc ? "" : `<div class="mm-dt" style="font-size:${fitDt(sh.title)}">${esc(sh.title)}</div>`}${sh.desc ? `<p class="mm-desc${sh.desc.length > 200 ? " long" : ""}">${esc(sh.desc)}</p>` : ""}</div>`;
   walkers = []; cancelAnimationFrame(walkRaf); walkRaf = 0;
 }
 // ---------- 시상 배경: 픽셀아트 무대(트러스 조명·무빙 라이트·LED 월·커튼·마루·관객석) ----------
@@ -1310,34 +1318,126 @@ const pixCv = showEl.querySelector(".sh-pix"), stageBg = createStage(pixCv);
 const giftMaster = createGiftMaster(showEl);
 function startPix() { giftMaster.stop(); stageBg.start(); stageBg.powerOn(380); }
 function stopPix() { giftMaster.stop(); stageBg.stop(); }
-// 수상자들이 양옆에서 걸어 나와 자기 자리(일정한 간격)에 서고, 기뻐하며 대사·이모티콘을 반복한다
+// 수상자 입장 모션: 사람마다 제각각(덤블링·깡충·옆돌기·앞구르기·질주 후 미끄럼 정지·빙글빙글·하늘에서 착지·문워크·백덤블링).
+// 목록을 섞어 왼쪽부터 차례로 나눠 주므로 옆 사람끼리는 겹치지 않는다. 끝나면 모두 자기 자리에 정면으로 선다.
+const ENTRANCES = { tumble: 1.15, hop: 1.1, cartwheel: 1.1, roll: 1.15, dash: 0.9, spin: 1, drop: 1, moon: 1.15, backflip: 1.35 }; // 값 = 입장 시간 배수
+const enClamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v), enSeg = (u, a, b) => enClamp((u - a) / (b - a)); // enSeg: u가 a~b 구간을 지나는 정도(0→1)
+const enOut = (k) => 1 - (1 - k) ** 3, enIn = (k) => k * k, enIO = (k) => k * k * (3 - 2 * k);
+const enSquash = (k, amt = 0.28) => { const s = Math.sin(Math.PI * enClamp(k)) * amt; return [1 + s * 0.6, 1 - s]; }; // 착지 순간 납작해졌다 돌아옴
+// 진행도 u(0→1)일 때의 자세: x(자리 기준 px)·y(위가 -)·r(회전°)·sx·sy(늘림)·dir(0 정면·1 뒤·2 옆)·step(걸음)·flip(좌우 반전)·trail/burst(먼지)
+function enterPose(w, u, t) {
+  const D = w.from, s = D < 0 ? 1 : -1, h = w.h;
+  const P = { x: D * (1 - u), y: 0, r: 0, sx: 1, sy: 1, dir: 2, step: Math.floor(t * 12) % 4, flip: s < 0 };
+  const front = () => { P.dir = 0; P.step = 0; P.flip = false; };
+  switch (w.mv) {
+    case "tumble": { // 달려오다 앞으로 공중제비 두 바퀴(덤블링) → 착지
+      const a = enSeg(u, 0, 0.4), b = enSeg(u, 0.4, 0.88);
+      P.x = D * (u < 0.4 ? 1 - a * 0.45 : 0.55 * (1 - b));
+      if (u >= 0.4 && u < 0.88) { const k = (b * 2) % 1; P.y = -Math.sin(Math.PI * k) * h * 0.55; P.r = s * 720 * b; P.step = 0; P.sx = P.sy = 0.9; }
+      if (u >= 0.88) { front(); [P.sx, P.sy] = enSquash(enSeg(u, 0.88, 1)); P.burst = true; }
+      break;
+    }
+    case "hop": { // 깡충깡충 크게 뛰어 들어와 자리에 착지
+      const n = Math.abs(D) > w.cw * 0.3 ? 4 : 3, a = enSeg(u, 0, 0.88), k = (a * n) % 1, near = Math.min(k, 1 - k);
+      P.x = D * (1 - a);
+      if (u < 0.88) { P.y = -Math.sin(Math.PI * k) * h * 0.5; P.step = near > 0.15 ? 1 : 0; if (near < 0.1) { const q = 1 - near / 0.1; P.sx = 1 + 0.1 * q; P.sy = 1 - 0.16 * q; } }
+      else { front(); [P.sx, P.sy] = enSquash(enSeg(u, 0.88, 1)); }
+      break;
+    }
+    case "cartwheel": { // 옆돌기: 정면 모습 그대로 바퀴처럼 돌며 들어온다(머리가 바닥을 스치듯)
+      const a = enSeg(u, 0, 0.9), turns = Math.max(1, Math.min(4, Math.round(Math.abs(D) / (h * 2.6))));
+      P.x = D * (1 - a); front();
+      P.r = s * 360 * turns * a; P.y = -Math.abs(Math.sin(Math.PI * turns * a)) * h * 0.08;
+      if (u >= 0.9) [P.sx, P.sy] = enSquash(enSeg(u, 0.9, 1), 0.15);
+      break;
+    }
+    case "roll": { // 뛰어오다 몸을 공처럼 말아 앞구르기 → 톡 튀어 일어선다
+      const a = enSeg(u, 0, 0.32), b = enSeg(u, 0.32, 0.84);
+      P.x = D * (u < 0.32 ? 1 - a * 0.35 : 0.65 * (1 - b));
+      if (u >= 0.32 && u < 0.84) { const k = 1 - 0.38 * Math.min(1, b / 0.1, (1 - b) / 0.1); P.sx = P.sy = k; P.r = s * 720 * enIO(b); P.y = h * 0.06 * (1 - k) / 0.38; P.step = 0; }
+      if (u >= 0.84) { front(); P.y = -Math.sin(Math.PI * enSeg(u, 0.84, 1)) * h * 0.3; }
+      break;
+    }
+    case "dash": { // 몸을 앞으로 기울이고 전력 질주 → 끼익, 뒤로 젖히며 미끄러져 멈춤(먼지)
+      const a = enSeg(u, 0, 0.5), b = enSeg(u, 0.5, 1);
+      P.x = D * (u < 0.5 ? 1 - a * 0.82 : 0.18 * (1 - enOut(b)));
+      if (u < 0.5) { P.step = Math.floor(t * 20) % 4; P.r = s * 12; }
+      else { P.step = 0; P.r = -s * 18 * (1 - b) ** 1.5; P.trail = b < 0.6; if (b > 0.85) front(); }
+      break;
+    }
+    case "spin": { // 빙글빙글(옆·앞·옆·뒤) 돌며 통통 튀어 들어온다
+      const a = enSeg(u, 0, 0.9), f = Math.floor(t * 11) % 4;
+      P.x = D * (1 - a); P.y = -Math.abs(Math.sin(Math.PI * 3 * a)) * h * 0.2; P.step = 0; P.dir = [2, 0, 2, 1][f]; P.flip = f === 2;
+      if (u >= 0.9) front();
+      break;
+    }
+    case "drop": { // 하늘에서 한 바퀴 돌며 뚝 → 쿵 착지(납작·먼지) → 통 튀었다 선다
+      P.x = 0; front();
+      if (u < 0.5) { const a = enSeg(u, 0, 0.5); P.y = w.sky * (1 - enIn(a)); P.r = s * 360 * a; }
+      else if (u < 0.62) { [P.sx, P.sy] = enSquash(enSeg(u, 0.5, 0.62), 0.4); P.burst = true; }
+      else if (u < 0.84) P.y = -Math.sin(Math.PI * enSeg(u, 0.62, 0.84)) * h * 0.35;
+      else { P.y = -Math.sin(Math.PI * enSeg(u, 0.84, 1)) * h * 0.08; }
+      break;
+    }
+    case "moon": { // 문워크: 뒤를 보고 걷는 척 미끄러져 들어와서 → 빙그르 돌아 정면
+      const a = enSeg(u, 0, 0.84), c = enSeg(u, 0.84, 1);
+      P.x = D * (1 - a); P.flip = s > 0; P.step = 3 - (Math.floor(t * 7) % 4);
+      if (u >= 0.84) { P.y = -Math.sin(Math.PI * c) * h * 0.2; P.step = 0; if (c < 0.35) P.dir = 1; else if (c < 0.7) P.flip = s < 0; else front(); }
+      break;
+    }
+    case "backflip": { // 걸어 들어와 자리에서 움찔(웅크림) → 제자리 백덤블링 → 착지
+      const a = enSeg(u, 0, 0.5), c = enSeg(u, 0.6, 0.88);
+      P.x = D * (1 - a);
+      if (u >= 0.5 && u < 0.6) { front(); const k = enSeg(u, 0.5, 0.6); P.sx = 1 + 0.1 * k; P.sy = 1 - 0.2 * k; }
+      else if (u >= 0.6 && u < 0.88) { P.step = 0; P.y = -Math.sin(Math.PI * c) * h * 0.85; P.r = -s * 360 * enIO(c); P.sx = P.sy = 0.92; }
+      else if (u >= 0.88) { front(); [P.sx, P.sy] = enSquash(enSeg(u, 0.88, 1)); P.burst = true; }
+      break;
+    }
+  }
+  return P;
+}
+// 발밑 먼지(픽셀 조각): 줄(.ppl) 안에 발 위치 기준으로 잠깐 띄웠다 지운다
+function puffDust(w, n, x) {
+  const host = w.el.parentElement; if (!host) return;
+  const fx = w.el.offsetLeft + w.el.offsetWidth / 2 + x, fy = w.el.offsetTop + w.cv.offsetHeight, back = w.from < 0 ? -1 : 1;
+  for (let i = 0; i < n; i++) {
+    const d = document.createElement("i"); d.className = "sh-dust";
+    const dx = n > 1 ? (i % 2 ? 1 : -1) * (0.8 + Math.random() * 2.6) : back * (0.6 + Math.random() * 1.6);
+    d.style.cssText = `left:${(fx + (Math.random() - 0.5) * w.h * 0.25).toFixed(1)}px;top:${fy.toFixed(1)}px;--dx:${dx.toFixed(2)}cqh`;
+    host.appendChild(d); setTimeout(() => d.remove(), 650);
+  }
+}
+// 수상자들이 저마다 다른 동작으로 들어와 자기 자리(일정한 간격)에 서고, 기뻐하며 대사·이모티콘을 반복한다
 function startWalkers(quiet = false, say = HAPPY, emo = HAPPY_EMO) {
-  const cardR = showCard.getBoundingClientRect();
+  const cardR = showCard.getBoundingClientRect(), topY = showEl.getBoundingClientRect().top;
   const els = [...showCard.querySelectorAll(".pp")];
+  const deck = Object.keys(ENTRANCES);
+  for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
   walkers = els.map((el, i) => {
+    const cv = el.querySelector("canvas"); el.style.transform = ""; cv.style.transform = "";
     const r = el.getBoundingClientRect(), cx = r.left + r.width / 2 - cardR.left, fromLeft = cx < cardR.width / 2;
     const dist = fromLeft ? cx + r.width : cardR.width - cx + r.width;
-    const id = +el.dataset.id;
-    return { el, id, st: styleOf(id), cache: new Map(), g: el.querySelector("canvas").getContext("2d"), bub: el.querySelector(".bub"), emo: el.querySelector(".emo"),
-      x: fromLeft ? -dist : dist, from: fromLeft ? -dist : dist, delay: 0.15 + i * Math.min(0.28, 2.2 / Math.max(1, els.length)), dur: 1.3 + Math.abs(dist) / cardR.width * 1.4,
-      t: 0, arrived: false, next: 1 + Math.random() * 2, hop: 0, frameKey: "" };
+    const id = +el.dataset.id, mv = (el.dataset.mv = deck[i % deck.length]);
+    return { el, cv, id, st: styleOf(id), cache: new Map(), g: cv.getContext("2d"), bub: el.querySelector(".bub"), emo: el.querySelector(".emo"),
+      mv, h: cv.offsetHeight, cw: cardR.width, sky: -(cv.getBoundingClientRect().bottom - topY + 20),
+      x: fromLeft ? -dist : dist, from: fromLeft ? -dist : dist, delay: 0.15 + i * Math.min(0.28, 2.2 / Math.max(1, els.length)),
+      dur: mv === "drop" ? 1.9 : Math.max(1.5, Math.min(3, (1.3 + Math.abs(dist) / cardR.width * 1.4) * ENTRANCES[mv])),
+      t: 0, arrived: false, next: 1 + Math.random() * 2, hop: 0, frameKey: "", tf: "" };
   });
   let last = performance.now();
   const tick = (ms) => {
     const dt = Math.min(0.05, (ms - last) / 1000); last = ms;
-    let anyWalking = false;
     for (const w of walkers) {
       w.t += dt;
-      const u = Math.max(0, Math.min(1, (w.t - w.delay) / w.dur));
-      let dir = 2, step = 0, flip = w.from > 0, bob = 0;
+      const u = enClamp((w.t - w.delay) / w.dur);
+      let P, bob = 0;
       if (u < 1) {
-        anyWalking = true;
-        w.x = w.from * (1 - u);
-        step = u > 0 ? Math.floor(w.t * 8) % 4 : 0;
-        bob = step % 2 ? -1 : 0;
+        P = enterPose(w, u, w.t);
+        if (P.trail && w.t - (w.puffAt || 0) > 0.06) { w.puffAt = w.t; puffDust(w, 1, P.x); }
+        if (P.burst && !w.burst) { w.burst = true; puffDust(w, 6, P.x); }
       } else {
+        P = { x: 0, y: 0, r: 0, sx: 1, sy: 1, dir: 0, step: 0, flip: false };
         if (!w.arrived) { w.arrived = true; w.el.classList.add("here"); w.next = 0.4 + Math.random() * 1.2; }
-        w.x = 0; dir = 0; flip = false;
         // 기쁨 루프: 폴짝 + 대사 또는 이모티콘
         w.next -= dt;
         const party = showEl.classList.contains("s2");
@@ -1350,15 +1450,18 @@ function startWalkers(quiet = false, say = HAPPY, emo = HAPPY_EMO) {
         }
       }
       if (w.hop > 0) { w.hop -= dt; bob = -Math.round(Math.abs(Math.sin((0.55 - w.hop) / 0.55 * Math.PI)) * 4); }
-      w.el.style.transform = `translate(${w.x.toFixed(1)}px, ${bob * (w.el.offsetHeight / 40)}px)`;
+      w.x = P.x;
+      w.el.style.transform = `translate(${P.x.toFixed(1)}px, ${(P.y + (bob ? bob * (w.el.offsetHeight / 40) : 0)).toFixed(1)}px)`;
       w.el.classList.add("go");
-      const key = dir * 10 + step + (flip ? 100 : 0);
+      const key = P.dir * 10 + P.step;
       if (key !== w.frameKey) {
         w.frameKey = key;
-        const img = spriteImage(w.st, dir, step, w.cache);
+        const img = spriteImage(w.st, P.dir, P.step, w.cache);
         w.g.clearRect(0, 0, SW, SH); w.g.putImageData(img, 0, 0);
-        w.el.querySelector("canvas").style.transform = flip ? "scaleX(-1)" : "";
       }
+      // 회전·늘림은 캔버스에(가운데 기준 회전, 납작해질 땐 발이 바닥에 붙도록 아래로 보정)
+      const tf = u < 1 ? `translateY(${((1 - P.sy) * w.h / 2).toFixed(1)}px) rotate(${P.r.toFixed(1)}deg) scale(${(P.flip ? -P.sx : P.sx).toFixed(3)},${P.sy.toFixed(3)})` : "";
+      if (tf !== w.tf) { w.tf = tf; w.cv.style.transform = tf; }
     }
     walkRaf = requestAnimationFrame(tick);
   };
