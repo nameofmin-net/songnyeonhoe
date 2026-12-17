@@ -24,6 +24,7 @@ import { sfx, setSound, soundOn, savedPref, setTrack, setMusic } from "./audio.j
 import { mountController } from "./controller.js";
 import { playIntro, closeIntro, INTROS } from "./intros.js";
 import { startPixmoji, fillPixText } from "./pixmoji.js";
+import { createGiftMaster } from "./giftmaster.js";
 import { allTables, tableLabel, raceNow, adminKey, API, ALL, MAX, sortedByName, avatarURL, mountEntry, connectLive, sendJoin, sendCheers, resetAll, styleOf, chatItemHTML } from "./joinform.js";
 
 const H = 360;
@@ -1298,8 +1299,10 @@ function fillShow(sh) {
 const PIX_COLS = ["#0029d2", "#2f5bff", "#22d3ee", "#ff3fb4", "#39ff7a", "#ffffff"];
 const pixCv = showEl.querySelector(".sh-pix"), stageBg = createStage(pixCv);
 // 새로 켤 때는 불이 꺼진 무대에서 시작해 커튼이 열릴 즈음 조명이 차례로 켜진다
-function startPix() { stageBg.start(); stageBg.powerOn(380); }
-function stopPix() { stageBg.stop(); }
+// 선물 뽑기는 무대 대신 뽑기 마스터(대표님 픽셀)가 카운터 뒤에 선다
+const giftMaster = createGiftMaster(showEl);
+function startPix() { giftMaster.stop(); stageBg.start(); stageBg.powerOn(380); }
+function stopPix() { giftMaster.stop(); stageBg.stop(); }
 // 수상자들이 양옆에서 걸어 나와 자기 자리(일정한 간격)에 서고, 기뻐하며 대사·이모티콘을 반복한다
 function startWalkers(quiet = false, say = HAPPY, emo = HAPPY_EMO) {
   const cardR = showCard.getBoundingClientRect();
@@ -1573,10 +1576,10 @@ const giftSrc = (sid, g) => (g && g.v ? `${API}/api/gift/img?sid=${sid}&n=${g.n}
 const giftMix = (sid, gs) => gs.map((g) => [g, Math.sin(sid * 97.13 + g.n * 12.9898) * 43758.5453 % 1]).sort((a, b) => a[1] - b[1]).map((x) => x[0]);
 function giftHTML(sh) {
   const gs = (sh.gifts || []).filter((g) => typeof g === "object"), op = new Set(sh.opened || []), N = gs.length;
-  const cols = Math.min(8, Math.max(3, Math.ceil(Math.sqrt(N * 1.8))));
+  const cols = Math.min(8, Math.max(3, Math.ceil(Math.sqrt(N * 1.9))));
   // 정사각형 틀 안에 선물(사진 + 이름), 번호는 모서리 배지. 열린 선물은 흐리게
   return `<div class="mm mm-0 gift"><div class="chips"><span class="chip">2026 UPPY AWARD</span></div><div class="g-title">${esc(sh.title)}</div>
-    <div class="g-tiles" style="grid-template-columns:repeat(${cols},1fr);--gt:min(${Math.min(13, 80 / cols).toFixed(2)}cqw, ${(66 / Math.ceil(N / cols) - 2.4).toFixed(2)}cqh)">${giftMix(sh.sid, gs).map((g) => `<div class="g-tile${op.has(g.n) ? " off" : ""}">${g.v ? `<img alt="" src="${giftSrc(sh.sid, g)}">` : `<span class="g-ph"><img alt="" src="${giftBoxURL}"></span>`}<b>${esc(g.name)}</b></div>`).join("")}</div></div>
+    <div class="g-tiles" style="grid-template-columns:repeat(${cols},1fr);--gt:min(${Math.min(15, 88 / cols - 1.2).toFixed(2)}cqw, ${(72 / Math.ceil(N / cols) - 2.4).toFixed(2)}cqh)">${giftMix(sh.sid, gs).map((g) => `<div class="g-tile${op.has(g.n) ? " off" : ""}">${g.v ? `<img alt="" src="${giftSrc(sh.sid, g)}">` : `<span class="g-ph"><img alt="" src="${giftBoxURL}"></span>`}<b>${esc(g.name)}</b></div>`).join("")}</div></div>
     <div class="g-pop" hidden></div>`;
 }
 async function doGift(sh, isNew) {
@@ -1585,27 +1588,36 @@ async function doGift(sh, isNew) {
     await closeCurtain();
     stopRace(); cancelAnimationFrame(walkRaf); walkRaf = 0; walkers = [];
     showEl.classList.remove("up", "s1", "s2", "s3");
-    showCard.innerHTML = giftHTML(sh); stepClass(0); showEl.classList.add("on", "mt"); startPix();
+    showCard.innerHTML = giftHTML(sh); stepClass(0); stopPix(); giftMaster.start(); showEl.classList.add("on", "mt");
     sfx.drumroll(0.5); await wait(450); openCurtain(); await wait(300); sfx.jingle();
     return;
   }
   const prev = showCur; showCur = { ...sh };
   if (sh.last && sh.lastAt !== prev?.lastAt) {
-    // 번호 상자가 흔들리다 펑! → 선물 이름 크게 → 목록·상자 갱신
-    const pop = showCard.querySelector(".g-pop"), g = (sh.gifts || []).find((x) => x.n === sh.last) || { name: "" };
-    pop.hidden = false; pop.className = "g-pop shake";
-    pop.innerHTML = sh.last2 ? `<div class="g-pair"><div class="g-big"><img alt="" src="${giftBoxURL}"><b>${sh.last}</b></div><div class="g-big"><img alt="" src="${giftBoxURL}"><b>${sh.last2}</b></div></div>` : `<div class="g-big"><img alt="" src="${giftBoxURL}"><b>${sh.last}</b></div>`;
-    // 흔들 → 멈춤 → 흔들 → 멈춤 → 작아지며 부들부들 → 펑!
-    sfx.pop(); setTimeout(() => sfx.pop(), 470); setTimeout(() => sfx.drumroll(0.5), 930);
-    await wait(1500);
-    pop.className = "g-pop burst"; sfx.boom(); shakeStage(true); stageBg.pulse("#ffd84a", 3); stageBg.setMood("party"); setTimeout(() => showCur?.kind === "gift" && stageBg.setMood("idle"), 3800);
-    await wait(170);
-    const one = (x, n) => `<div class="g-one"><div class="g-num">${n}번</div>${x.v ? `<img class="g-photo" alt="" src="${giftSrc(sh.sid, x)}">` : ""}<div class="g-name">${esc(x.name)}</div></div>`;
-    const g2 = sh.last2 ? (sh.gifts || []).find((x) => x.n === sh.last2) : null;
-    pop.className = "g-pop open" + (g2 ? " two" : ""); pop.innerHTML = g2 ? `<div class="g-pair">${one(g, sh.last)}${one(g2, sh.last2)}</div>` : one(g, sh.last);
-    sfx.fanfare(); sfx.applause(2); confettiRain();
-    await wait(3400);
+    // 뽑기 마스터가 상자를 꺼내 손바닥 위에 → 살짝 열었다 닫기 두 번 → 안경 번쩍 → 두근두근 → 활짝! 선물은 상자에서 튀어나와 오른쪽에
+    const pop = showCard.querySelector(".g-pop"), two = !!sh.last2;
+    const find = (n) => (sh.gifts || []).find((x) => x.n === n) || { name: "" };
+    const gs = two ? [[find(sh.last), sh.last], [find(sh.last2), sh.last2]] : [[find(sh.last), sh.last]];
+    pop.hidden = false; pop.className = "g-pop gm-pop" + (two ? " two" : ""); pop.innerHTML = "";
+    // g-pop은 #show 전체를 덮으므로 마스터 캔버스 비율을 그대로 %로 쓴다
+    const at = giftMaster.anchors(two), px = (f) => f * 100, py = px;
+    await giftMaster.reveal(gs.map((x) => x[1]), {
+      burst() {
+        sfx.boom(); shakeStage(true); sfx.fanfare(); sfx.applause(2); confettiRain();
+        // 선물 카드는 상자 입구에서 작게 튀어나와 오른쪽 자리로 날아가 선다(--fx/--fy = 상자까지 거리)
+        const B = at.box;
+        pop.innerHTML = `<div class="gm-flash" style="left:${px(B.x).toFixed(2)}%;top:${py(B.y).toFixed(2)}%"></div>` + gs.map(([x, n], i) => { const c = at.cards[i];
+          return `<div class="gm-card${x.v ? "" : " txt"}" style="left:${px(c.x).toFixed(2)}%;top:${py(c.y).toFixed(2)}%;--fx:${((B.x - c.x) * 100).toFixed(2)}cqw;--fy:${((B.y - c.y) * 100).toFixed(2)}cqh;animation-delay:${i * 0.12}s"><div class="g-num">${n}번</div>${x.v ? `<img class="g-photo" alt="" src="${giftSrc(sh.sid, x)}">` : ""}<div class="gm-name">${esc(x.name)}</div></div>`; }).join("");
+      },
+    });
+    if (showCur?.sid !== sh.sid || showCur?.lastAt !== sh.lastAt) return;
+    await wait(1100); pop.classList.add("gm-out");
+    await wait(350);
+    if (showCur?.sid !== sh.sid || showCur?.lastAt !== sh.lastAt) return;
+    await giftMaster.rest();
     if (showCur?.sid !== sh.sid) return;
+    showCard.innerHTML = giftHTML(showCur); showEl.classList.remove("gm-go"); // 대표님이 내려가면 목록만 다시
+    return;
   }
   showCard.innerHTML = giftHTML(showCur);
 }
