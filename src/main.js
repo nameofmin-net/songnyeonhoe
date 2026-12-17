@@ -1818,11 +1818,15 @@ const giftSrc = (sid, g) => (g && g.v ? `${API}/api/gift/img?sid=${sid}&n=${g.n}
 const giftMix = (sid, gs) => gs.map((g) => [g, Math.sin(sid * 97.13 + g.n * 12.9898) * 43758.5453 % 1]).sort((a, b) => a[1] - b[1]).map((x) => x[0]);
 function giftHTML(sh) {
   const gs = (sh.gifts || []).filter((g) => typeof g === "object"), op = new Set(sh.opened || []), N = gs.length;
-  // 칸 수: 3~8칸 중 선물 칸이 가장 크게 나오는 것(16:10 기준 1cqw = 1.6cqh). 12개면 6칸×2줄
-  let cols = 3, best = -1; for (let c = 3; c <= 8; c++) { const sz = Math.min((Math.min(15, 88 / c - 1.2)) * 1.6, 66 / Math.ceil(N / c) - 2.4); if (sz > best + 0.01) { best = sz; cols = c; } }
+  // 12/17 사용자 요청: 목록이 화면을 꽉 채우게 — 무대 실제 비율(16:9·16:10)로 칸 수를 정해 사진이 가장 크게 나오게 하고(12개면 6칸×2줄),
+  //   칸은 남는 폭·높이를 다 채우는 직사각형(사진은 흰 바탕에 contain). 단위는 cqh로 맞춰 계산(1cqw = A cqh)
+  const R = stage.getBoundingClientRect(), A = R.width && R.height ? R.width / R.height : 16 / 9, GW = 95, GH = 74, GAP = 1.4;
+  let cols = 1, best = -1, cw = 0, ch = 0;
+  for (let c = 1; c <= Math.min(8, Math.max(1, N)); c++) { const r = Math.ceil(N / c), w = (GW * A - (c - 1) * GAP) / c, h = (GH - (r - 1) * GAP) / r, sz = Math.min(w, h * 0.8); if (sz > best + 0.01) { best = sz; cols = c; cw = w; ch = h; } }
+  const rows = Math.ceil(N / cols);
   // 정사각형 틀 안에 선물(사진 + 이름), 번호는 모서리 배지. 열린 선물은 흐리게. 세 줄 이상이면 무대 아래 끝에 닿지 않게 줄당 높이를 조금 줄인다
   return `<div class="mm mm-0 gift"><div class="chips"><span class="chip">2026 UPPY AWARD</span></div><div class="g-title">${esc(sh.title)}</div>
-    <div class="g-tiles" style="grid-template-columns:repeat(${cols},1fr);--gt:min(${Math.min(15, 88 / cols - 1.2).toFixed(2)}cqw, ${(66 / Math.ceil(N / cols) - 2.4).toFixed(2)}cqh)">${giftMix(sh.sid, gs).map((g) => `<div class="g-tile${op.has(g.n) ? " off" : ""}">${g.v ? `<img alt="" src="${giftSrc(sh.sid, g)}">` : `<span class="g-ph"><img alt="" src="${giftBoxURL}"></span>`}<b>${esc(g.name)}</b></div>`).join("")}</div></div>
+    <div class="g-tiles g-fill" style="grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr);width:${GW}cqw;height:${GH}cqh;gap:${GAP}cqh;--gt:${Math.min(cw, ch).toFixed(2)}cqh">${giftMix(sh.sid, gs).map((g) => `<div class="g-tile${op.has(g.n) ? " off" : ""}">${g.v ? `<img alt="" src="${giftSrc(sh.sid, g)}">` : `<span class="g-ph"><img alt="" src="${giftBoxURL}"></span>`}<b>${esc(g.name)}</b></div>`).join("")}</div></div>
     <div class="g-pop" hidden></div>`;
 }
 // 🎁 LUCKY DRAW 시작 애니메이션: 대표님이 한가운데서 상자를 열면 선물 칸이 상자 입구에서 촤라라락 흩어져(포물선·회전) 제자리에 앉고,

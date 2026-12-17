@@ -505,6 +505,13 @@
   #show .gift .g-tile b, #show.gm .gift .g-tile b { padding: 0; border: solid #0029d2; border-width: .5cqh .4cqw; } /* 여백을 테두리로: 잘린 셋째 줄이 아래 여백에 비치지 않게 */
   #show .g-tile i { position: absolute; left: 0; top: 0; z-index: 1; font-style: normal; font-size: calc(var(--gt) * .13); padding: .2cqh .7cqw; background: #ffd84a; color: #1c1624; }
   #show .g-tile.off { opacity: .3; filter: grayscale(1); }
+  /* 화면을 꽉 채우는 목록(main.js giftHTML .g-fill): 칸은 격자 한 칸을 다 채우는 직사각형, 사진은 흰 바탕에 통째로(contain) */
+  #show .g-tiles.g-fill { margin-top: 0; }
+  #show .g-fill .g-tile { width: auto; height: auto; aspect-ratio: auto; min-width: 0; min-height: 0; }
+  #show .g-fill .g-tile > img { object-fit: contain; padding: 3%; box-sizing: border-box; }
+  #show .gift:has(.g-fill) { gap: 1.2cqh; }
+  /* 이름 띠는 늘 두 줄 높이(한 줄 이름도 가운데) — 칸마다 사진 높이가 같게 */
+  #show .g-fill .g-tile b { display: flex; align-items: center; justify-content: center; text-align: center; height: calc(2.3em + 1cqh); -webkit-line-clamp: none; }
   #show .g-grid { display: grid; gap: 1cqw; margin-top: 1cqh; }
   #show .g-box { width: var(--gs); aspect-ratio: 1; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #0029d2; box-shadow: inset 0 -.5cqw 0 #001a8a, 0 .3cqw 0 #000; color: #fff; overflow: hidden; }
   #show .g-box::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 14%; transform: translateX(-50%); background: #ffd84a; opacity: .9; }
