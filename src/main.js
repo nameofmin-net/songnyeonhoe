@@ -683,7 +683,7 @@ function drawOverlay() {
   // 현수막(퀴즈 운동장·싱크로율 화면에선 숨김 — 싱크로율 질문판·정답판 뒤로 비쳐 글자가 겹쳐 보였다)
   if (!quizVis && !officeOn && !syncSt.vis) {
     // 상단 카드: 파란 판에 큰 글자(광장 폭의 80%를 넘지 않게 글자 크기를 맞춤)
-    const t = "2026 UPPY AWARD & YEAR-END PARTY", cx = CX * S, cy = 30 * S;
+    const t = "2026 유플리트 송년회", cx = CX * S, cy = 30 * S;
     let bf = Math.round(big * 1.5); c.font = `bold ${bf}px Galmuri14, "Apple SD Gothic Neo", sans-serif`;
     const fitW = W * S * 0.8, mw = c.measureText(t).width; if (mw + bf * 2 > fitW) { bf = Math.floor((bf * fitW) / (mw + bf * 2)); c.font = `bold ${bf}px Galmuri14, "Apple SD Gothic Neo", sans-serif`; }
     const tw = c.measureText(t).width + bf * 2, th = bf * 2;
