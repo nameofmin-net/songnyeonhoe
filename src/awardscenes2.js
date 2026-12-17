@@ -1596,6 +1596,7 @@ export const AWARD_SCENES_2 = {
   // → 풀이 번지고 언덕에 나무가 하나씩 솟아 숲이 된다 → 수상자가 새싹처럼 땅에서 솟아오른다(15명)
   //   12/17 수정: 땅(들판)을 화면 아래 1/3로 낮추고, 해를 크게(반지름 13) 키워 두 산 사이 골짜기로 떠오르게 — 타이틀 아래·사람 머리 위에 온전히 보이고 빛살이 굵게 돈다
   thaw() {
+    const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
     const GY = 90, HZ = 74, FH = H - HZ, SX = 96, SY = 49, SR = 13, TITLE = 2200; // SY·SR: 다 떠오른 해의 중심 y·반지름
     const sunY = (ms) => lerp(HZ + SR + 4, SY, ease((ms - 300) / 2600)); // 들판 아래(산 뒤)에서 골짜기 위로
     const CRK0 = 2450, MELT0 = 2950, MELT1 = 4250, SPR0 = 3350, GR0 = 4250, GR1 = 5500, TREE0 = 4200;
@@ -1687,28 +1688,31 @@ export const AWARD_SCENES_2 = {
         g.fillStyle = sk; g.fillRect(0, 0, W, HZ);
         // 해: 두 산 사이 골짜기 뒤에서 크게 떠오른다 · 굵은 빛살(긴 것·짧은 것 번갈아)이 천천히 돈다
         const sy = sunY(ms), syr = Math.round(sy), sun = ease((ms - 700) / 1600);
-        const hl = g.createRadialGradient(SX, sy, 0, SX, sy, 64); hl.addColorStop(0, `rgba(255,238,184,${0.6 * sun + 0.2})`); hl.addColorStop(0.35, `rgba(255,226,160,${0.32 * sun + 0.08})`); hl.addColorStop(1, "rgba(255,226,160,0)"); g.fillStyle = hl; g.fillRect(SX - 64, sy - 64, 128, 128);
+        // 12/17 '살짝 오렌지 빛': 후광·가장자리 번짐·빛줄기 밑동만 주황으로(테두리 선은 넣지 않는다 — 구슬처럼 보이므로)
+        const hl = g.createRadialGradient(SX, sy, 0, SX, sy, 64); hl.addColorStop(0, `rgba(255,228,176,${0.6 * sun + 0.2})`); hl.addColorStop(0.35, `rgba(255,198,128,${0.3 * sun + 0.08})`); hl.addColorStop(1, "rgba(255,190,120,0)"); g.fillStyle = hl; g.fillRect(SX - 64, sy - 64, 128, 128);
         if (sun > 0) {
-          const R0 = SR + 2, NR = 20, CELL = (2 * Math.PI) / NR, rot = ms / 9000, ray = [];
-          for (let y = -R0 - 34; y <= R0 + 34; y++) for (let x = -R0 - 34; x <= R0 + 34; x++) {
+          // 12/17 빛줄기: 가는 침 20개 → 넓어지는 부채꼴 빛기둥 12개(긴 것·짧은 것 번갈아, 숨 쉬듯 길이가 조금씩). 밑동은 주황 → 끝은 연노랑으로 흐려지고 점(디더)으로 끝난다
+          const R0 = SR + 1, NR = 12, CELL = (2 * Math.PI) / NR, rot = ms / 12000, ray = [], RM = 46;
+          for (let y = -R0 - RM; y <= R0 + RM; y++) for (let x = -R0 - RM; x <= R0 + RM; x++) {
             const r = Math.hypot(x + 0.5, y + 0.5); if (r < R0) continue;
-            const a = Math.atan2(y + 0.5, x + 0.5) - rot, k = Math.round(a / CELL), long = !(k & 1); // 가장 가까운 빛살(짝수 번째는 긴 빛살)
-            const L = (long ? 32 : 14) * sun, f = (r - R0) / L; if (f > 1) continue;
-            const off = Math.abs(a - k * CELL) * r, w = (long ? 1.9 : 1.2) * (1 - f * 0.75); // 빛살 가운데에서 떨어진 거리(px) · 끝으로 갈수록 가늘게
-            if (off <= w) ray.push(x, y, (0.62 - 0.45 * f) * sun);
+            const a = Math.atan2(y + 0.5, x + 0.5) - rot, k = Math.round(a / CELL), long = !(((k % NR) + NR) & 1);
+            const L = (long ? 44 : 26) * sun * (1 + 0.07 * Math.sin(ms / 420 + k * 1.7)), f = (r - R0) / L; if (f > 1) continue;
+            const hw = (long ? 0.12 : 0.09) * (1 - f * 0.55) + 0.5 / r; // 각도 반폭: 밖으로 갈수록 넓어지는 부채꼴(끝은 살짝 좁게)
+            if (Math.abs(a - k * CELL) > hw) continue;
+            if (f > 0.72 && (1 - f) / 0.28 <= BAYER4[((y & 3) << 2) | (x & 3)]) continue; // 끝부분만 점으로 흩어진다
+            ray.push(x, y, f);
           }
-          // 금빛으로 한 번(밝은 봄 하늘에서도 보이게) + 더해지는 빛으로 한 번(새벽엔 하얗게 타오르게)
-          for (let i = 0; i < ray.length; i += 3) { g.fillStyle = `rgba(255,214,110,${ray[i + 2] * 0.9})`; g.fillRect(SX + ray[i], syr + ray[i + 1], 1, 1); }
+          for (let i = 0; i < ray.length; i += 3) { const f = ray[i + 2]; g.fillStyle = `rgba(255,${Math.round(180 + 56 * f)},${Math.round(96 + 74 * f)},${(0.7 * Math.pow(1 - f * 0.85, 1.2) * sun).toFixed(3)})`; g.fillRect(SX + ray[i], syr + ray[i + 1], 1, 1); }
           g.globalCompositeOperation = "lighter";
-          for (let i = 0; i < ray.length; i += 3) { g.fillStyle = `rgba(255,236,170,${ray[i + 2] * 0.6})`; g.fillRect(SX + ray[i], syr + ray[i + 1], 1, 1); }
-          const ig = g.createRadialGradient(SX, sy, SR - 2, SX, sy, SR + 7); ig.addColorStop(0, `rgba(255,250,220,${0.55 * sun})`); ig.addColorStop(1, "rgba(255,250,220,0)"); g.fillStyle = ig; g.fillRect(SX - SR - 8, sy - SR - 8, SR * 2 + 16, SR * 2 + 16);
+          for (let i = 0; i < ray.length; i += 3) { g.fillStyle = `rgba(255,226,160,${0.32 * (1 - ray[i + 2])})`; g.fillRect(SX + ray[i], syr + ray[i + 1], 1, 1); }
+          const ig = g.createRadialGradient(SX, sy, SR - 2, SX, sy, SR + 8); ig.addColorStop(0, `rgba(255,214,150,${0.55 * sun})`); ig.addColorStop(1, "rgba(255,200,130,0)"); g.fillStyle = ig; g.fillRect(SX - SR - 8, sy - SR - 8, SR * 2 + 16, SR * 2 + 16);
         }
         g.globalCompositeOperation = "source-over";
         // 12/17 피드백 '해가 구슬 같다': 왼쪽 위 반짝임·진한 주황 테두리·동심원 단계를 빼고, 거의 흰 원판이 가장자리에서 빛으로 번지게(체크 디더)
         for (let y = -SR - 3; y <= SR + 3; y++) for (let x = -SR - 3; x <= SR + 3; x++) {
           const d = Math.hypot(x + 0.5, y + 0.5) / (SR + 0.3); if (d > 1.2) continue;
-          if (d > 1) { if ((x + y) & 1 || d > 1.12 + ((x * 7 + y * 3) & 1) * 0.08) continue; g.fillStyle = `rgba(255,226,122,${0.85 * (1 - (d - 1) / 0.2)})`; }
-          else g.fillStyle = d < 0.42 || (d < 0.62 && !((x + y) & 1) && d < 0.42 + ((x * 5 + y * 11) % 4) * 0.06) ? "#fffbe2" : "#ffec96"; // 노랑 한 가지 면 + 가운데만 밝게(경계는 디더, 입체 음영 없이)
+          if (d > 1) { if ((x + y) & 1 || d > 1.12 + ((x * 7 + y * 3) & 1) * 0.08) continue; g.fillStyle = `rgba(255,186,96,${0.8 * (1 - (d - 1) / 0.2)})`; } // 가장자리 번짐은 주황
+          else g.fillStyle = d < 0.42 || (d < 0.62 && !((x + y) & 1) && d < 0.42 + ((x * 5 + y * 11) % 4) * 0.06) ? "#fffbe2" : "#ffe48a"; // 노랑 한 가지 면 + 가운데만 밝게(경계는 디더, 입체 음영 없이)
           g.fillRect(SX + x, syr + y, 1, 1);
         }
         // 먼 산: 눈 덮인 능선(꼭대기는 끝까지 눈)
