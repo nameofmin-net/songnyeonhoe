@@ -25,6 +25,7 @@ import { mountController } from "./controller.js";
 import { playIntro, closeIntro, revealIntro, INTROS } from "./intros.js";
 import { startPixmoji, fillPixText } from "./pixmoji.js";
 import { createGiftMaster } from "./giftmaster.js";
+import { createGiftAds } from "./giftads.js";
 import { createCredits } from "./credits.js";
 import { allTables, tableLabel, raceNow, adminKey, API, ALL, MAX, sortedByName, avatarURL, mountEntry, connectLive, sendJoin, sendCheers, resetAll, styleOf, chatItemHTML } from "./joinform.js";
 
@@ -1422,8 +1423,10 @@ const pixCv = showEl.querySelector(".sh-pix"), stageBg = createStage(pixCv);
 // 새로 켤 때는 불이 꺼진 무대에서 시작해 커튼이 열릴 즈음 조명이 차례로 켜진다
 // 선물 뽑기는 무대 대신 뽑기 마스터(대표님 픽셀)가 카운터 뒤에 선다
 const giftMaster = createGiftMaster(showEl);
-function startPix() { giftMaster.stop(); stageBg.start(); stageBg.powerOn(380); }
-function stopPix() { giftMaster.stop(); stageBg.stop(); }
+// 📺 LUCKY DRAW 상품 광고 + ⭐ 특별 보상 미스터리 박스(giftads.js)
+const giftAds = createGiftAds(showEl);
+function startPix() { giftAds.stop(); giftMaster.stop(); stageBg.start(); stageBg.powerOn(380); }
+function stopPix() { giftAds.stop(); giftMaster.stop(); stageBg.stop(); }
 // 수상자 입장 모션: 사람마다 제각각(덤블링·깡충·옆돌기·앞구르기·질주 후 미끄럼 정지·빙글빙글·하늘에서 착지·문워크·백덤블링).
 // 목록을 섞어 왼쪽부터 차례로 나눠 주므로 옆 사람끼리는 겹치지 않는다. 끝나면 모두 자기 자리에 정면으로 선다.
 const ENTRANCES = { tumble: 1.15, hop: 1.1, cartwheel: 1.1, roll: 1.15, dash: 0.9, spin: 1, drop: 1, moon: 1.15, backflip: 1.35 }; // 값 = 입장 시간 배수
@@ -1846,6 +1849,35 @@ async function giftIntro(sh) {
   if (showCur?.sid !== sh.sid || showCur?.lastAt) return;
   await giftMaster.rest(true);
 }
+// 광고 모델: 지금 광장에 있는 사람 중 한 명(번호를 연 시각으로 골라서 화면마다 같은 사람) + 뒤에 설 사람들
+let raceBest = (() => { try { return JSON.parse(localStorage.getItem("songnyeonhoe-racebest") || "null"); } catch { return null; } })();
+function worldShot() {
+  try {
+    const w = $("#world"); if (!w || !w.width) return null;
+    const c = document.createElement("canvas"); c.width = w.width; c.height = w.height; const x = c.getContext("2d"); x.drawImage(w, 0, 0);
+    const d = x.getImageData(0, 0, c.width, c.height).data; let lit = 0; for (let i = 3; i < d.length; i += 4 * 97) if (d[i] && d[i - 1] + d[i - 2] + d[i - 3] > 40) lit++;
+    return lit > 20 ? c : null;
+  } catch { return null; }
+}
+function adCast(sh) {
+  const ps = people.filter((p) => !p.d.npc).sort((a, b) => a.d.id - b.d.id);
+  const k = ps.length ? Math.floor((sh.lastAt || sh.at || 0) / 7) % ps.length : -1, pick = ps[k], rest = ps.filter((p) => p !== pick);
+  const crowd = [...new Set(Array.from({ length: Math.min(8, rest.length) }, (_, i) => rest[(k * 7 + i * 13) % rest.length]))].map((p) => p.style);
+  return { model: pick ? { name: pick.name, style: pick.style } : null, crowd, race: raceBest, snapshot: worldShot };
+}
+const giftSpecial = (sh) => (sh?.special?.name ? { name: sh.special.name, photo: giftSrc(sh.sid, { n: 0, v: sh.special.v }) } : null);
+// ⭐ 특별 보상 단계: 0 선물 목록 → 1 미스터리 박스 → 2 공개(박스가 깨지고 아이패드 광고 → 마지막 카드)
+async function giftStep(sh, from) {
+  const sp = giftSpecial(sh), to = sh.step || 0;
+  if (!sp || to === 0) { giftAds.stop(); showCard.innerHTML = giftHTML(sh); showEl.classList.remove("gm-go"); return; }
+  showEl.classList.add("gm-go"); // 목록은 숨긴다
+  if (to === 1) { giftAds.mystery(sp, { instant: from === 2 }); return; }
+  if (from !== 1) { giftAds.final(sp); return; }
+  await giftAds.openMystery(sp, adCast(sh), {
+    burst() { shakeStage(true); sfx.fanfare(); sfx.applause(3); confettiRain(); },
+    final() { sfx.fanfare(); sfx.applause(4); confettiRain(); },
+  });
+}
 async function doGift(sh, isNew) {
   if (isNew) {
     showCur = { ...sh };
@@ -1853,12 +1885,15 @@ async function doGift(sh, isNew) {
     stopRace(); cancelAnimationFrame(walkRaf); walkRaf = 0; walkers = [];
     showEl.classList.remove("up", "s1", "s2", "s3");
     showCard.innerHTML = giftHTML(sh); stepClass(0); stopPix(); giftMaster.start(); showEl.classList.add("on", "mt", "gm-go"); // 목록은 숨긴 채 시작
+    const sp = giftSpecial(sh); if (sh.step > 0 && sp) sh.step === 2 ? giftAds.final(sp) : giftAds.mystery(sp, { instant: true }); // 새로고침: 미스터리 박스·마지막 카드 그대로
     sfx.drumroll(0.5); await wait(450); openCurtain(); await wait(350);
-    if (showCur?.sid === sh.sid && !showCur.lastAt) await giftIntro(sh);
+    if (!(sh.step > 0) && showCur?.sid === sh.sid && !showCur.lastAt) await giftIntro(sh);
     return;
   }
   const prev = showCur; showCur = { ...sh };
+  if ((sh.step || 0) !== (prev?.step || 0)) return giftStep(sh, prev?.step || 0);
   if (sh.last && sh.lastAt !== prev?.lastAt) {
+    giftAds.stop();
     // 뽑기 마스터가 상자를 꺼내 손바닥 위에 → 살짝 열었다 닫기 두 번 → 안경 번쩍 → 두근두근 → 활짝! 선물은 상자에서 튀어나와 오른쪽에
     const pop = showCard.querySelector(".g-pop"), two = !!sh.last2;
     const find = (n) => (sh.gifts || []).find((x) => x.n === n) || { name: "" };
@@ -1876,6 +1911,16 @@ async function doGift(sh, isNew) {
       },
     });
     if (showCur?.sid !== sh.sid || showCur?.lastAt !== sh.lastAt) return;
+    // 📺 한 개만 열었으면 그 상품 광고(약 7초) → 광고가 덮은 채로 대표님이 내려가고 목록을 다시 그린 뒤 광고를 걷어낸다
+    if (!two && sh.ads !== false) {
+      const g = find(sh.last);
+      if (!(await giftAds.play({ n: sh.last, name: g.name, photo: giftSrc(sh.sid, g) }, adCast(sh)))) return;
+      if (showCur?.sid !== sh.sid || showCur?.lastAt !== sh.lastAt) return;
+      pop.classList.add("gm-out"); await giftMaster.rest();
+      if (showCur?.sid !== sh.sid) return;
+      showCard.innerHTML = giftHTML(showCur); showEl.classList.remove("gm-go"); giftAds.hide();
+      return;
+    }
     await wait(1100); pop.classList.add("gm-out");
     await wait(350);
     if (showCur?.sid !== sh.sid || showCur?.lastAt !== sh.lastAt) return;
@@ -1920,7 +1965,7 @@ async function doUpl(sh, isNew) {
   if (sh.step === 0) { cancelAnimationFrame(walkRaf); walkRaf = 0; walkers = []; showCard.querySelectorAll(".up-c .pp").forEach((e) => { e.classList.remove("here", "go"); e.style.transform = ""; }); }
   if (sh.step === 2) sfx.fanfare();
 }
-function applyShow(sh) { if (document.body.classList.contains("awarding") !== !!sh) { document.body.classList.toggle("awarding", !!sh); resize(); } if (sh && officeOn) { officeOn = false; setTv(false); for (const r of people) if (r.seat?.office || r.seat?.leave) r.seat = null; document.body.classList.toggle("office", officeOn), $("#presT").textContent = "송년회 참석 중"; $("#waitT").textContent = "아직 도착 전"; } setTrack(sh ? (sh.kind === "credits" ? "ending" : "award") : quizOn() ? "quiz" : "carol"); showChain = showChain.then(() => doShow(sh)).catch(() => {}); }
+function applyShow(sh) { if (document.body.classList.contains("awarding") !== !!sh) { document.body.classList.toggle("awarding", !!sh); resize(); } if (sh && officeOn) { officeOn = false; setTv(false); for (const r of people) if (r.seat?.office || r.seat?.leave) r.seat = null; document.body.classList.toggle("office", officeOn), $("#presT").textContent = "송년회 참석 중"; $("#waitT").textContent = "아직 도착 전"; } setTrack(sh ? (sh.kind === "credits" ? "ending" : "award") : quizOn() ? "quiz" : "carol"); if (!sh || sh.sid !== showCur?.sid) giftAds.stop(); showChain = showChain.then(() => doShow(sh)).catch(() => {}); }
 
 // ---------- 기본 메뉴: OX 퀴즈 ----------
 var quizSt = { q: null, votes: {}, dollFront: false };
@@ -2526,6 +2571,7 @@ function applyRace(r) {
     if (raceSt.ended !== String(r2.startAt)) {
       raceSt.ended = String(r2.startAt);
       const m = r2.mvp && ALL[r2.mvp.id];
+      if (r2.mvp?.n > 0) { raceBest = { name: m?.name || "", n: r2.mvp.n }; try { localStorage.setItem("songnyeonhoe-racebest", JSON.stringify(raceBest)); } catch {} } // 📺 애플워치 광고에 쓰는 달리기 MVP 걸음 수
       end.classList.toggle("many", order.length > 3);
       end.innerHTML = `<small>🏅 최종 순위</small><div class="rv-pod">${order.slice(0, 3).map((t, i) => `<div class="p${i + 1}"><b>${["🥇", "🥈", "🥉"][i]}</b><span>${esc(tableLabel(t))}</span><small class="rv-avg"><b>${avg(t).toFixed(1)}</b>걸음<br>1인 평균 · ${pl[t] || 0}명 참여</small>${r2.gain?.[t] ? `<u class="cv-pts">+${r2.gain[t]}</u>` : ""}</div>`).join("")}</div>${order.length > 3 ? `<div class="rv-rest">${order.slice(3).map((t, i) => `<div style="animation-delay:${(0.5 + i * 0.06).toFixed(2)}s"><b>${i + 4}위</b><span>${esc(tableLabel(t).replace(/\s*테이블$/, ""))}</span><i>${avg(t).toFixed(1)}<small>걸음</small></i></div>`).join("")}</div>` : ""}${m ? `<em>⚡ 손가락 MVP ${esc(m.name)}</em>` : ""}`;
       sfx.fanfare(); sfx.applause(3); confettiRain();

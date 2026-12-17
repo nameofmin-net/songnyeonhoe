@@ -510,6 +510,14 @@ export class Room extends DurableObject {
           extra.gifts.sort((a, b) => a.n - b.n);
           if (!extra.gifts.length) return json(req, { error: "no gifts" }, 400);
           extra.opened = (oldM?.opened || []).filter((n) => seen.has(n));
+          // ⭐ 특별 보상(뽑기를 다 한 뒤 미스터리 박스로 공개) — 이미지는 gimg:sid:0
+          const sp = body.special && txt(body.special.name, 30);
+          if (sp) {
+            let v = body.special.keep ? oldM?.special?.v || 0 : 0;
+            if (typeof body.special.imgData === "string" && /^data:image\/(jpeg|png|webp);base64,/.test(body.special.imgData) && body.special.imgData.length < 300000) { v = Date.now(); giftImgs.push([0, body.special.imgData]); }
+            extra.special = { name: sp, v };
+          }
+          extra.ads = body.ads !== false; // 📺 한 개씩 열 때 상품 광고
         } else if (kind === "longsvc") { extra.years = txt(body.years, 12); extra.prizeOn = !!txt(body.prize, 24); extra.descTitle = String(body.descTitle ?? "").replace(/[ \t]+/g, " ").replace(/\n{2,}/g, "\n").trim().slice(0, 80); extra.desc = String(body.desc ?? "").slice(0, 300).trim(); }
         else if (kind === "cover" || kind === "credits") { /* 표지·엔딩 크레딧: 제목·작은 문구만 */ } else { extra.descTitle = String(body.descTitle ?? "").replace(/[ \t]+/g, " ").replace(/\n{2,}/g, "\n").trim().slice(0, 80); extra.desc = String(body.desc ?? "").slice(0, 300).trim(); extra.intro = txt(body.intro, 20); }
         const sid = Number(body.sid);
@@ -562,7 +570,7 @@ export class Room extends DurableObject {
           const m = this.menus().find((x) => x.sid === Number(body.sid));
           if (!m) return json(req, { error: "no menu" }, 404);
           if (!this.show) await this.stopOthers("show");
-          const maxStep = m.kind === "upleaders" ? 2 : m.kind === "longsvc" ? 2 : m.kind === "special" ? 2 : m.kind === "cover" || m.kind === "gift" ? 0 : 2;
+          const maxStep = m.kind === "upleaders" ? 2 : m.kind === "longsvc" ? 2 : m.kind === "special" ? 2 : m.kind === "gift" ? (m.special ? 2 : 0) : m.kind === "cover" ? 0 : 2;
           this.show = { ...m, step: Math.min(maxStep, Math.max(0, step)), at: Date.now() };
           if (m.kind === "credits") this.show.awards = await this.creditAwards(); // ① 상영·② 타이틀·③ NEW GAME (maxStep 2)
         }

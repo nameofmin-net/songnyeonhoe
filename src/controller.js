@@ -123,6 +123,11 @@ const CSS = `
 .ctl .gnum button:disabled { background: #2a2140; color: #7a7090; border-color: #3a2f52; box-shadow: none; }
 .ctl .gnum button small { font-size: 9px; line-height: 1.2; color: #9a90b0; word-break: keep-all; }
 .ctl .grows { display: flex; flex-direction: column; gap: 6px; }
+.ctl .gsp { margin-top: 4px; padding: 10px; border: 2px solid #b060ff; background: #1a1030; display: flex; flex-direction: column; gap: 8px; }
+.ctl .gsp > b { color: #e6c8ff; font-weight: normal; font-size: 14px; } .ctl .gsp > b small { color: #9a90b0; font-size: 11px; }
+.ctl .grow .gn.sp { background: #b060ff; border-color: #e6c8ff; color: #fff; display: flex; align-items: center; justify-content: center; }
+.ctl .gads { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #e6dcff; cursor: pointer; } .ctl .gads input { width: 20px; height: 20px; accent-color: #ffd84a; }
+.ctl .remote .big.spx { background: #b060ff; border-color: #e6c8ff; box-shadow: 0 4px 0 #5a1ea8; color: #fff; }
 .ctl .grow { display: flex; align-items: center; gap: 6px; }
 .ctl .grow .gn { width: 56px; flex: none; font: inherit; font-size: 18px; text-align: center; color: #1c1624; background: #ffd84a; border: 2px solid #fff3b0; padding: 8px 2px; border-radius: 0; }
 .ctl .grow .gimg { width: 46px; height: 46px; flex: none; display: flex; align-items: center; justify-content: center; background: #15101f; border: 2px dashed #4a3f6a; font-size: 18px; cursor: pointer; overflow: hidden; }
@@ -415,9 +420,18 @@ export function mountController({ entries, dock = null }) {
   function remoteHTML(m) {
     if (m.kind === "gift") {
       const gm = menus.find((x) => x.sid === m.sid) || m, op = new Set(gm.opened || []), gs = (gm.gifts || []).filter((g) => typeof g === "object");
+      const sp = gm.special, st = show?.step || 0;
+      if (sp && st > 0) return `<div class="remote">
+        <h3>● ${esc(m.name)} · ⭐ 특별 보상</h3>
+        <div class="steps"><div class="done">선물</div><div class="${st === 1 ? "cur" : "done"}">미스터리 박스</div><div class="${st === 2 ? "cur" : ""}">공개 · ${esc(sp.name)}</div></div>
+        <div class="rrow"><button class="ib" data-a="prev" ${busy ? "disabled" : ""} aria-label="이전">◀</button>
+          ${st === 1 ? `<button class="big next spx" data-a="next" ${busy ? "disabled" : ""}>▶ 공개</button>` : `<span style="flex:1"></span>`}
+          <button class="ib red" data-a="stop" ${busy ? "disabled" : ""} aria-label="끝내기">■</button></div>
+      </div>`;
       return `<div class="remote">
         <h3>● ${esc(m.name)} <small style="font-size:12px;color:#9a90b0">${op.size}/${gs.length}</small></h3>
         <div class="gnum">${gs.map((g) => op.has(g.n) ? `<button disabled><b>${g.n}</b><small>${esc(g.name)}</small></button>` : `<button data-a="gopen" data-n="${g.n}" ${busy ? "disabled" : ""}><b>${g.n}</b></button>`).join("")}</div>
+        ${sp ? `<div class="rrow"><button class="big next spx" data-a="gsp" data-left="${gs.length - op.size}" ${busy ? "disabled" : ""}>▶ 특별 보상 · 미스터리 박스</button></div>` : ""}
         <div class="rrow"><button class="ib" data-a="greset" ${busy ? "disabled" : ""} aria-label="전부 닫기">↺</button><span style="flex:1"></span><button class="ib red" data-a="stop" ${busy ? "disabled" : ""} aria-label="끝내기">■</button></div>
       </div>`;
     }
@@ -492,7 +506,7 @@ export function mountController({ entries, dock = null }) {
         <label class="f">메뉴명<input type="text" data-f="name" maxlength="30" value="${esc(draft.name)}" placeholder="비우면 '상 이름 근속 연수'"></label>`;
   }
   function giftFormHTML() {
-    const rows = draft.giftRows || [];
+    const rows = draft.giftRows || [], sp = draft.spRow || (draft.spRow = { name: "", src: "" });
     return `
         <label class="f">제목<input type="text" data-f="title" maxlength="40" value="${esc(draft.title)}" placeholder="LUCKY DRAW"></label>
         <div class="grows">${rows.map((r, i) => `<div class="grow">
@@ -501,6 +515,11 @@ export function mountController({ entries, dock = null }) {
           <input type="text" class="gname" data-gi="${i}" data-gk="name" value="${esc(r.name)}" maxlength="30" placeholder="선물명">
           <button class="ib" data-a="gdel" data-i="${i}" aria-label="삭제">✕</button></div>`).join("")}</div>
         <button class="ghost" data-a="gadd">＋ 선물</button>
+        <div class="gsp"><b>⭐ 특별 보상 <small>번호 뽑기를 다 한 뒤 '다음' → 미스터리 박스 → '공개'</small></b>
+          <div class="grow"><span class="gn sp">★</span>
+          <label class="gimg">${sp.src ? `<img alt="" src="${sp.src}">` : "📷"}<input type="file" accept="image/*" data-gi="sp" data-gk="img" hidden></label>
+          <input type="text" class="gname" data-gs="name" value="${esc(sp.name)}" maxlength="30" placeholder="예) 아이패드 에어 11 (비우면 없음)"></div></div>
+        <label class="gads"><input type="checkbox" data-f="ads" ${draft.ads === false ? "" : "checked"}> 📺 한 개씩 열 때 상품 광고 애니메이션(약 7초)</label>
         <label class="f">메뉴명<input type="text" data-f="name" maxlength="30" value="${esc(draft.name)}" placeholder="비우면 제목"></label>`;
   }
   function coverFormHTML() {
@@ -571,7 +590,9 @@ export function mountController({ entries, dock = null }) {
     if (cdraft && e.target.dataset.ch !== undefined) { cdraft[+e.target.dataset.ch].hint = e.target.value; return; }
     if (sdraft && e.target.dataset.sq !== undefined) { sdraft[+e.target.dataset.sq].q = e.target.value; return; }
     if (sdraft && e.target.dataset.so !== undefined) { sdraft[+e.target.dataset.so].opts[+e.target.dataset.k] = e.target.value; return; }
-    if (e.target.dataset.gi !== undefined && draft?.giftRows) { const r = draft.giftRows[+e.target.dataset.gi], k = e.target.dataset.gk; if (k === "n") r.n = parseInt(e.target.value, 10) || ""; if (k === "name") r.name = e.target.value; return; }
+    if (e.target.dataset.gs !== undefined && draft?.spRow) { draft.spRow.name = e.target.value; return; }
+    if (e.target.dataset.f === "ads" && draft) { draft.ads = e.target.checked; return; }
+    if (e.target.dataset.gi !== undefined && draft?.giftRows && e.target.dataset.gi !== "sp") { const r = draft.giftRows[+e.target.dataset.gi], k = e.target.dataset.gk; if (k === "n") r.n = parseInt(e.target.value, 10) || ""; if (k === "name") r.name = e.target.value; return; }
     if (e.target.dataset.q !== undefined && qdraft) { qdraft[+e.target.dataset.q].q = e.target.value; return; }
     if (e.target.dataset.qe !== undefined && qdraft) { qdraft[+e.target.dataset.qe].exp = e.target.value; return; }
     const f = e.target.dataset.f; if (!f || !draft) return;
@@ -581,11 +602,11 @@ export function mountController({ entries, dock = null }) {
   });
   el.addEventListener("change", async (e) => {
     if (e.target.dataset.gk === "img" && e.target.files?.[0]) {
-      const r = draft.giftRows[+e.target.dataset.gi];
+      const r = e.target.dataset.gi === "sp" ? draft.spRow : draft.giftRows[+e.target.dataset.gi];
       try { r.imgData = await shrinkImage(e.target.files[0]); r.src = r.imgData; } catch { alert("이미지를 읽지 못했어요."); }
       const sc = el.querySelector(".ctl-body").scrollTop; renderEdit(); el.querySelector(".ctl-body").scrollTop = sc; return;
     }
-    if (e.target.dataset.f === "prizeOn") return;
+    if (e.target.dataset.f === "prizeOn" || e.target.dataset.f === "ads") return;
     const id = e.target.dataset.id; if (id === undefined || e.target.type !== "checkbox") return;
     const n = +id;
     draft.people = e.target.checked ? [...draft.people, n] : draft.people.filter((x) => x !== n);
@@ -597,7 +618,7 @@ export function mountController({ entries, dock = null }) {
     const a = b.dataset.a, sid = +b.dataset.sid;
     if (a === "close") return close();
     if (a === "new") { draft = { sid: 0, kind: "merit", name: "", title: "", sub: "", people: [], prizeOn: false, prize: "", award: "", desc: "", descTitle: "", quote: "", intro: "", years: "", winner: -1, rivals: [] }; query = ""; msg = ""; view = "edit"; return render(); }
-    if (a === "edit") { const m = menus.find((x) => x.sid === sid); draft = { ...{ sid: 0, kind: "merit", name: "", title: "", sub: "", people: [], prizeOn: false, prize: "", award: "", desc: "", descTitle: "", quote: "", winner: -1, rivals: [] }, ...m, people: [...m.people], rivals: [...(m.rivals || [])], giftRows: m.kind === "gift" ? (m.gifts || []).filter((g) => typeof g === "object").map((g) => ({ n: g.n, name: g.name, src: giftImg(m.sid, g), keep: !!g.v })) : undefined }; query = ""; msg = ""; view = "edit"; return render(); }
+    if (a === "edit") { const m = menus.find((x) => x.sid === sid); draft = { ...{ sid: 0, kind: "merit", name: "", title: "", sub: "", people: [], prizeOn: false, prize: "", award: "", desc: "", descTitle: "", quote: "", winner: -1, rivals: [] }, ...m, people: [...m.people], rivals: [...(m.rivals || [])], giftRows: m.kind === "gift" ? (m.gifts || []).filter((g) => typeof g === "object").map((g) => ({ n: g.n, name: g.name, src: giftImg(m.sid, g), keep: !!g.v })) : undefined, spRow: m.kind === "gift" ? (m.special ? { name: m.special.name, src: giftImg(m.sid, { n: 0, v: m.special.v }), keep: !!m.special.v } : { name: "", src: "" }) : undefined }; query = ""; msg = ""; view = "edit"; return render(); }
     if (a === "back") { view = "list"; msg = ""; sdraft = null; cdraft = null; return render(); }
     if (a === "qedit") { qdraft = quizQs.length ? quizQs.map((q) => ({ ...q })) : [{ q: "", a: "O" }]; msg = ""; view = "quiz"; return render(); }
     if (a === "qadd") { qdraft.push({ q: "", a: "O" }); renderQuiz(); el.querySelector(".ctl-body").scrollTop = 1e6; return; }
@@ -715,6 +736,7 @@ export function mountController({ entries, dock = null }) {
         if (ns.some((n) => !Number.isInteger(n) || n < 1)) { msg = "번호는 1 이상 숫자로 적어 주세요."; return renderEdit(); }
         if (new Set(ns).size !== ns.length) { msg = "같은 번호가 두 번 있어요."; return renderEdit(); }
         draft.gifts = rows.map((r) => ({ n: +r.n, name: String(r.name).trim(), keep: !!r.keep && !r.imgData, imgData: r.imgData || undefined }));
+        const sp = draft.spRow || {}; draft.special = String(sp.name || "").trim() ? { name: String(sp.name).trim(), keep: !!sp.keep && !sp.imgData, imgData: sp.imgData || undefined } : null; draft.ads = draft.ads !== false;
         draft.people = [];
         if (!draft.name.trim()) draft.name = draft.title.trim();
       } else if (draft.kind === "credits") {
@@ -730,7 +752,7 @@ export function mountController({ entries, dock = null }) {
         if (!draft.name.trim()) draft.name = draft.title;
       }
       if (!draft.name.trim()) { msg = "메뉴명을 적어 주세요."; return renderEdit(); }
-      const body = { ...draft, title: draft.title.trim() || draft.name.trim() }; delete body.giftRows;
+      const body = { ...draft, title: draft.title.trim() || draft.name.trim() }; delete body.giftRows; delete body.spRow;
       if (draft.kind === "upleaders") body.people = draft.winner >= 0 ? [draft.winner] : [];
       busy = true; msg = "저장 중…"; renderEdit();
       try { const r = await call("/api/menu/save", body); menus = r.menus; view = "list"; msg = "저장했어요 ✓"; } catch (err) { msg = err.message === "forbidden" ? "" : "저장에 실패했어요."; }
@@ -750,6 +772,7 @@ export function mountController({ entries, dock = null }) {
       render();
     };
     if (a === "gopen" && show) { busy = true; render(); try { const r = await call("/api/gift/open", { sid: show.sid, n: +b.dataset.n }); menus = r.menus; } catch {} setTimeout(() => { busy = false; render(); }, 2500); render(); return; }
+    if (a === "gsp" && show) { const left = +b.dataset.left; if (left > 0 && !confirm(`아직 ${left}개가 안 열렸어요. 특별 보상으로 넘어갈까요?`)) return; return go({ sid: show.sid, step: 1 }); }
     if (a === "greset" && show) { if (!confirm("열린 번호를 전부 다시 닫을까요?")) return; try { const r = await call("/api/gift/reset", { sid: show.sid }); menus = r.menus; } catch {} return render(); }
     if (a === "play") { if (show && !confirm("지금 재생 중인 무대를 바꿀까요?")) return; return go({ sid, step: 0 }); }
     if (a === "next" && show) return go({ sid: show.sid, step: skipWho(show) && show.step === 0 ? 2 : show.step + 1 });

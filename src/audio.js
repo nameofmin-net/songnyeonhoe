@@ -284,3 +284,39 @@ function scheduleEnding() {
   });
   nextT = t; // 마지막 마디(C5 3박) 넷째 박이 다음 바퀴 못갖춘마디(G4)
 }
+
+// ---------- 📺 LUCKY DRAW 상품 광고(giftads.js) 효과음 ----------
+// 시상식 BGM을 잠깐 끈다(헤드폰 광고의 '뚝 끊기는 정적'). duckBgm(false)로 되돌린다
+export function duckBgm(on) {
+  if (!ac) return;
+  const now = ac.currentTime, g = bgmBus.gain;
+  g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(on ? 0.0001 : 0.16, now + (on ? 0.06 : 0.9));
+  if (mp3Gain && mp3 && !mp3.paused) { const m = mp3Gain.gain; m.cancelScheduledValues(now); m.setValueAtTime(m.value, now); m.linearRampToValueAtTime(on ? 0.0001 : MP3_VOL, now + (on ? 0.06 : 0.9)); }
+}
+const PENTA = [62, 64, 67, 69, 71, 74, 76, 79]; // D 평조 느낌(가야금)
+export const adfx = {
+  thump() { if (!ok("a-thump", 120)) return; tone(sfxBus, { f: 92, f2: 36, dur: 0.5, vol: 1, type: "sine" }); tone(sfxBus, { f: 180, f2: 60, dur: 0.12, vol: 0.45, type: "triangle" }); noise(sfxBus, { dur: 0.14, vol: 0.5, type: "lowpass", f: 260 }); },
+  zip() { if (!ok("a-zip", 200)) return; noise(sfxBus, { dur: 0.42, vol: 0.22, f: 2200, f2: 3600, q: 3 }); for (let i = 0; i < 8; i++) tone(sfxBus, { f: 90, t: i * 0.05, dur: 0.03, vol: 0.08, type: "square", cut: 900 }); },
+  click() { if (!ok("a-click", 80)) return; noise(sfxBus, { dur: 0.035, vol: 0.6, type: "highpass", f: 3500 }); tone(sfxBus, { f: 1900, dur: 0.03, vol: 0.12, type: "square" }); },
+  buzz(dur = 1.2) { if (!ok("a-buzz", 300)) return; tone(sfxBus, { f: 150, f2: 175, dur, vol: 0.14, type: "sawtooth", a: 0.08, cut: 1300 }); tone(sfxBus, { f: 75, dur, vol: 0.1, type: "square", a: 0.08, cut: 500 }); noise(sfxBus, { dur, vol: 0.14, f: 900, q: 0.8 }); },
+  pluck(m, t = 0, vol = 0.32) { if (!ac || !enabled) return; const f = hz(m); tone(sfxBus, { f, t, dur: 1.3, vol, type: "triangle", a: 0.002 }); tone(sfxBus, { f: f * 2, t, dur: 0.45, vol: vol * 0.3, a: 0.002 }); noise(sfxBus, { t, dur: 0.04, vol: 0.12, type: "highpass", f: 3000 }); },
+  gayageum() { if (!ok("a-gaya", 800)) return; [[0, 4], [0.32, 5], [0.62, 3], [0.9, 2], [1.5, 4], [1.72, 6], [2.05, 5], [2.4, 3]].forEach(([t, i]) => adfx.pluck(PENTA[i], t)); adfx.pluck(PENTA[0] - 12, 0, 0.22); adfx.pluck(PENTA[0] - 12, 1.5, 0.22); },
+  tick(t = 0) { if (!ac || !enabled) return; noise(sfxBus, { t, dur: 0.025, vol: 0.35, f: 3600, q: 8 }); tone(sfxBus, { f: 4200, t, dur: 0.02, vol: 0.06, type: "square" }); },
+  ring() { if (!ok("a-ring", 400)) return; for (let i = 0; i < 12; i++) tone(sfxBus, { f: i % 2 ? 1580 : 1320, t: i * 0.045, dur: 0.045, vol: 0.07, type: "square", cut: 4000 }); },
+  typing(dur = 1.8) { if (!ok("a-type", 300)) return; for (let t = 0; t < dur; t += 0.06 + Math.random() * 0.07) noise(sfxBus, { t, dur: 0.025, vol: 0.16 + Math.random() * 0.1, f: 2400 + Math.random() * 1800, q: 4 }); },
+  whoosh() { if (!ok("a-whoosh", 150)) return; noise(sfxBus, { dur: 0.55, vol: 0.3, f: 350, f2: 3200, q: 0.9 }); },
+  scan() { if (!ok("a-scan", 300)) return; tone(sfxBus, { f: 220, f2: 1760, dur: 0.8, vol: 0.12, type: "sawtooth", cut: 3000 }); for (let i = 0; i < 6; i++) tone(sfxBus, { f: 600 + Math.random() * 1600, t: i * 0.12, dur: 0.05, vol: 0.06, type: "square" }); },
+  lullaby() { if (!ok("a-lull", 800)) return; [[0, 76], [0.32, 79], [0.64, 84], [0.96, 83], [1.4, 79], [1.72, 76]].forEach(([t, m]) => { tone(sfxBus, { f: hz(m), t, dur: 0.9, vol: 0.16 }); tone(sfxBus, { f: hz(m) * 2.76, t, dur: 0.4, vol: 0.04 }); }); },
+  warm() { if (!ok("a-warm", 800)) return; [60, 64, 67, 71].forEach((m, i) => tone(sfxBus, { f: hz(m), t: i * 0.05, dur: 2.4, vol: 0.09, a: 0.35 })); },
+  calm() { if (!ok("a-calm", 800)) return; [[0, 72], [0.45, 76], [0.9, 79], [1.35, 77], [1.8, 76]].forEach(([t, m]) => { tone(sfxBus, { f: hz(m), t, dur: 1.1, vol: 0.14, a: 0.04 }); tone(sfxBus, { f: hz(m - 12), t, dur: 1.2, vol: 0.06, a: 0.1 }); }); },
+  slurp() { if (!ok("a-slurp", 300)) return; noise(sfxBus, { dur: 0.35, vol: 0.3, f: 1400, f2: 500, q: 2 }); tone(sfxBus, { f: 660, f2: 990, t: 0.4, dur: 0.18, vol: 0.18, type: "triangle" }); },
+  haptic() { if (!ok("a-hap", 150)) return; for (let i = 0; i < 2; i++) tone(sfxBus, { f: 150, t: i * 0.16, dur: 0.12, vol: 0.22, type: "square", cut: 360 }); },
+  chime() { if (!ok("a-chime", 300)) return; [[0, 1046], [0.09, 1318], [0.18, 1568], [0.3, 2093]].forEach(([t, f]) => bell(f, t, 0.22, 0.7)); },
+  plop() { if (!ok("a-plop", 70)) return; tone(sfxBus, { f: 420, f2: 160, dur: 0.12, vol: 0.3, type: "sine" }); },
+  firework() { if (!ok("a-fw", 200)) return; noise(sfxBus, { dur: 0.5, vol: 0.5, type: "lowpass", f: 500 }); for (let i = 0; i < 14; i++) noise(sfxBus, { t: 0.15 + Math.random() * 0.7, dur: 0.03, vol: 0.18, type: "highpass", f: 4000 + Math.random() * 3000 }); },
+  scribble() { if (!ok("a-scrib", 100)) return; for (let i = 0; i < 9; i++) noise(sfxBus, { t: i * 0.11, dur: 0.08, vol: 0.12, f: 3000 + Math.random() * 2000, q: 2 }); },
+  rumble(dur = 0.4) { if (!ok("a-rumble", 200)) return; noise(sfxBus, { dur, vol: 0.55, type: "lowpass", f: 140 }); tone(sfxBus, { f: 48, dur, vol: 0.3, type: "triangle" }); },
+  crack() { if (!ok("a-crack", 120)) return; noise(sfxBus, { dur: 0.09, vol: 0.5, type: "highpass", f: 2500 }); tone(sfxBus, { f: 1200, f2: 300, dur: 0.12, vol: 0.12, type: "sawtooth", cut: 4000 }); },
+  chain() { if (!ok("a-chain", 120)) return; for (let i = 0; i < 7; i++) noise(sfxBus, { t: i * 0.07 + Math.random() * 0.03, dur: 0.05, vol: 0.2, f: 5000 + Math.random() * 2000, q: 6 }); },
+  pop: () => sfx.pop(), boom: () => sfx.boom(), laser: () => sfx.laser(), coins: () => sfx.coins(), fanfare: () => sfx.fanfare(), applause: (d) => sfx.applause(d), drumroll: (d) => sfx.drumroll(d), blip: () => sfx.blip(), chat: () => sfx.chat(), jingle: () => sfx.jingle(),
+};
