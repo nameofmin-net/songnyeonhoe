@@ -1281,14 +1281,14 @@ function fillShow(sh) {
     // 공로상과 같은 틀: ① [N년 장기근속상 | 2026 | U PLEAT 장기근속상] 블록 ② 칩(N년 장기근속상) + 상금(크게) + 수상자
     const bigT = sh.years && !sh.title.includes(sh.years) ? `${sh.years} ${sh.title}` : sh.title, CH = "장기근속상";
     showCard.innerHTML = `
-    <div class="mm mm-0"><div class="chips"><span class="chip">${CH}</span></div><div class="lk"><div class="lk-big" style="font-size:${fit(bigT, 9, 56)}">${esc(bigT)}</div></div></div>
+    <div class="mm mm-0"><div class="chips"><span class="chip">${CH}</span></div><div class="lk"><div class="lk-big">${esc(bigT)}</div></div></div>
     <div class="mm mm-1"><div class="chips"><span class="chip">${CH}</span></div><div class="mm-proj" style="font-size:${fit(bigT, 5, 60)}">${esc(bigT)}</div>${sh.prize ? `<div class="sh-prize ls-prize">상금 : ${esc(sh.prize)}</div>` : ""}${pplHTML}</div>
     <div class="mm mm-2"><div class="chips"><span class="chip">${esc(bigT)}</span></div>${sh.descTitle ? `<div class="mm-dt dt-fix">${esc(sh.descTitle)}</div>` : ""}${sh.desc ? `<p class="mm-desc${sh.desc.length > 200 ? " long" : ""}">${esc(sh.desc)}</p>` : ""}</div>`;
     walkers = []; cancelAnimationFrame(walkRaf); walkRaf = 0; return;
   }
   // ① 프로젝트 공로상(작게) + 상 이름 ② 상 이름(작게) + 프로젝트 + 수상자 ③ 상 이름·프로젝트(작게) + 설명 타이틀 + 설명
   showCard.innerHTML = `
-    <div class="mm mm-0"><div class="chips"><span class="chip">프로젝트 공로상</span></div><div class="lk"><div class="lk-big" style="font-size:${fit(sh.title, 9, 56)}">${esc(sh.title)}</div></div></div>
+    <div class="mm mm-0"><div class="chips"><span class="chip">프로젝트 공로상</span></div><div class="lk"><div class="lk-big">${esc(sh.title)}</div></div></div>
     <div class="mm mm-1"><div class="chips"><span class="chip">${esc(sh.title)}</span></div>${sh.sub ? `<div class="mm-proj" style="font-size:${fit(sh.sub, 6, 80)}">${esc(sh.sub)}</div>` : ""}
       <div class="ppl">${sh.people.filter((id) => ALL[id]).map((id) => `<div class="pp" data-id="${id}"><div class="bub"></div><div class="emo"></div><canvas width="${SW}" height="${SH}"></canvas><b>${esc(ALL[id].name)}${ALL[id].rank ? `<small>${ALL[id].rank}</small>` : ""}</b></div>`).join("")}</div></div>
     <div class="mm mm-2"><div class="chips"><span class="chip">프로젝트 공로상</span>${sh.sub ? `<span class="chip line">${esc(sh.sub)}</span>` : ""}</div>
@@ -1401,8 +1401,7 @@ async function doShow(sh) {
     await closeCurtain();
     stopRace(); cancelAnimationFrame(walkRaf); walkRaf = 0; walkers = [];
     showEl.classList.remove("up", "s1", "s2", "s3");
-    const fit = (t, max, w) => Math.min(max, w / Math.max(1, [...String(t)].length)).toFixed(2) + "cqw";
-    showCard.innerHTML = `<div class="mm mm-0"><div class="chips"><span class="chip">2026 UPPY AWARD</span></div><div class="lk"><div class="lk-big" style="font-size:${fit(sh.title, 9, 56)}">${esc(sh.title)}</div></div></div>`;
+    showCard.innerHTML = `<div class="mm mm-0"><div class="chips"><span class="chip">2026 UPPY AWARD</span></div><div class="lk"><div class="lk-big">${esc(sh.title)}</div></div></div>`;
     stepClass(0); showEl.classList.add("on", "mt"); startPix();
     sfx.drumroll(0.5); await wait(450);
     openCurtain(); await wait(500); sfx.fanfare();
@@ -1437,7 +1436,7 @@ function uplHTML(sh) {
   const cands = [sh.winner, ...(sh.rivals || [])].filter((id) => ALL[id]); // 고른 순서 그대로
   const fit = (t, max, wd) => Math.min(max, wd / Math.max(1, [...String(t)].length)).toFixed(2) + "cqw";
   // ① 상 소개(어떤 사람에게 주는 상인지) ② 후보 등장 ③ 상 이름 + 상 설명 타이틀(+상금)
-  return `<div class="up-p up-i"><div class="chips"><span class="chip">올해의 유플리더스</span></div><div class="lk"><div class="lk-big" style="font-size:${fit(sh.title, 9, 56)}">${esc(sh.title)}</div></div>${sh.desc ? `<p class="mm-desc up-why${sh.desc.length > 200 ? " long" : ""}">${esc(sh.desc)}</p>` : ""}${sh.prizeOn && sh.prize ? `<div class="sh-prize">상금 : ${esc(sh.prize)}</div>` : ""}</div>
+  return `<div class="up-p up-i"><div class="chips"><span class="chip">올해의 유플리더스</span></div><div class="lk"><div class="lk-big">${esc(sh.title)}</div></div>${sh.desc ? `<p class="mm-desc up-why${sh.desc.length > 200 ? " long" : ""}">${esc(sh.desc)}</p>` : ""}${sh.prizeOn && sh.prize ? `<div class="sh-prize">상금 : ${esc(sh.prize)}</div>` : ""}</div>
     <div class="up-p up-0"><div class="up-top">올해의 유플리더스</div><div class="up-big" style="font-size:${fit(sh.title, 7, 60)}">${esc(sh.title)}</div><div class="up-hu">후보</div><div class="ppl up-c">${cands.map((id) => `<div class="pp" data-id="${id}"><div class="bub"></div><div class="emo"></div><canvas width="${SW}" height="${SH}"></canvas><b>${esc(ALL[id].name)}${ALL[id].rank ? `<small>${ALL[id].rank}</small>` : ""}</b></div>`).join("")}</div></div>
     <div class="up-p up-1"><div class="chips"><span class="chip">${esc(sh.title)}</span></div>
       ${sh.descTitle ? `<div class="mm-dt dt-fix">${esc(sh.descTitle)}</div>` : ""}${sh.quote ? `<p class="mm-desc">${esc(sh.quote)}</p>` : ""}</div>`;
