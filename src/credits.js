@@ -5,14 +5,19 @@
 //   ③ NEW GAME: 선택 깜빡 → 하얗게 번쩍 → 로딩 게이지 → 새벽빛 새 게임 타이틀(2027)
 // 스토리보드(261208 송년회 스크린 스토리보드) 4막 '엔딩 · NEW GAME' 흐름을 따른다.
 // 아래 땅에는 전 직원 캐릭터가 두 줄로 줄지어 걸어간다(저해상도 캔버스, 광장과 같은 스프라이트).
+//   걷다가 이모지를 띄우고, 덤블링(공중제비)·깡충 뛰기를 한다(말풍선은 크레딧을 가려서 뺐다).
 import { renderSprite, SW, SH } from "./characters.js";
 import { ALL, styleOf, avatarURL, esc } from "./joinform.js";
 import { sfx } from "./audio.js";
+import { pixURL } from "./pixmoji.js";
 import { STAFF } from "./staff.js";
 
 const AW_KINDS = [["special", "특별상"], ["merit", "프로젝트 공로상"], ["longsvc", "장기근속상"], ["upleaders", "올해의 유플리더스"]];
 const SPEED = 8.5, HOLD = 4.5, MAXT = 94; // 스크롤(무대 높이 %/초) · 오프닝 정지(초) · 이보다 길면 조금 빨리
 const THANKS_DIV = "경영전략실", PAUSE = 6; // SPECIAL THANKS 대상(staff.js의 실 이름) · 그 장면에서 멈추는 시간(초)
+const ACT_EMO = ["🎉", "👏", "❤️", "⭐", "🥳", "😂", "👍", "🎄", "✨", "🙌", "🍺", "😭", "💪", "🔥", "🎁", "🥂"];
+const pick = (a) => a[(Math.random() * a.length) | 0];
+const emoImgs = new Map(), emoImg = (e) => { let im = emoImgs.get(e); if (!im) { im = new Image(); im.src = pixURL(e); emoImgs.set(e, im); } return im; };
 const BRAND = ["#0029d2", "#2f5bff", "#22d3ee", "#ff3fb4", "#39ff7a", "#ffd84a", "#ffffff"];
 
 const CSS = `
@@ -171,6 +176,7 @@ export function createCredits(host) {
     <div class="cr-pg cr-nw"></div><div class="cr-flash"></div>`;
   host.insertBefore(el, host.querySelector(".sh-sweep")); // z-index 없이 DOM 순서로: 무대 카드 위, 커튼·꽃가루 아래
   const cv = el.querySelector(".cr-bg"), g = cv.getContext("2d"), view = el.querySelector(".cr-view"), roll = el.querySelector(".cr-roll");
+  let actAt = 0; // 다음 동작 시각(초)
   let raf = 0, timers = [], phase = -1, t0 = 0, yEnd = 0, yTy = -1, speed = 0, sky = null, parade = [], lastDraw = 0;
   const bg = { stars: [], snow: [], conf: [], dawn: 0, dawnTo: 0, sunAt: 0 };
   const later = (ms, fn) => timers.push(setTimeout(fn, ms));
@@ -205,12 +211,29 @@ export function createCredits(host) {
       for (let k = 0; k < half; k++) {
         const p = parade[k * 2 + lane]; if (!p) continue;
         const x = Math.round(((V * t - k * GAP - lane * GAP / 2) % L + L) % L - SW);
-        if (x <= -SW || x >= w) continue;
-        p.fr ||= walkFrames(p.id);
-        const s = (Math.floor(t * 8 + k * 1.7) % 4 + 4) % 4;
-        g.drawImage(p.fr, s * SW, 0, SW, SH, x, gy - SH, SW, SH);
+        p.x = x; p.gy = gy; p.vis = x > -SW && x < w;
+        if (!p.vis) { p.act = null; continue; }
+        drawWalker(p, x, gy, t, k);
       }
     }
+  }
+  // 한 사람 그리기: 걷기 + 동작(flip 덤블링 · hop 깡충 두 번 · emo 머리 위 이모지)
+  function drawWalker(p, x, gy, t, k) {
+    p.fr ||= walkFrames(p.id);
+    const a = p.act && t - p.act.t0 < p.act.dur ? p.act : (p.act = null), u = a ? (t - a.t0) / a.dur : 0;
+    let s = (Math.floor(t * 8 + k * 1.7) % 4 + 4) % 4, dy = 0, rot = 0;
+    if (a?.k === "flip") { dy = Math.round(-Math.sin(Math.PI * u) * 18); rot = Math.min(3, Math.floor(u * 4)) * Math.PI / 2; s = 0; } // 90°씩 끊어 도는 픽셀 공중제비
+    if (a?.k === "hop") dy = Math.round(-Math.abs(Math.sin(Math.PI * 2 * u)) * 7);
+    if (rot) { g.save(); g.translate(x + SW / 2, gy - SH / 2 + dy); g.rotate(rot); g.drawImage(p.fr, s * SW, 0, SW, SH, -SW / 2, -SH / 2, SW, SH); g.restore(); }
+    else g.drawImage(p.fr, s * SW, 0, SW, SH, x, gy - SH + dy, SW, SH);
+    if (a?.k === "emo") { const im = emoImg(a.e); if (im.complete) { g.globalAlpha = u > 0.7 ? (1 - u) / 0.3 : 1; g.drawImage(im, Math.round(x + SW / 2 - 8), Math.round(gy - SH - 16 - u * 10)); g.globalAlpha = 1; } }
+  }
+  // 동작 정하기: 0.3~0.6초마다 화면 안 한 사람이 이모지·덤블링·깡충 중 하나
+  function direct(t) {
+    if (t < actAt) return;
+    actAt = t + 0.3 + Math.random() * 0.3;
+    const idle = parade.filter((p) => p.vis && !p.act), p = idle.length && pick(idle);
+    if (p) { const r = Math.random(); p.act = r < 0.45 ? { k: "emo", e: pick(ACT_EMO), t0: t, dur: 1.6 } : r < 0.8 ? { k: "flip", t0: t, dur: 0.7 } : { k: "hop", t0: t, dur: 0.8 }; }
   }
   function drawBg(now) {
     const w = cv.width, t = (now - t0) / 1000, dt = Math.min(0.1, (now - (lastDraw || now)) / 1000); lastDraw = now;
@@ -240,7 +263,7 @@ export function createCredits(host) {
     g.globalAlpha = 1; g.fillStyle = bg.dawn > 0.5 ? "#3a1c48" : "#0c1030"; g.fillRect(0, gy, w, LH - gy);
     g.fillStyle = bg.dawn > 0.5 ? "#ffcf8a" : "#c9d4ff"; g.fillRect(0, gy, w, 1);
     g.fillStyle = bg.dawn > 0.5 ? "#8a4a5a" : "#56609a"; for (let x = 0; x < w; x += 7) g.fillRect(x + ((x * 13) % 5), gy + 1 + ((x * 7) % 3), 3, 1);
-    drawParade(t);
+    drawParade(t); direct(t);
     // 꽃가루(새 게임 타이틀)
     for (const c of bg.conf) { c.vy += 60 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.vx *= 0.99; g.fillStyle = c.c; g.fillRect(Math.round(c.x), Math.round(c.y), c.s, c.s); }
     bg.conf = bg.conf.filter((c) => c.y < LH);
@@ -279,7 +302,7 @@ export function createCredits(host) {
   return {
     get on() { return !el.hidden; },
     start(sh) {
-      clearT(); cancelAnimationFrame(raf);
+      clearT(); cancelAnimationFrame(raf); actAt = 0;
       parade = STAFF.map((p) => idOf.get(p.name)).filter((id) => id != null).map((id) => ({ id })); // 땅 위 행렬도 전사자만(조직도 순)
       roll.innerHTML = rollHTML(sh);
       el.querySelector(".cr-nw").innerHTML = `<small>NEW GAME</small><div class="nw-big">${esc(sh.sub || "2027")}</div><div class="nw-sub">U PLEAT · 2회차</div><div class="nw-ps">PRESS START${sh.sub ? " · 2027" : ""}</div>`;
