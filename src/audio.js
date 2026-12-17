@@ -2,7 +2,7 @@
 // 시상식·게임 BGM은 직접 합성한 루프. mp3를 못 불러오면 예전 8비트 캐롤(퍼블릭 도메인)로 대신한다.
 // 브라우저는 사용자가 한 번 눌러야 소리를 낼 수 있어서, 켜기 버튼(또는 첫 클릭)으로 시작한다.
 
-let ac = null, master, bgmBus, sfxBus, noiseBuf;
+let ac = null, master, bgmBus, sfxBus, noiseBuf, adBus;
 let enabled = false, bgmOn = true;
 const PREF = "songnyeonhoe-sound";
 
@@ -13,6 +13,7 @@ function init() {
   const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(master);
   bgmBus = ac.createGain(); bgmBus.gain.value = 0.16; bgmBus.connect(comp);
   sfxBus = ac.createGain(); sfxBus.gain.value = 0.42; sfxBus.connect(comp);
+  adBus = ac.createGain(); adBus.gain.value = 0; adBus.connect(comp); // 📺 광고 음악(adbed) — 광고마다 켰다 끈다
   noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
   const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
 }
@@ -321,4 +322,53 @@ export const adfx = {
   fly(dur = 2) { if (!ok("a-fly", 500)) return; for (let t = 0; t < dur; t += 0.05) tone(sfxBus, { f: 190 + Math.random() * 70, t, dur: 0.06, vol: 0.035 * (1 - t / dur), type: "sawtooth", a: 0.01, cut: 1400 }); },
   mist(dur = 2.5) { if (!ok("a-mist", 500)) return; noise(sfxBus, { dur, vol: 0.09, type: "highpass", f: 3500 }); noise(sfxBus, { t: 0.05, dur: dur * 0.9, vol: 0.05, f: 7000, q: 1.5 }); },
   pop: () => sfx.pop(), boom: () => sfx.boom(), laser: () => sfx.laser(), coins: () => sfx.coins(), fanfare: () => sfx.fanfare(), applause: (d) => sfx.applause(d), drumroll: (d) => sfx.drumroll(d), blip: () => sfx.blip(), chat: () => sfx.chat(), jingle: () => sfx.jingle(),
+};
+
+// ---------- 📺 광고 음악(adbed): 광고 한 편 길이만큼 짧은 CF 음악을 깐다. 시상식 BGM은 giftads가 duckBgm으로 내린다 ----------
+// 장면 파일이 직접 소리를 만들 때 쓰는 통로(audio.js를 고치지 않고): adfx.tone({ f, f2, t, dur, type, vol, a, cut }) · adfx.noise({ t, dur, vol, type, f, f2, q })
+adfx.tone = (o) => { if (ac && enabled) tone(sfxBus, o); };
+adfx.noise = (o) => { if (ac && enabled) noise(sfxBus, o); };
+const BEDS = {
+  // 경쾌한 팝(기본): C G Am F, 사각파 아르페지오 + 킥·스네어·하이햇
+  pop: { bpm: 120, ch: [[60, 64, 67], [55, 59, 62], [57, 60, 64], [53, 57, 60]], lead: "square", arp: [0, 1, 2, 1, 0, 1, 2, 3], drums: "k.h.s.h.k.k.s.h.", bass: "triangle" },
+  // 잔잔한 로파이: Fmaj7 Em7 Dm7 Cmaj7, 삼각파 패드 + 사인 종 + 느슨한 하이햇
+  chill: { bpm: 84, ch: [[53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 60], [48, 52, 55, 59]], lead: "sine", arp: [3, -1, 2, -1, 1, -1, 2, -1], drums: "k..h..h.s..h..h.", bass: "sine", pad: 1 },
+  // 가야금: 평조(D 오음음계) 뜯는 소리 + 장구 덩·기덕
+  hanok: { bpm: 92, ch: [[50, 57, 62], [50, 55, 62], [48, 55, 60], [50, 57, 62]], lead: "pluck", arp: [2, 1, 0, 1, 2, 3, 2, 1], drums: "k..t..k.t.k.t...", bass: "pluck" },
+  // 테크: A단조 톱니파 아르페지오 + 네 박 킥
+  tech: { bpm: 128, ch: [[57, 60, 64], [53, 57, 60], [55, 59, 62], [52, 55, 59]], lead: "sawtooth", arp: [0, 1, 2, 3, 2, 1, 0, 1], drums: "k.h.k.h.k.h.k.hh", bass: "square" },
+  // 귀여운 종소리: 글로켄 + 피치카토 베이스
+  cute: { bpm: 112, ch: [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]], lead: "bell", arp: [2, 0, 1, 2, -1, 2, 1, 0], drums: "k...s...k.k.s...", bass: "triangle" },
+  // 그루브: 펑키 베이스 + 클랩
+  groove: { bpm: 104, ch: [[57, 60, 64], [57, 60, 64], [55, 59, 62], [53, 57, 60]], lead: "square", arp: [0, -1, 2, -1, 1, 2, -1, 0], drums: "k..ck.k.c..kk.c.", bass: "sawtooth", funk: 1 },
+};
+export const adbed = {
+  play(kind = "pop", dur = 9) {
+    if (!ac || !enabled) return;
+    const B = BEDS[kind] || BEDS.pop, spb = 60 / B.bpm, s16 = spb / 4, now = ac.currentTime + 0.05, g = adBus.gain;
+    g.cancelScheduledValues(now); g.setValueAtTime(0.0001, now); g.linearRampToValueAtTime(0.34, now + 0.25); g.setValueAtTime(0.34, now + Math.max(0.3, dur - 0.9)); g.linearRampToValueAtTime(0.0001, now + dur);
+    const note = (m, t, d, vol) => {
+      const f = hz(m), at = t - ac.currentTime;
+      if (B.lead === "bell" || B.lead === "sine") { tone(adBus, { f, t: at, dur: d * 2.2, vol, a: 0.004 }); tone(adBus, { f: f * 2.76, t: at, dur: d, vol: vol * 0.25 }); }
+      else if (B.lead === "pluck") { tone(adBus, { f, t: at, dur: d * 3, vol: vol * 1.2, type: "triangle", a: 0.002 }); tone(adBus, { f: f * 2, t: at, dur: d, vol: vol * 0.35, a: 0.002 }); }
+      else tone(adBus, { f, t: at, dur: d * 0.9, vol: vol * 0.55, type: B.lead, cut: B.lead === "sawtooth" ? 1800 + 900 * Math.sin(t * 3) : 3200 });
+    };
+    for (let i = 0, t = now; t < now + dur; i++, t += s16 * 2) {
+      const bar = Math.floor((i * 2) / 16), c = B.ch[bar % B.ch.length], k = B.arp[i % B.arp.length];
+      if (k >= 0) note(c[k % c.length] + 12 + (k >= c.length ? 12 : 0), t, s16 * 2, 0.16);
+      if (i % 4 === 0) { const b = c[0] - 12, at = t - ac.currentTime; if (B.bass === "pluck") tone(adBus, { f: hz(b), t: at, dur: spb * 2, vol: 0.3, type: "triangle", a: 0.002 }); else tone(adBus, { f: hz(b), t: at, dur: spb * (B.funk ? 0.45 : 0.95), vol: 0.3, type: B.bass, cut: 700 }); if (B.funk) tone(adBus, { f: hz(b + 12), t: at + spb * 0.75, dur: spb * 0.2, vol: 0.18, type: B.bass, cut: 900 }); }
+      if (B.pad && i % 16 === 0) for (const m of c) tone(adBus, { f: hz(m), t: t - ac.currentTime, dur: spb * 4, vol: 0.05, type: "triangle", a: 0.3 });
+    }
+    for (let i = 0, t = now; t < now + dur; i++, t += s16) {
+      const ch = B.drums[i % B.drums.length], at = t - ac.currentTime;
+      if (ch === "k") tone(adBus, { f: 130, f2: 42, t: at, dur: 0.16, vol: 0.55 });
+      else if (ch === "s") { noise(adBus, { t: at, dur: 0.12, vol: 0.22, f: 1900, q: 0.8 }); tone(adBus, { f: 200, f2: 140, t: at, dur: 0.08, vol: 0.12, type: "triangle" }); }
+      else if (ch === "h") noise(adBus, { t: at, dur: 0.03, vol: 0.07, type: "highpass", f: 7500 });
+      else if (ch === "c") for (let j = 0; j < 3; j++) noise(adBus, { t: at + j * 0.012, dur: 0.05, vol: 0.14, f: 1500, q: 1.2 });
+      else if (ch === "t") { tone(adBus, { f: 340, f2: 300, t: at, dur: 0.08, vol: 0.12, type: "triangle" }); noise(adBus, { t: at, dur: 0.03, vol: 0.1, type: "highpass", f: 3000 }); }
+    }
+  },
+  // 광고 음악만 잠깐 끈다(헤드폰 광고의 정적). on=false면 되돌린다
+  duck(on) { if (!ac) return; const now = ac.currentTime, g = adBus.gain; g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(on ? 0.0001 : 0.34, now + (on ? 0.05 : 0.5)); },
+  stop() { if (!ac) return; const now = ac.currentTime, g = adBus.gain; g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(0.0001, now + 0.35); },
 };
