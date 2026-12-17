@@ -1,5 +1,6 @@
 // 🎬 엔딩 크레딧: 시상식 무대(#show) 안에서 도는 영화식 크레딧 + NEW GAME 마무리
-//   ① 상영: 오프닝(1회차 CLEAR) → 올해의 시상(상 이름 | 수상자) → PLAYERS(전사자 99명, 조직도 순) → THANK YOU FOR PLAYING에서 멈춤
+//   ① 상영: 오프닝(1회차 CLEAR) → 올해의 시상(상 이름 | 수상자)
+//          → SPECIAL THANKS(송년회를 준비한 경영전략실, 화면 가운데서 잠깐 멈춤) → THANK YOU FOR PLAYING에서 멈춤
 //   ② 타이틀 복귀: 첫 화면처럼 CONTINUE / NEW GAME. 이번엔 NEW GAME 자물쇠가 풀리고 커서가 내려간다
 //   ③ NEW GAME: 선택 깜빡 → 하얗게 번쩍 → 로딩 게이지 → 새벽빛 새 게임 타이틀(2027)
 // 스토리보드(261208 송년회 스크린 스토리보드) 4막 '엔딩 · NEW GAME' 흐름을 따른다.
@@ -9,10 +10,9 @@ import { ALL, styleOf, avatarURL, esc } from "./joinform.js";
 import { sfx } from "./audio.js";
 import { STAFF } from "./staff.js";
 
-const LEADS = ["대표", "부사장", "이사", "소장", "본부장", "실장", "랩장"]; // 이 직책은 조직 맨 위 '이끄는 사람' 줄에 크게
-const GRID = 5; // 한 역할에 이보다 많으면 역할 이름(작게) + 이름 격자, 이하면 '역할 | 이름' 한 줄
 const AW_KINDS = [["special", "특별상"], ["merit", "프로젝트 공로상"], ["longsvc", "장기근속상"], ["upleaders", "올해의 유플리더스"]];
 const SPEED = 8.5, HOLD = 4.5, MAXT = 94; // 스크롤(무대 높이 %/초) · 오프닝 정지(초) · 이보다 길면 조금 빨리
+const THANKS_DIV = "경영전략실", PAUSE = 6; // SPECIAL THANKS 대상(staff.js의 실 이름) · 그 장면에서 멈추는 시간(초)
 const BRAND = ["#0029d2", "#2f5bff", "#22d3ee", "#ff3fb4", "#39ff7a", "#ffd84a", "#ffffff"];
 
 const CSS = `
@@ -53,6 +53,30 @@ const CSS = `
 #show .cr-names .cr-nm { width: calc(100% / 7); justify-content: center; }
 #show .cr-sec .cr-row .n .cr-nm small { margin-right: calc(var(--u) * .6); }
 #show .cr-end b { font-size: calc(var(--u) * 10); color: #fff; text-shadow: calc(var(--u) * .6) calc(var(--u) * .6) 0 #0029d2; }
+/* ⭐ SPECIAL THANKS: 금색 이중 테두리 대화창 + 반짝이 + 통통 뛰는 파티원 */
+#show .ty-box { position: relative; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 1.4); padding: calc(var(--u) * 3.6) calc(var(--u) * 11) calc(var(--u) * 3.6); background: #0b0a26e6;
+  box-shadow: 0 0 0 calc(var(--u) * .6) #ffd84a, 0 0 0 calc(var(--u) * 1.3) #0029d2, 0 0 0 calc(var(--u) * 1.9) #ffd84a; }
+#show .ty-kick { font-size: calc(var(--u) * 3.2); font-weight: 900; letter-spacing: .3em; color: #ffd84a; }
+#show .ty-lead { font-size: calc(var(--u) * 3.2); color: #e2e8ff; margin-top: calc(var(--u) * .8); }
+#show .ty-big { font-size: calc(var(--u) * 9); font-weight: 900; line-height: 1.05; color: #ffd84a; text-shadow: calc(var(--u) * .7) calc(var(--u) * .7) 0 #0029d2; }
+#show .ty-party { display: flex; justify-content: center; gap: calc(var(--u) * 6); margin: calc(var(--u) * 1.6) 0 calc(var(--u) * 1); }
+#show .ty-p { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * .5); }
+#show .ty-p img { height: calc(var(--u) * 10); image-rendering: pixelated; animation: tyHop 1.4s infinite; }
+#show .ty-p:nth-child(2) img { animation-delay: .35s; } #show .ty-p:nth-child(3) img { animation-delay: .7s; } #show .ty-p:nth-child(4) img { animation-delay: 1.05s; }
+#show .ty-p b { font-size: calc(var(--u) * 3.8); font-weight: 800; margin-top: calc(var(--u) * .8); }
+#show .ty-p small { font-size: calc(var(--u) * 2.2); color: #9ab0ff; }
+#show .ty-msg { font-size: calc(var(--u) * 3); line-height: 1.5; color: #e2e8ff; text-align: center; }
+#show .ty-msg b { display: block; margin-top: calc(var(--u) * .6); font-size: calc(var(--u) * 5); font-weight: 900; color: #fff; text-shadow: calc(var(--u) * .5) calc(var(--u) * .5) 0 #0029d2; }
+#show .ty-msg b i { font-style: normal; color: #ff3fb4; }
+#show .ty-sp { position: absolute; width: calc(var(--u) * 3.4); height: calc(var(--u) * 3.4); background: #ffd84a; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation: tyTw 1.8s steps(4) infinite; }
+#show .ty-sp:nth-child(1) { left: calc(var(--u) * -1.7); top: calc(var(--u) * -1.7); }
+#show .ty-sp:nth-child(2) { right: calc(var(--u) * -1.7); top: calc(var(--u) * -1.7); animation-delay: .45s; background: #fff; }
+#show .ty-sp:nth-child(3) { left: calc(var(--u) * -1.7); bottom: calc(var(--u) * -1.7); animation-delay: .9s; background: #fff; }
+#show .ty-sp:nth-child(4) { right: calc(var(--u) * -1.7); bottom: calc(var(--u) * -1.7); animation-delay: 1.35s; }
+#show .ty-sp:nth-child(5) { left: 12%; top: 22%; animation-delay: .6s; transform: scale(.6); background: #22d3ee; }
+#show .ty-sp:nth-child(6) { right: 12%; top: 26%; animation-delay: 1.2s; background: #ff3fb4; }
+@keyframes tyHop { 0%, 40%, 100% { transform: none; } 50%, 60% { transform: translateY(calc(var(--u) * -1.4)); } }
+@keyframes tyTw { 0%, 100% { opacity: 0; scale: .3; } 50% { opacity: 1; scale: 1; } }
 #show .cr-pg { position: absolute; left: 0; right: 0; top: 0; height: 87%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 2.6); opacity: 0; visibility: hidden; transition: opacity .6s, visibility .6s; text-align: center; }
 #show .cr.p1 .cr-view, #show .cr.p2 .cr-view { opacity: 0; }
 #show .cr.p1 .cr-ti, #show .cr.p2:not(.ld):not(.nw) .cr-ti, #show .cr.ld .cr-ld, #show .cr.nw .cr-nw { opacity: 1; visibility: visible; }
@@ -99,37 +123,15 @@ const CSS = `
 
 const LOCK = `<svg viewBox="0 0 8 10" shape-rendering="crispEdges" fill="currentColor"><g class="sk"><rect x="2" y="0" width="4" height="1"/><rect x="1" y="1" width="1" height="4"/><rect x="6" y="1" width="1" height="4"/></g><rect x="0" y="4" width="8" height="6"/><rect x="3" y="6" width="2" height="2" fill="#05040f"/></svg>`;
 
-// 전사자 명단 → 조직 단위(회사 맨 위 · 실/센터/Div. · 세이프유 Things그룹) → 본부·팀 → 역할. 처음 나온 순서 그대로
 const idOf = new Map(ALL.filter((d) => !d.guest).map((d) => [d.name, d.id]));
-function orgUnits() {
-  const units = [], pick = (arr, name) => arr.find((x) => x.name === name) || (arr.push({ name, lead: [], members: [], depts: [] }), arr[arr.length - 1]);
-  for (const p of STAFF) {
-    // 소속이 비어 있으면(소속 미상) 회사 맨 위 '이끄는 사람' 줄에 함께 둔다(팀 안에는 넣지 않음)
-    const u = pick(units, p.top ? p.div || p.top : "유플리트"), d = p.top ? p.dept : "";
-    const where = d ? pick(u.depts, d) : u;
-    if (!p.role) (LEADS.includes(p.title) ? where.lead : where.members).push(p);
-    else { where.roles ||= []; const r = where.roles.find((x) => x.name === p.role) || (where.roles.push({ name: p.role, people: [] }), where.roles[where.roles.length - 1]); r.people.push(p); }
-  }
-  return units;
-}
 const nm = (id) => `<span class="cr-nm">${esc(ALL[id].name)}</span>`; // 수상자 이름(시상 구간)
-// 전사자 이름: 머리 아바타 + 이름 + 직책(작게, t=false면 뺌)
-const sn = (p, t = true) => { const id = idOf.get(p.name); return `<span class="cr-nm">${id != null ? `<img alt="" src="${avatarURL(id, 2, true)}">` : ""}${esc(p.name)}${t ? `<small>${esc(p.title)}</small>` : ""}</span>`; };
-const row = (label, ps, t = true) => `<div class="cr-row"><div class="r"><b>${esc(label)}</b></div><div class="n">${ps.map((p) => sn(p, t)).join("")}</div></div>`;
-const namesHTML = (ps) => (ps.length ? `<div class="cr-names">${ps.map((p) => sn(p)).join("")}</div>` : "");
-const leadRows = (ps) => ps.map((p) => row(p.title, [p], false)).join(""); // '부사장 | 정찬민'
-// 역할: 많으면 역할 이름(작게) + 격자, 적으면 '역할 | 이름' 한 줄. 역할이 팀 이름과 같으면 역할 이름은 생략
-const rolesHTML = (roles, name) => (roles || []).map((r) => r.people.length > GRID ? `${r.name !== name ? `<div class="cr-role">${esc(r.name)}</div>` : ""}${namesHTML(r.people)}` : row(r.name, r.people)).join("");
-function deptHTML(d) {
-  const rs = d.roles || [];
-  // 한 줄로 끝나는 팀: 이끄는 사람만 있거나(본부장 1명), 팀 이름과 같은 역할 하나에 몇 명 → '팀 이름 | 이름 직책'
-  if (!d.members.length && !rs.length && d.lead.length <= 2) return row(d.name, d.lead);
-  if (!d.lead.length && !d.members.length && rs.length === 1 && rs[0].name === d.name && rs[0].people.length <= GRID) return row(d.name, rs[0].people);
-  return `<div class="cr-dept">${esc(d.name)}</div>${leadRows(d.lead)}${namesHTML(d.members)}${rolesHTML(rs, d.name)}`;
-}
-function playersHTML() {
-  return orgUnits().map((u, i) => `<div class="cr-unit">${i ? `<span class="cr-chip">${esc(u.name)}</span>${leadRows(u.lead)}`
-    : `<div class="cr-leads">${u.lead.map((p) => `<div class="cr-lead"><small>${esc(p.title)}</small>${sn(p, false)}</div>`).join("")}</div>`}${namesHTML(u.members)}${rolesHTML(u.roles, u.name)}${u.depts.map(deptHTML).join("")}</div>`).join("");
+// ⭐ SPECIAL THANKS: 송년회를 준비한 경영전략실(조직도 순)
+function thanksHTML() {
+  const ps = STAFF.filter((p) => p.div === THANKS_DIV); if (!ps.length) return "";
+  const pl = ps.map((p) => { const id = idOf.get(p.name); return `<div class="ty-p">${id != null ? `<img alt="" src="${avatarURL(id, 3)}">` : ""}<b>${esc(p.name)}</b><small>${esc(p.title)}</small></div>`; }).join("");
+  return `<section class="cr-full cr-ty"><div class="ty-box">${'<i class="ty-sp"></i>'.repeat(6)}<span class="ty-kick">★ SPECIAL THANKS ★</span>
+    <div class="ty-lead">오늘의 모든 스테이지를 준비해 준</div><div class="ty-big">${esc(THANKS_DIV)}</div><div class="ty-party">${pl}</div>
+    <div class="ty-msg">덕분에 우리 모두 1회차를 웃으며 클리어했습니다<b>고맙습니다 <i>♥</i></b></div></div></section>`;
 }
 function rollHTML(sh) {
   const aws = (sh.awards || []).map((a) => ({ ...a, people: (a.people || []).filter((id) => ALL[id]) })).filter((a) => a.people.length);
@@ -137,9 +139,8 @@ function rollHTML(sh) {
     ${AW_KINDS.map(([k, label]) => { const l = aws.filter((a) => (a.kind || "merit") === k); return l.length ? `<span class="cr-chip cr-grp">${label}</span>` + l.map((a) => {
       const role = k === "longsvc" ? (a.years && !String(a.title).includes(a.years) ? `${a.years} ${a.title}` : a.title) : a.title;
       return `<div class="cr-row"><div class="r"><b>${esc(role)}</b>${k === "merit" && a.sub ? `<small>${esc(a.sub)}</small>` : ""}</div><div class="n">${a.people.map((id) => nm(id)).join("")}</div></div>`; }).join("") : ""; }).join("")}</section>` : "";
-  const plSec = `<section class="cr-sec"><div class="cr-h"><span class="cr-kick">PLAYERS</span><b>함께한 사람들</b><i>${STAFF.length}명</i></div>${playersHTML()}</section>`;
   return `<section class="cr-full"><span class="cr-chip">2026 유플리트 송년회</span><div class="cr-big">${esc(sh.title || "1회차 CLEAR")}</div><div class="cr-dim">U PLEAT · 2006 – 2026</div><span class="cr-kick">ENDING CREDITS</span></section>
-    ${awSec}${plSec}
+    ${awSec}${thanksHTML()}
     <section class="cr-full cr-end"><span class="cr-kick">2026 유플리트 송년회</span><b>THANK YOU</b><b>FOR PLAYING</b></section>`;
 }
 
@@ -171,7 +172,7 @@ export function createCredits(host) {
     <div class="cr-pg cr-nw"></div><div class="cr-flash"></div>`;
   host.insertBefore(el, host.querySelector(".sh-sweep")); // z-index 없이 DOM 순서로: 무대 카드 위, 커튼·꽃가루 아래
   const cv = el.querySelector(".cr-bg"), g = cv.getContext("2d"), view = el.querySelector(".cr-view"), roll = el.querySelector(".cr-roll");
-  let raf = 0, timers = [], phase = -1, t0 = 0, yEnd = 0, speed = 0, sky = null, parade = [], lastDraw = 0;
+  let raf = 0, timers = [], phase = -1, t0 = 0, yEnd = 0, yTy = -1, speed = 0, sky = null, parade = [], lastDraw = 0;
   const bg = { stars: [], snow: [], conf: [], dawn: 0, dawnTo: 0, sunAt: 0 };
   const later = (ms, fn) => timers.push(setTimeout(fn, ms));
   const clearT = () => { timers.forEach(clearTimeout); timers = []; };
@@ -180,7 +181,10 @@ export function createCredits(host) {
     const vh = view.clientHeight || 1;
     yEnd = Math.max(0, roll.scrollHeight - vh);
     speed = Math.max(SPEED * vh / 87, yEnd / (MAXT - HOLD)); // px/초 (보기 영역 = 무대 87%)
+    const ty = roll.querySelector(".cr-ty"); yTy = ty ? Math.min(yEnd, ty.offsetTop) : -1; // SPECIAL THANKS가 화면 가운데 오는 위치
   }
+  // t초 시점 스크롤 위치: 오프닝 HOLD초 정지 → 일정 속도, SPECIAL THANKS에서 PAUSE초 멈춤
+  const yAt = (t) => { let s = Math.max(0, t - HOLD) * speed; if (yTy >= 0 && s > yTy) s = Math.max(yTy, s - PAUSE * speed); return Math.min(yEnd, s); };
   const ro = new ResizeObserver(() => { if (!el.hidden) { measure(); sizeBg(); } });
   ro.observe(view); ro.observe(roll);
 
@@ -246,7 +250,7 @@ export function createCredits(host) {
   function frame(now) {
     raf = requestAnimationFrame(frame);
     const t = (now - t0) / 1000;
-    if (phase === 0 || phase === -1) { const y = Math.min(yEnd, Math.max(0, t - HOLD) * speed); roll.style.transform = `translate3d(0, ${(-y).toFixed(2)}px, 0)`; }
+    if (phase === 0 || phase === -1) { const y = yAt(t); roll.style.transform = `translate3d(0, ${(-y).toFixed(2)}px, 0)`; }
     // 배경은 30fps면 충분(스크롤만 화면 주사율로)
     if (now - lastDraw >= 31) drawBg(now);
   }
@@ -292,7 +296,7 @@ export function createCredits(host) {
     step(sh) {
       if (el.hidden || sh.step === phase) return;
       go(sh.step, sh.step === phase + 1);
-      if (sh.step === 0) { const y = Math.min(yEnd, Math.max(0, (performance.now() - t0) / 1000 - HOLD) * speed); roll.style.transform = `translate3d(0, ${-y}px, 0)`; }
+      if (sh.step === 0) { const y = yAt((performance.now() - t0) / 1000); roll.style.transform = `translate3d(0, ${-y}px, 0)`; }
     },
     stop() { clearT(); cancelAnimationFrame(raf); raf = 0; el.hidden = true; roll.innerHTML = ""; parade = []; phase = -1; },
   };

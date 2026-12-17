@@ -17,7 +17,7 @@ const STEPS_COVER = [["표지", "시상 앞 타이틀 화면"]];
 const STEPS_LONG = [["상 이름", "N년 장기근속상"], ["수상자", "상금 · 수상자 · 축하"], ["설명", "설명 타이틀 · 설명"]];
 const STEPS_GIFT = [["선물", "번호를 눌러 열기"]];
 const STEPS_SPECIAL = [["애니메이션", "상 이름 · 마지막 장면 반복"], ["공개", "수상자 등장 · 이름 공개"], ["축하", "상 이름 · 수상자 · 축하"]];
-const STEPS_CREDITS = [["상영", "시상 · 함께한 사람들 · THANK YOU"], ["타이틀", "NEW GAME 잠금 해제"], ["NEW GAME", "로딩 → 2027 새 게임 타이틀"]];
+const STEPS_CREDITS = [["상영", "시상 · SPECIAL THANKS · THANK YOU"], ["타이틀", "NEW GAME 잠금 해제"], ["NEW GAME", "로딩 → 2027 새 게임 타이틀"]];
 // 공로상에 시작 애니메이션이 있으면 수상자는 애니메이션 속에 나오므로 '수상자' 단계를 건너뛴다(상 이름 → 상 설명)
 export const skipWho = (m) => !!(m && m.kind === "merit" && m.intro);
 const STEPS_MERIT_INTRO = [STEPS_MERIT[0], STEPS_MERIT[2]];
