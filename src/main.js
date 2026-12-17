@@ -1958,9 +1958,9 @@ function applyCho(c) {
   // 퀴즈쇼 스튜디오 배경(픽셀아트 무대, 남색 커튼)은 그대로 두고 안쪽 내용만 바꾼다
   if (!el.querySelector(".cv-in")) { el.innerHTML = `<canvas class="cv-bg"></canvas><div class="cv-in"></div>`; choSt.bg = createStage(el.querySelector(".cv-bg"), { theme: "studio" }); choSt.bg.start(); choSt.bg.powerOn(was ? 0 : 9e9); }
   const box = el.querySelector(".cv-in");
-  const k = choSt.c, sv = k.solved || [];
+  const k = choSt.c, sv = k.solved || [], lad = k.pts || []; // lad: 등수별 점수표(서버가 보냄, 1등 +300 … 5등 +100)
   const head = `<div class="cv-head"><small>INITIAL QUIZ</small><b>🔤 초성 퀴즈</b>${k.idx >= 0 ? `<span>Q${k.idx + 1} / ${k.total}</span>` : ""}</div>`;
-  if (k.phase === "ready") { box.innerHTML = `${head}<div class="cv-mid"><div class="cv-tiles">${[..."ㅊㅅㅋㅈ"].map((c) => `<i>${c}</i>`).join("")}</div><p>초성을 보고 폰에 정답을 입력하세요!<br>먼저 맞힌 순서대로 기록돼요</p></div>`; return; }
+  if (k.phase === "ready") { box.innerHTML = `${head}<div class="cv-mid"><div class="cv-tiles">${[..."ㅊㅅㅋㅈ"].map((c) => `<i>${c}</i>`).join("")}</div><p>초성을 보고 폰에 정답을 입력하세요!<br>먼저 맞힌 ${lad.length ? `${lad.length}명의 테이블에 점수` : "순서대로 기록돼요"}</p>${lad.length ? `<div class="cv-lad">${lad.map((p, i) => `<span><b>${i + 1}등</b><u class="cv-pts">+${p}</u></span>`).join("")}</div>` : ""}</div>`; return; }
   if (k.phase === "end") { box.innerHTML = `${head}<div class="cv-mid"><div class="cv-ans">초성 퀴즈 끝!</div></div>`; if (!stage.querySelector(".syncpop.rank")) showRanking("초성 퀴즈 결과", k.startScores || {}, { ...(k.endScores || scoreSt) }); return; }
   const newQ = el.dataset.q !== String(k.idx) || el.dataset.p !== k.phase;
   el.dataset.q = String(k.idx); el.dataset.p = k.phase;
@@ -1972,7 +1972,10 @@ function applyCho(c) {
   }
   const ol = el.querySelector(".cv-solved");
   if (ol) {
-    ol.innerHTML = sv.slice(0, 8).map((x, i) => `<li class="${i < choSt.seen ? "" : "new"}"><b>${i + 1}</b><img alt="" src="${avatarURL(x.id, 2, true)}"><span>${esc(ALL[x.id]?.name || "")}</span><i>${x.t ? esc(tableLabel(x.t)) : ""}</i>${x.pts ? `<u class="cv-pts">+${x.pts}</u>` : ""}<em>${(x.at / 1000).toFixed(1)}초</em></li>`).join("") + (sv.length > 8 ? `<li class="more">외 ${sv.length - 8}명 정답</li>` : "");
+    // 점수 받는 1~5등 칸은 문제 푸는 동안 '?'로 미리 비워 두고 맞힐 때마다 채운다(남은 보상이 보이게). 6등부터는 점수 없이 순서만
+    const row = (x, i) => `<li class="${i < choSt.seen ? "" : "new"}${lad.length && i >= lad.length ? " nr" : ""}"><b>${i + 1}<small>등</small></b><img alt="" src="${avatarURL(x.id, 2, true)}"><span>${esc(ALL[x.id]?.name || "")}</span><i>${x.t ? esc(tableLabel(x.t)) : ""}</i>${x.pts ? `<u class="cv-pts">+${x.pts}</u>` : ""}<em>${(x.at / 1000).toFixed(1)}초</em></li>`;
+    const n = Math.max(k.phase === "ask" ? lad.length : 0, Math.min(sv.length, 8));
+    ol.innerHTML = Array.from({ length: n }, (_, i) => (sv[i] ? row(sv[i], i) : `<li class="slot"><b>${i + 1}<small>등</small></b><s>?</s><u class="cv-pts">+${lad[i]}</u></li>`)).join("") + (sv.length > 8 ? `<li class="more">외 ${sv.length - 8}명 정답</li>` : "");
     if (sv.length > choSt.seen) { sfx.pop(); const r = people.find((p) => p.d.id === sv[sv.length - 1].id); r?.emote("party"); }
     choSt.seen = sv.length;
   }

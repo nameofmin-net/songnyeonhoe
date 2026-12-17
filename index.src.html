@@ -323,6 +323,13 @@
   .cv-solved li.new { animation: cvNew .6s cubic-bezier(.22,1.3,.36,1); } @keyframes cvNew { from { transform: translateX(-20%); opacity: 0; background: #ffd84a; } }
   .cv-solved li b { font-weight: normal; color: #ffd84a; width: 2cqw; } .cv-solved li img { height: 4cqh; image-rendering: pixelated; } .cv-solved li i { font-style: normal; color: #9ab0ff; margin-left: auto; } .cv-solved li em { font-style: normal; color: #c9d0ff; font-size: 1.5cqw; }
   .cv-solved li:first-child { border-color: #ffd84a; } .cv-solved li.more { grid-column: span 2; justify-content: center; color: #9ab0ff; }
+  /* 1~5등 점수 칸: 아직 아무도 못 맞힌 칸은 점선+'?'(남은 보상), 6등부터는 점수 없이 흐리게 */
+  .cv-solved li b { width: 3.4cqw; white-space: nowrap; } .cv-solved li b small { font-size: .62em; margin-left: .1em; }
+  .cv-solved li.slot { border-style: dashed; border-color: #2f5bff99; color: #6f7cb0; } .cv-solved li.slot:first-child { border-color: #ffd84a99; }
+  .cv-solved li.slot s { text-decoration: none; width: 4cqh; height: 4cqh; display: flex; align-items: center; justify-content: center; background: #ffffff12; }
+  .cv-solved li.slot .cv-pts { margin-left: auto; background: none; color: #5ae08a; box-shadow: inset 0 0 0 .15cqw #5ae08a99; }
+  .cv-solved li.nr { background: #0b0a1a; border-color: #2f5bff88; } .cv-solved li.nr > * { opacity: .7; } /* 바탕은 그대로(무대 선이 비치지 않게) 글자만 흐리게 */
+  .cv-lad { display: flex; gap: 1cqw; } .cv-lad span { display: flex; align-items: center; gap: .6cqw; padding: .6cqh 1cqw; background: #0b0a1ae0; border: .2cqw solid #2f5bff; font-size: 1.8cqw; } .cv-lad span:first-child { border-color: #ffd84a; } .cv-lad b { font-weight: normal; color: #ffd84a; }
   /* 🏃 테이블 달리기: 2.5D 경기장 */
   #raceView { position: absolute; inset: 0; z-index: 4; background: #0a1840; color: #fff; overflow: hidden; }
   #raceView[hidden] { display: none; }
