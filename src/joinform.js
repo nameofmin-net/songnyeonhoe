@@ -500,6 +500,56 @@ a.ctl-btn { text-decoration: none; display: inline-block; line-height: 1.2; }
 .cta-bar .msg:empty { display: none; }
 .mob-sheet .close { position: fixed; top: 12px; right: 12px; z-index: 3; padding: 6px 10px; font-size: 13px; }
 /* 스크롤해도 내 캐릭터 미리보기는 위에 고정 */
+/* ===== 캐릭터 꾸미기(레트로 게임 화면 스타일) ===== */
+.ed { gap: 14px; padding-bottom: 4px; }
+.ed-top { padding: 16px 70px 0 0; }
+.ed-chip { display: inline-block; font-size: 11px; letter-spacing: .12em; color: #c7d3ff; padding: 3px 8px; box-shadow: inset 0 0 0 2px #2f5bff; }
+.ed-top h2 { margin: 8px 0 0; font-size: 28px; font-weight: normal; line-height: 1.15; color: #fff; text-shadow: 3px 3px 0 #2f5bff, 5px 5px 0 #0b0812; }
+.ed-top .me-sub { margin: 8px 0 0; }
+.ed-screen { position: sticky; top: 0; z-index: 2; margin: 0 -16px; padding: 10px 16px 12px; background: #110d18; box-shadow: 0 10px 14px #110d18; display: flex; flex-direction: column; gap: 10px; }
+.ed-frame { position: relative; height: clamp(170px, 29dvh, 236px); overflow: hidden; border: 4px solid #2f5bff; box-shadow: 0 0 0 3px #0b0812, 0 0 0 6px #1d2fa8, inset 0 0 0 3px #0b0812;
+  background: linear-gradient(#5ab4ff 0%, #8fd0ff 58%, #c4ecff 100%); }
+.ed-cloud { position: absolute; width: 8px; height: 8px; background: #fff; box-shadow: 8px 0 #fff, 16px 0 #fff, 24px 0 #fff, 8px -8px #fff, 16px -8px #fff, -8px 8px #fff, 0 8px #fff, 8px 8px #fff, 16px 8px #fff, 24px 8px #fff, 32px 8px #fff; opacity: .95; animation: edCloud 26s linear infinite; }
+.ed-cloud.c1 { top: 30%; left: 8%; } .ed-cloud.c2 { top: 18%; left: 64%; transform: scale(.75); animation-duration: 34s; animation-delay: -12s; }
+@keyframes edCloud { from { translate: -60px 0; } to { translate: 420px 0; } }
+.ed-hill { position: absolute; left: 0; right: 0; bottom: 20%; height: 34%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 40' preserveAspectRatio='none' shape-rendering='crispEdges'%3E%3Cpath d='M0 40V26h8v-6h8v-8h8v-6h8v6h8v8h8v6h8v-10h8v-8h8v-6h8v6h8v8h8v10h8v6h8v4h8v10z' fill='%235a7fe0'/%3E%3Cpath d='M24 6h8v6h-8zM72 2h8v6h-8z' fill='%23fff'/%3E%3C/svg%3E") bottom / 100% 100% no-repeat; }
+.ed-ground { position: absolute; left: 0; right: 0; bottom: 0; height: 20%; background: linear-gradient(#5ed14a 0 7px, #2e8a2a 7px 10px, transparent 10px), repeating-linear-gradient(90deg, #8a5a2e 0 8px, #7a4c24 8px 16px); box-shadow: inset 0 3px 0 #9cf07a; }
+.ed-pv { position: absolute; z-index: 2; left: 50%; bottom: calc(20% - 7px); transform: translateX(-50%); height: 86%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+.ed-pv canvas { height: 100%; width: auto; aspect-ratio: 40 / 46; image-rendering: pixelated; filter: drop-shadow(0 3px 0 #0003); }
+.ed-bub { position: absolute; bottom: 76%; left: 50%; transform: translateX(-50%); width: max-content; max-width: 230px; padding: 5px 9px; margin-bottom: 2px; font-size: 12px; line-height: 1.4; color: #1c1624; background: #fff; box-shadow: 0 0 0 2px #1c1624, 3px 3px 0 2px #1c162455; word-break: keep-all; text-align: center; }
+.ed-bub::after { content: ""; position: absolute; top: 100%; left: 50%; margin-left: -4px; border: 4px solid transparent; border-top-color: #1c1624; border-bottom: 0; }
+.ed-bub[hidden] { display: none; }
+.ed-hud { position: absolute; z-index: 3; bottom: 4px; left: 8px; right: 8px; height: calc(20% - 10px); display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.ed-hud b { font-size: 14px; font-weight: normal; color: #fff; text-shadow: 2px 2px 0 #0b0812; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ed-hud .me-tbl { margin: 0; font-size: 12px; box-shadow: 0 0 0 2px #0b0812; flex: none; }
+.ed-say { flex-direction: row !important; align-items: center; gap: 8px !important; padding: 0 12px; background: #0b0812; box-shadow: inset 0 0 0 3px #2f5bff; }
+.ed-say span { font-size: 16px; }
+.ed-say input { flex: 1; min-width: 0; font: inherit; font-size: 16px; color: #c7d3ff; background: none; border: 0; padding: 12px 0; outline: none; }
+.ed-say input::placeholder { color: #6a74b0; }
+.ed-say:focus-within { box-shadow: inset 0 0 0 3px #ffd84a; }
+.ed-say .cnt { font-style: normal; font-size: 11px; color: #6a74b0; }
+.ed-cats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.ed-cat { font: inherit; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 9px 0 7px; color: #d8cfe8; background: #0b0812; border: 0; box-shadow: inset 0 0 0 2px var(--c); cursor: pointer; position: relative; }
+.ed-cat i { font-style: normal; font-size: 22px; line-height: 1; }
+.ed-cat b { font-size: 12px; font-weight: normal; }
+.ed-cat.on { background: var(--c); color: #0b0812; box-shadow: inset 0 0 0 2px #fff, 0 4px 0 #0b0812; transform: translateY(-3px); }
+.ed-cat.on::after { content: ""; position: absolute; top: 100%; left: 50%; margin: 3px 0 0 -6px; border: 6px solid transparent; border-top-color: var(--c); border-bottom: 0; }
+.ed-panel { padding: 12px 12px 14px; background: #0d0a1c; box-shadow: inset 0 0 0 3px var(--c), 0 0 0 3px #0b0812; margin-top: 4px; }
+.ed-ph { text-align: center; font-size: 16px; color: var(--c); letter-spacing: .1em; margin-bottom: 10px; }
+.ed .parts { gap: 14px; }
+.ed .opt > span { font-size: 12px; color: #a99fc4; }
+.ed .chip { font-size: 14px; padding: 8px 11px; background: #1a1430; border-color: #3a2f5a; }
+.ed .chip.on { background: var(--c); border-color: #fff; color: #0b0812; }
+.ed .sws { gap: 8px; }
+.ed .sw { width: 36px; height: 36px; border: 2px solid #0b0812; box-shadow: 0 0 0 2px #3a2f5a; }
+.ed .sw.on { border-color: #0b0812; outline: 3px solid #fff; outline-offset: 1px; box-shadow: 0 0 0 5px var(--c); }
+.ed .spcard.on { border-color: var(--c); box-shadow: 0 0 0 2px #ffd84a55; }
+.ed-tools { display: flex; gap: 10px; justify-content: center; }
+.ed-ab { font: inherit; font-size: 13px; display: flex; align-items: center; gap: 6px; padding: 9px 16px; color: #fff; border: 0; cursor: pointer; box-shadow: inset 0 0 0 2px #0b0812, 0 4px 0 #0b0812; }
+.ed-ab i { font-style: normal; font-size: 16px; }
+.ed-ab.pink { background: #d8327a; } .ed-ab.blue { background: #2f5bff; }
+.ed .cta-bar .btn { font-size: 17px; padding: 14px; letter-spacing: .02em; }
 .mob-sheet .me-stage { position: sticky; top: 0; z-index: 2; background: #110d18; margin: 0 -16px; padding: 14px 16px 12px; border-bottom: 2px solid #2e2546; box-shadow: 0 8px 16px #110d18; }
 .mob-sheet .me-stage .me-pv { width: 84px; height: 120px; }
 .mob-sheet .me-stage .me-pv canvas { width: 84px; height: 97px; }
@@ -727,25 +777,23 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
     let draft = { ...(E.style || overrides.get(id) || {}) };
     const sub = why === "new" ? "입장 완료! 광장에 내 캐릭터가 등장했어요 🎉" : why === "already" ? "이미 입장한 이름이에요. 내 캐릭터를 꾸며 보세요." : "언제든 복장과 한마디를 바꿀 수 있어요.";
     const editor = `
-      <div class="jf">
-        <div class="me-stage">
-          <div class="me-pv"><canvas width="${PW}" height="${PH}"></canvas></div>
-          <div><div class="me-name ${d.style.gender}">${esc(d.name)} 님</div><div class="me-sub">${sub}</div><div class="me-tbl">${tableOf(id) ? "🍽 " + esc(tableLabel(tableOf(id))) : ""}</div></div>
+      <div class="jf ed">
+        <div class="ed-top"><span class="ed-chip">CHARACTER EDIT</span><h2>내 캐릭터 꾸미기</h2><p class="me-sub">${sub}</p></div>
+        <div class="first-note"><b>✨ 처음 한 번, 내 캐릭터를 꾸며 주세요!</b>부위를 고르고 마음에 드는 걸 누른 뒤 맨 아래 <u>이 모습으로 광장 입장</u>을 누르면 끝이에요.<br>그대로가 좋으면 바로 눌러도 돼요.</div>
+        <div class="ed-screen">
+          <div class="ed-frame">
+            <div class="ed-hud"><b class="${d.style.gender}">${esc(d.name)}</b><span class="me-tbl">${tableOf(id) ? "🍽 " + esc(tableLabel(tableOf(id))) : ""}</span></div>
+            <div class="ed-cloud c1"></div><div class="ed-cloud c2"></div>
+            <div class="ed-hill"></div>
+            <div class="ed-ground"></div>
+            <div class="ed-pv"><div class="ed-bub" hidden></div><canvas width="${PW}" height="${PH}"></canvas></div>
+          </div>
+          <label class="ed-say"><span>💬</span><input maxlength="40" value="${esc(E.message)}" placeholder="올해 한마디 (말풍선으로 나와요)" enterkeyhint="done"><i class="cnt">0/40</i></label>
         </div>
-        <div class="first-note"><b>✨ 처음 한 번, 내 캐릭터를 꾸며 주세요!</b>복장을 고르고 맨 아래 <u>이 모습으로 광장 입장</u>을 누르면 끝이에요.<br>그대로가 좋으면 바로 눌러도 돼요.</div>
-        <div class="sec">
-          <h3>올해 한마디</h3>
-          <textarea maxlength="40">${esc(E.message)}</textarea>
-          <span class="cnt">0 / 40</span>
-          <button class="btn sub" data-act="msg">한마디 바꾸기</button>
-        </div>
-        <div class="sec">
-          <h3>복장 설정</h3>
-          <div class="tabs"><button data-tab="basic" class="on">기본 복장</button><button data-tab="sp" class="sp">✨ 특수 복장</button></div>
-          <div class="parts"></div>
-          <div class="row2"><button class="btn sub" data-act="rand">🎲 랜덤</button><button class="btn sub" data-act="undo">처음대로</button></div>
-        </div>
-        <div class="cta-bar"><button class="btn" data-act="save">저장하고 광장에 반영</button><div class="msg"></div></div>
+        <div class="ed-cats"></div>
+        <div class="ed-panel"><div class="ed-ph"></div><div class="parts"></div></div>
+        <div class="ed-tools"><button class="ed-ab pink" data-act="rand"><i>🎲</i>랜덤</button><button class="ed-ab blue" data-act="undo"><i>↺</i>처음대로</button></div>
+        <div class="cta-bar"><button class="btn" data-act="save">▶︎ 저장하고 광장에 반영</button><div class="msg"></div></div>
         ${lock ? "" : `<button class="btn sub" data-act="other">다른 사람 입장하기</button>`}
       </div>`;
     if (lock) {
@@ -1029,7 +1077,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
       });
     } else root.innerHTML = editor;
     const cv = root.querySelector("canvas"), g = cv.getContext("2d"), parts = root.querySelector(".parts"), out = root.querySelector(".msg");
-    const ta = root.querySelector("textarea"), cnt = root.querySelector(".cnt");
+    const ta = root.querySelector(".ed-say input"), cnt = root.querySelector(".ed-say .cnt"), bub = root.querySelector(".ed-bub");
     const cur = () => applyStyle(d.style, draft);
     // 미리보기: 앞 → 옆 → 뒤로 돌며 걷기
     const pf = createFrame(PW, PH), img = g.createImageData(PW, PH), t0 = performance.now();
@@ -1053,28 +1101,33 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
       g.putImageData(img, 0, 0);
     };
     timer = setInterval(paint, 50); paint();
-    let tab = cur().sp && cur().sp !== "none" ? "sp" : "basic";
+    // 부위별 카드(레트로 게임 '파워업' 카드처럼) → 고른 부위의 선택지만 아래 패널에
+    const CATS = [["hair", "💇", "헤어", "#ff6ad5"], ["top", "👕", "상의", "#4aa8ff"], ["bottom", "👖", "하의", "#39d98a"], ["hat", "🧢", "모자", "#ffb84a"], ["acc", "🕶️", "소품", "#b07aff"], ["sp", "✨", "특수", "#ffd84a"]];
+    const CAT_KEYS = { hair: ["hair", "hairColor", "skin"], top: ["top", "topColor", "top2"], bottom: ["bottom", "bottomColor", "shoes"], hat: ["hat", "hatColor"], acc: ["acc", "accColor"], sp: ["sp"] };
+    const PART_OF = Object.fromEntries(PARTS.map((x) => [x[0], x]));
+    let tab = cur().sp && cur().sp !== "none" ? "sp" : "hair";
+    const cats = root.querySelector(".ed-cats"), ph = root.querySelector(".ed-ph"), panel = root.querySelector(".ed-panel");
     const drawParts = () => {
-      const st = cur();
-      root.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
+      const st = cur(), cat = CATS.find((c) => c[0] === tab);
+      cats.innerHTML = CATS.map(([k, ic, nm, c]) => `<button type="button" class="ed-cat${k === tab ? " on" : ""}" data-tab="${k}" style="--c:${c}"><i>${ic}</i><b>${nm}</b></button>`).join("");
+      panel.style.setProperty("--c", cat[3]);
+      ph.innerHTML = `◆ ${cat[2]} ◆`;
       if (tab === "sp") {
         parts.innerHTML = `<div class="spgrid">${opt.sp.map((v) => `<button class="spcard ${(st.sp || "none") === v ? "on" : ""}" data-k="sp" data-v="${v}"><b>${LABELS.sp[v]}</b><small>${SP_DESC[v]}</small></button>`).join("")}</div>`;
         return;
       }
-      const note = st.sp && st.sp !== "none" ? `<div class="spnote">✨ 지금 특수 복장(${LABELS.sp[st.sp]})을 입고 있어요. 기본 복장은 특수 복장 탭에서 '없음'을 고르면 보여요.</div>` : "";
-      parts.innerHTML = note + PARTS.filter(([k]) => k !== "sp").filter(([k]) => !(k === "hatColor" && st.hat === "none") && !(k === "accColor" && !["headphones", "backpack", "scarf"].includes(st.acc)) && !(k === "bottom" && isDress(st.top)) && !((k === "topColor" || k === "top2") && FIXED_TOPS.includes(st.top)))
-        .map(([k, name, kind]) => `<div class="opt"><span>${name}</span><div class="chips">${
+      const note = st.sp && st.sp !== "none" ? `<div class="spnote">✨ 지금 특수 복장(${LABELS.sp[st.sp]})을 입고 있어요. 여기서 하나라도 고르면 특수 복장을 벗어요.</div>` : "";
+      const keys = CAT_KEYS[tab].filter((k) => !(k === "hatColor" && st.hat === "none") && !(k === "accColor" && !["headphones", "backpack", "scarf"].includes(st.acc)) && !(k === "bottom" && isDress(st.top)) && !((k === "topColor" || k === "top2") && FIXED_TOPS.includes(st.top)));
+      parts.innerHTML = note + (keys.length ? keys.map((k) => { const [, name, kind] = PART_OF[k];
+        return `<div class="opt"><span>${name}</span><div class="chips${kind === "chip" ? "" : " sws"}">${
           opt[k].map((v) => kind === "chip"
             ? `<button class="chip ${st[k] === v ? "on" : ""}" data-k="${k}" data-v="${v}">${LABELS[k]?.[v] ?? v}</button>`
             : `<button class="sw ${st[k] === v ? "on" : ""}" data-k="${k}" data-v="${v}" style="background:${v}" aria-label="${name} ${v}"></button>`).join("")
-        }</div></div>`).join("");
+        }</div></div>`; }).join("") : `<div class="spnote">원피스를 입고 있어서 하의는 고를 게 없어요. 신발 색만 바꿀 수 있어요.</div>`);
     };
-    // 기본 복장 탭을 누르거나 기본 항목을 고르면 특수 복장을 벗는다
-    root.querySelector(".tabs").addEventListener("click", (e) => {
+    cats.addEventListener("click", (e) => {
       const b = e.target.closest("[data-tab]"); if (!b) return;
-      tab = b.dataset.tab;
-      if (tab === "basic" && cur().sp && cur().sp !== "none") { draft = { ...draft, sp: "none" }; out.textContent = ""; }
-      drawParts();
+      tab = b.dataset.tab; drawParts();
     });
     parts.addEventListener("click", (e) => {
       const b = e.target.closest("[data-k]"); if (!b) return;
@@ -1083,26 +1136,27 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
       if (b.dataset.k === "top" && !isDress(b.dataset.v) && cur().bottom === "dress") draft.bottom = optionsFor(d.style.gender).bottom[0];
       out.textContent = ""; drawParts();
     });
-    const counter = () => (cnt.textContent = `${ta.value.length} / 40`);
+    const counter = () => { cnt.textContent = `${ta.value.length}/40`; const v = ta.value.trim(); bub.hidden = !v; bub.textContent = v; };
     ta.addEventListener("input", counter); counter();
+    ta.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); ta.blur(); } });
     root.querySelector(".jf").addEventListener("click", async (e) => {
       const act = e.target.closest("[data-act]")?.dataset.act; if (!act) return;
       if (act === "rand") { const r = (a) => a[Math.floor(Math.random() * a.length)]; draft = {}; for (const [k] of PARTS) if (k !== "sp") draft[k] = r(opt[k]); drawParts(); }
       if (act === "undo") { draft = {}; drawParts(); }
       if (act === "other") { showForm(); return; }
-      if (act === "msg" || act === "save") {
+      if (act === "save") {
         const btn = e.target; btn.disabled = true; out.textContent = "보내는 중…";
         try {
           const st = cur(), clean = {};
           for (const [k] of PARTS) if (st[k] !== d.style[k]) clean[k] = st[k];
-          const r = await sendUpdate(id, act === "msg" ? { message: ta.value.trim() } : { style: clean });
+          const msg = ta.value.trim(), r = await sendUpdate(id, msg ? { message: msg, style: clean } : { style: clean }); // 한마디·복장 한 번에
           setOverride(id, r.entry.style);
-          out.textContent = act === "msg" ? "한마디를 바꿨어요. 광장에서 말하고 있어요 💬" : "저장했어요! 광장 캐릭터에 반영됐어요 ✨";
+          out.textContent = "저장했어요! 광장 캐릭터에 반영됐어요 ✨";
           if (act === "save" && lock) {
             styledMark(id);
             const sh = root.querySelector(".mob-sheet");
             if (sh?.classList.contains("first")) { // 첫 꾸미기 끝 → 홈으로
-              sh.classList.remove("first"); btn.textContent = "저장하고 광장에 반영"; out.textContent = "";
+              sh.classList.remove("first"); btn.textContent = "▶︎ 저장하고 광장에 반영"; out.textContent = "";
               sh.hidden = true; root.querySelector(".mob-av").src = avatarURL(id, 2); root.querySelector(".hm-av").src = avatarURL(id, 6);
               const live = root.querySelector(".mob-live"); if (live) live.textContent = "광장에 내 캐릭터가 등장했어요 🎉";
               root.querySelector(".hm-av")?.classList.add("hop");
