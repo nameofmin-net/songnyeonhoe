@@ -195,7 +195,9 @@ export function castWalk(el, host, sh, opts = {}) {
   wk.forEach((w, i) => {
     const d = document.createElement("div"); d.className = "nm"; d.textContent = w.name;
     const fy = w.back ? GY + w.y - SH - 1 : GY + w.y + 3;
-    d.style.cssText = `left:${((w.x - offX) / visW) * 100}%;top:calc(${((fy - offY) / visH) * 100}% + ${stag && i % 2 ? 1.7 : 0}em);font-size:${nmSize}cqw`;
+    // 발밑 이름표가 화면 아래로 넘치면(사람이 많아 두 줄로 엇갈리거나 땅이 낮은 장면: 항해사 11명·햇살 15명) 넘친 만큼만 위로 당긴다. 엇갈린 두 줄은 간격(1.7em) 그대로
+    const tp = ((fy - offY) / visH) * 100, odd = stag && i % 2;
+    d.style.cssText = `left:${((w.x - offX) / visW) * 100}%;top:${w.back ? `${tp}%` : `min(calc(${tp}% + ${odd ? 1.7 : 0}em), calc(100% - ${odd || !stag ? 1.9 : 3.6}em))`};font-size:${nmSize}cqw`;
     if (w.back) d.classList.add("bk");
     el.appendChild(d); w.el = d;
   });
