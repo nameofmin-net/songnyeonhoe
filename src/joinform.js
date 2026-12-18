@@ -1244,7 +1244,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
     emote: (m) => { chatItems.push(m); if (chatItems.length > 150) chatItems.shift(); renderChat?.(); },
     race: (r) => { raceState = r && r.on ? r : null; renderRace?.(); },
     cho: (c) => { choState = c && c.on ? c : null; renderCho?.(); },
-    scores: (sc) => { mobScores = sc || {}; if (syncState?.phase === "end") renderSync?.(); if (quizState?.phase === "end") renderQuiz?.(); if (choState?.phase === "end") renderCho?.(); if (raceState?.showRank) renderRace?.(); },
+    scores: (sc) => { mobScores = sc || {}; if (syncState?.phase === "end" || syncState?.board) renderSync?.(); if (quizState?.phase === "end" || quizState?.board) renderQuiz?.(); if (choState?.phase === "end" || choState?.board) renderCho?.(); if (raceState?.showRank) renderRace?.(); },
     syncGame: (q, votes) => { syncState = q && q.on ? q : null; if (q && me !== null && votes && votes[me] !== undefined) syncPick[q.idx] = votes[me]; renderSync?.(); },
     award: (sh) => { awardState = sh || null; renderAward?.(); },
     quiz: (q, votes) => { quizState = q && q.on ? q : null; if (q && me !== null && votes && votes[me]) myPick[q.idx] = votes[me]; renderQuiz?.(); },

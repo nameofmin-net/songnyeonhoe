@@ -2570,8 +2570,10 @@ const rkN = (i) => `${i + 1}<small>등</small>`; // 순위판 등수 표기: '1�
 // 게임 마무리 공통: 현재 테이블 등수. 게임 전 등수에서 지금 등수로 줄이 움직이고 점수가 올라간다
 // 등수판 걷기: 드럼롤 뒤 곧 뜰 등수판까지 취소 — 다시 달리기(대기·카운트다운)로 돌아올 때 지난 결과판이 남아 있던 문제
 var rankTimer = 0;
-function clearRanking() { clearTimeout(rankTimer); rankTimer = 0; stage.querySelectorAll(".syncpop.rank").forEach((e) => e.remove()); }
-function showRanking(title, before, after) {
+function clearRanking() { clearTimeout(rankTimer); rankTimer = 0; rankLive = null; stage.querySelectorAll(".syncpop.rank").forEach((e) => e.remove()); }
+// 지금 떠 있는 등수판: 컨트롤러에서 점수를 더하면(+100 등) 다시 그리지 않고 그 자리에서 줄을 옮기고 숫자를 올린다(폰과 같이 실시간)
+var rankLive = null;
+function showRanking(title, before, after, quick) {
   const ts = [...new Set([...Object.values(allTables()), ...Object.keys(after), ...Object.keys(before)])].filter(Boolean);
   const order = (sc) => [...ts].sort((a, b) => (sc[b] || 0) - (sc[a] || 0) || a.localeCompare(b, "ko", { numeric: true }));
   const o0 = order(before), o1 = order(after);
@@ -2585,27 +2587,41 @@ function showRanking(title, before, after) {
   const listH = rest ? 3 * BIG + GAP + ROWS * CH + (ROWS - 1) * GV : n * BIG;
   const rk = (o, t) => o.indexOf(t);
   const rows = ts.map((t) => { const r0 = rk(o0, t), r1 = rk(o1, t), d = r0 - r1, gain = (after[t] || 0) - (before[t] || 0), [x, y, w, h] = pos(r0);
-    return `<div class="rk-row${r0 < 3 ? " big" : " cell"}" data-t="${esc(t)}" data-to="${r1}" data-v0="${before[t] || 0}" data-v1="${after[t] || 0}" style="left:${x}%;top:${y}cqh;width:${w}%;height:${h}cqh">
+    return `<div class="rk-row${r0 < 3 ? " big" : " cell"}" data-t="${esc(t)}" data-at="${r0}" style="left:${x}%;top:${y}cqh;width:${w}%;height:${h}cqh">
       <b class="rk-n">${rkN(r0)}</b><span class="rk-t"><span class="lg">${esc(tableLabel(t))}</span><span class="sh">${esc(/^\d+$/.test(t) ? t + "번" : String(t).replace(/\s*테이블$/, ""))}</span></span>${gain ? `<i class="rk-g">+${gain}</i>` : ""}<em class="rk-d ${d > 0 ? "up" : d < 0 ? "dn" : ""}">${d > 0 ? `▲${d}` : d < 0 ? `▼${-d}` : ""}</em><strong class="rk-v">${before[t] || 0}</strong></div>`; }).join("");
-  sfx.drumroll(1.2);
-  clearTimeout(rankTimer);
+  if (!quick) sfx.drumroll(1.2);
+  clearTimeout(rankTimer); rankLive = null;
   rankTimer = setTimeout(() => {
     stage.querySelectorAll(".syncpop.rank").forEach((e) => e.remove());
     const box = syncPop(`<div class="rk-box"><small>${esc(title)}</small><div class="rk-h">현재 테이블 등수</div><div class="rk-list" style="height:${listH}cqh;--ch:${CH};--cw:${(CW * 0.772).toFixed(2)}">${rows}</div></div>`, 600000, "rank");
-    setTimeout(() => {
-      let moved = false;
+    // 줄을 aft 점수 순서로 옮기고 숫자를 지금 보이는 값에서 새 값까지 올린다(+점수 배지·▲▼는 게임 시작 때와 비교)
+    const apply = (aft) => {
+      const o = order(aft); let moved = false;
       box.querySelectorAll(".rk-row").forEach((el) => {
-        const to = +el.dataset.to, v0 = +el.dataset.v0, v1 = +el.dataset.v1;
-        if (rk(o0, el.dataset.t) !== to) moved = true;
+        const t = el.dataset.t, to = o.indexOf(t), num = el.querySelector(".rk-v"), v0 = +num.textContent || 0, v1 = aft[t] || 0, g = v1 - (before[t] || 0), d = rk(o0, t) - to;
+        if (+el.dataset.at !== to) moved = true; el.dataset.at = to;
         place(el, to); el.classList.toggle("big", to < 3); el.classList.toggle("cell", to >= 3); el.classList.toggle("r1", to === 0); el.classList.toggle("r2", to === 1); el.classList.toggle("r3", to === 2); el.classList.add("go"); el.querySelector(".rk-n").innerHTML = rkN(to);
-        if (to === 0 && v1 > 0) el.classList.add("first");
-        const st = performance.now(), num = el.querySelector(".rk-v");
-        const tick = (now) => { const k = Math.min(1, (now - st) / 900); num.textContent = Math.round(v0 + (v1 - v0) * k); if (k < 1) requestAnimationFrame(tick); };
-        if (v1 !== v0) requestAnimationFrame(tick);
+        el.classList.toggle("first", to === 0 && v1 > 0);
+        let gi = el.querySelector(".rk-g"); if (g > 0) { if (!gi) { gi = document.createElement("i"); gi.className = "rk-g"; el.querySelector(".rk-d").before(gi); } gi.textContent = "+" + g; } else gi?.remove();
+        const de = el.querySelector(".rk-d"); de.className = "rk-d " + (d > 0 ? "up" : d < 0 ? "dn" : ""); de.textContent = d > 0 ? `▲${d}` : d < 0 ? `▼${-d}` : "";
+        if (v1 !== v0) { const st = performance.now(), tk = (el._tk = (el._tk || 0) + 1); const tick = (now) => { if (el._tk !== tk) return; const k = Math.min(1, (now - st) / 900); num.textContent = Math.round(v0 + (v1 - v0) * k); if (k < 1) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
       });
+      return moved;
+    };
+    setTimeout(() => {
+      if (!box.isConnected) return;
+      const moved = apply(after); rankLive = { box, title, before, ts, apply };
+      if (quick) return;
       if (moved) sfx.whoosh?.(); setTimeout(() => { sfx.fanfare(); sfx.applause(2); }, 1000);
-    }, 1400);
-  }, 1300);
+    }, quick ? 30 : 1400);
+  }, quick ? 0 : 1300);
+}
+// 점수가 바뀌었을 때(scores 신호): 등수판이 떠 있으면 그 자리에서 반영. 테이블 구성이 바뀌었으면 드럼롤 없이 다시 그린다
+function rankRefresh() {
+  const L = rankLive; if (!L || !L.box.isConnected) return;
+  const ts = [...new Set([...Object.values(allTables()), ...Object.keys(scoreSt), ...Object.keys(L.before)])].filter(Boolean);
+  if (ts.length !== L.ts.length || ts.some((t) => !L.ts.includes(t))) return showRanking(L.title, L.before, { ...scoreSt }, true);
+  if (L.apply({ ...scoreSt })) sfx.whoosh?.();
 }
 
 // ---------- 🏃 테이블 달리기: 테이블마다 한 레인, 평균 터치 수만큼 달려 나간다 ----------
@@ -2862,7 +2878,7 @@ connectLive({
   sync: (q, v) => { applySync(q, v); ctlPC?.onSync(q, v); scoreVis(); },
   race: (r) => { applyRace(r); ctlPC?.onRace(r); scoreVis(); },
   cho: (c) => { applyCho(c); ctlPC?.onCho(c); scoreVis(); },
-  scores: (sc) => { scoreSt = sc || {}; renderScoreboard(); ctlPC?.onScores(sc); },
+  scores: (sc) => { scoreSt = sc || {}; renderScoreboard(); ctlPC?.onScores(sc); rankRefresh(); },
   svote: (m) => { onSvote(m); ctlPC?.onSvote(m); },
   vote: (m) => { onVote(m); ctlPC?.onVote(m); },
   status: (on) => { online = on; const el = $("#live"); el.textContent = on ? "● 실시간 연결됨" : "○ 연결 중…"; el.className = on ? "on" : ""; },
@@ -2889,7 +2905,7 @@ if (ADMINPC) {
 }
 // ⏱ 게임 제한시간: OX(10초)·싱크로율·초성(20초) 문제를 푸는 동안 오른쪽 위에 타이머(10초 또는 절반 남으면 붉게)
 mountStageTimer(stage, () => quizSt.q || syncSt.s || choSt.c, raceNow);
-if (params.has("debug")) window.__plaza = { get people() { return people; }, styleOf, ride, explode: () => explodeTree(), leaveAll: () => { for (const id of [...present.keys()]) leave(id); }, show: (sh) => applyShow(sh), quiz: (q, v) => applyQuiz(q, v), vote: onVote, race: (r) => { applyRace(r); scoreVis(); }, scores: (sc) => { scoreSt = sc || {}; renderScoreboard(); }, sync: (q, v) => { applySync(q, v); scoreVis(); }, cho: (c) => { applyCho(c); scoreVis(); }, get qs() { return quizSt; }, ceremony: (on) => setCeremony(on), office: () => toggleOffice(), get ov() { return ovDbg; }, arrive: (id, m) => arrive(id, m || ""), emote: (m) => onEmote(m), out: (id) => kickOut(id), get present() { return present; } };
+if (params.has("debug")) window.__plaza = { get people() { return people; }, styleOf, ride, explode: () => explodeTree(), leaveAll: () => { for (const id of [...present.keys()]) leave(id); }, show: (sh) => applyShow(sh), quiz: (q, v) => applyQuiz(q, v), vote: onVote, race: (r) => { applyRace(r); scoreVis(); }, scores: (sc) => { scoreSt = sc || {}; renderScoreboard(); rankRefresh(); }, sync: (q, v) => { applySync(q, v); scoreVis(); }, cho: (c) => { applyCho(c); scoreVis(); }, get qs() { return quizSt; }, ceremony: (on) => setCeremony(on), office: () => toggleOffice(), get ov() { return ovDbg; }, arrive: (id, m) => arrive(id, m || ""), emote: (m) => onEmote(m), out: (id) => kickOut(id), get present() { return present; } };
 (document.fonts?.ready ?? Promise.resolve()).then(() => requestAnimationFrame(tick));
 
 // 입장 QR: 이미지 대신 캔버스에 직접 그린다(TV·크롬캐스트 브라우저 호환). q = 흰 여백 칸 수
