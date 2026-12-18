@@ -431,7 +431,49 @@ button:disabled { opacity: .45; filter: grayscale(.6); cursor: default; }
 a.ctl-btn { text-decoration: none; display: inline-block; line-height: 1.2; }
 .mob-chat { flex: 1; overflow-y: auto; padding: 8px 10px; list-style: none; margin: 0; }
 .mob-chat .empty { color: #7a7090; text-align: center; padding: 40px 10px; font-size: 13px; line-height: 1.6; }
-.mob-emo { display: flex; gap: 6px; overflow-x: auto; padding: 8px 10px 0; background: #1a1426; border-top: 2px solid #3a2f52; flex: none; scrollbar-width: none; }
+.mob-emo { display: flex; gap: 6px; overflow-x: auto; padding: 8px 10px max(10px, env(safe-area-inset-bottom)); background: #1a1426; border-top: 2px solid #3a2f52; flex: none; scrollbar-width: none; }
+/* 홈(게임 전): 내 캐릭터·이름·테이블 크게 + 게임 안내 + 이모티콘 큰 격자. 게임 중엔 홈은 숨고 이모티콘은 아래 한 줄로 */
+.mob-brand { display: none; flex: 1; min-width: 0; font-size: 14px; color: #ffd84a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mob:not(.quizzing):not(.awarding):not(.syncing):not(.racing):not(.choing) .mob-brand { display: block; }
+.mob:not(.quizzing):not(.awarding):not(.syncing):not(.racing):not(.choing) .mob-head :is(.mob-av, .who) { display: none; }
+.mob-home { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 12px; padding: 14px 14px 4px; }
+.mob:is(.quizzing, .awarding, .syncing, .racing, .choing) .mob-home { display: none; }
+.mob-home::-webkit-scrollbar { display: none; }
+.hm-card { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 12px 14px; background: linear-gradient(#0029d2, #0a1a6e); box-shadow: inset 0 0 0 3px #2f5bff, 0 0 0 3px #0b0812; text-align: center; }
+.hm-stage { position: relative; height: clamp(96px, 17dvh, 150px); display: flex; align-items: flex-end; justify-content: center; width: 100%; }
+.hm-stage::after { content: ""; position: absolute; bottom: -4px; left: 50%; width: 86px; height: 12px; margin-left: -43px; background: #00000055; border-radius: 50%; }
+.hm-av { position: relative; z-index: 1; height: 96%; width: auto; image-rendering: pixelated; animation: hmIdle 1.6s steps(2) infinite; }
+.hm-av.hop { animation: hop .6s ease-out; }
+@keyframes hmIdle { 50% { transform: translateY(-3px); } }
+.hm-pop { position: absolute; z-index: 2; top: -6px; left: 50%; font-size: 40px; line-height: 1; transform: translateX(-50%); opacity: 0; pointer-events: none; }
+.hm-pop.go { animation: hmPop 1.1s cubic-bezier(.22,1,.36,1); }
+@keyframes hmPop { 0% { opacity: 0; transform: translate(-50%, 24px) scale(.4); } 25% { opacity: 1; transform: translate(-50%, -6px) scale(1.25); } 70% { opacity: 1; transform: translate(-50%, -14px) scale(1); } 100% { opacity: 0; transform: translate(-50%, -30px) scale(.9); } }
+.hm-name { font-size: 32px; line-height: 1.15; color: #fff; text-shadow: 3px 3px 0 #0b0812; word-break: keep-all; margin-top: 4px; }
+.hm-name.M { color: #cfe6ff; } .hm-name.F { color: #ffd6e8; }
+.hm-name small { font-size: 16px; margin-left: 4px; color: #c7d3ff; text-shadow: none; }
+.hm-tbl { display: flex; align-items: center; gap: 8px; background: #ffd84a; color: #1c1624; padding: 6px 14px 6px 10px; box-shadow: 0 4px 0 #8a6a10; }
+.hm-tbl small { font-size: 12px; background: #1c1624; color: #ffd84a; padding: 3px 6px; }
+.hm-tbl b { font-size: 26px; font-weight: normal; line-height: 1.1; }
+.hm-live { font-size: 12px; color: #c7d3ff; margin-top: 4px; min-height: 1.3em; }
+.hm-game { padding: 12px 14px; background: #241c36; box-shadow: inset 0 0 0 2px #39ff7a; text-align: center; animation: hmGlow 2.4s ease-in-out infinite; }
+.hm-game b { display: block; font-size: 17px; font-weight: normal; color: #39ff7a; margin-bottom: 6px; }
+.hm-game p { margin: 0; font-size: 13.5px; line-height: 1.65; color: #e6e0f2; word-break: keep-all; }
+.hm-game u { text-decoration: none; color: #fff; background: #39ff7a33; padding: 0 3px; }
+@keyframes hmGlow { 50% { box-shadow: inset 0 0 0 2px #39ff7a, 0 0 14px #39ff7a55; } }
+/* 키 작은 폰(SE 등): 카드를 가로로 — 캐릭터 왼쪽, 이름·테이블 오른쪽. 게임 안내가 첫 화면에 다 보이게 */
+@media (max-height: 760px) {
+  .hm-card { display: grid; grid-template-columns: 92px 1fr; grid-template-areas: "av nm" "av tb" "av lv"; justify-items: start; align-items: center; column-gap: 12px; row-gap: 4px; padding: 10px 12px; text-align: left; }
+  .hm-stage { grid-area: av; height: 112px; }
+  .hm-name { grid-area: nm; font-size: 28px; margin: 0; } .hm-tbl { grid-area: tb; } .hm-live { grid-area: lv; margin: 0; }
+  .hm-tbl b { font-size: 22px; }
+  .hm-pop { top: 4px; left: 100%; font-size: 32px; }
+  .mob-home { gap: 10px; padding-top: 10px; }
+  .hm-game { padding: 10px 12px; } .hm-game b { font-size: 16px; margin-bottom: 4px; } .hm-game p { font-size: 13px; line-height: 1.55; }
+}
+.hm-h { font-size: 12px; color: #9a90b0; text-align: center; margin-top: 2px; }
+.mob:not(.quizzing):not(.awarding):not(.syncing):not(.racing):not(.choing) .mob-emo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; overflow: visible; padding: 10px 14px max(14px, env(safe-area-inset-bottom)); }
+.mob:not(.quizzing):not(.awarding):not(.syncing):not(.racing):not(.choing) .mob-emo button { min-width: 0; padding: clamp(5px, 1.2dvh, 10px) 4px clamp(4px, 1dvh, 8px); gap: 4px; font-size: 13px; box-shadow: 0 3px 0 #0b0812; }
+.mob:not(.quizzing):not(.awarding):not(.syncing):not(.racing):not(.choing) .mob-emo button i { font-size: clamp(26px, 4dvh, 34px); }
 .mob-emo button { flex: none; font: inherit; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 52px; padding: 6px 4px; background: #241c36; color: #d8cfe8; border: 2px solid #3a2f52; cursor: pointer; font-size: 11px; }
 .mob-emo button[hidden] { display: none; }
 .mob-emo button i { font-style: normal; font-size: 22px; line-height: 1; }
@@ -656,6 +698,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
   if (lock) tableWatch = (prev, first) => {
     if (view !== "me" || me === null) return;
     for (const el of root.querySelectorAll(".me-tbl")) el.textContent = tableOf(me) ? "🍽 " + tableLabel(tableOf(me)) : "";
+    for (const el of root.querySelectorAll(".hm-tbl")) el.innerHTML = tableOf(me) ? `<small>우리 팀</small><b>${esc(tableLabel(tableOf(me)))}</b>` : `<small>테이블</small><b>배정 전</b>`;
     const nm = ALL[me].name, t = tableOf(me);
     if (t && !first && prev[nm] !== t) tablePop(me, !!prev[nm]);
   };
@@ -692,8 +735,9 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
       root.innerHTML = `
         <div class="mob">
           <header class="mob-head">
+            <div class="mob-brand">🎄 2026 유플리트 송년회</div>
             <img class="mob-av" src="${avatarURL(id, 2)}" alt="">
-            <div class="who"><b class="${d.style.gender}">${esc(d.name)} 님</b><small class="mob-live"><span class="me-tbl">${tableOf(id) ? "🍽 " + esc(tableLabel(tableOf(id))) : ""}</span>${sub}</small></div>
+            <div class="who"><b class="${d.style.gender}">${esc(d.name)} 님</b><small><span class="me-tbl">${tableOf(id) ? "🍽 " + esc(tableLabel(tableOf(id))) : ""}</span>2026 유플리트 송년회</small></div>
             ${isAdmin(id) && onController ? `<button class="btn ctl-btn" data-act="ctl">🎮</button>` : ""}${isAdmin(id) ? `<a class="btn ctl-btn" href="admin.html" aria-label="관리자 설정">⚙️</a>` : ""}
             <button class="btn sub ctl-btn" data-act="watch" aria-label="광장 보기">📺</button>
             <button class="btn sub${isAdmin(id) ? " ctl-btn" : ""}" data-act="edit" aria-label="캐릭터 수정">${isAdmin(id) ? "✏️" : "캐릭터 수정"}</button>
@@ -703,19 +747,20 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
           <div class="mob-sync" hidden></div>
           <div class="mob-race" hidden></div>
           <div class="mob-cho" hidden></div>
-          <ul class="mob-chat"></ul>
+          <div class="mob-home">
+            <div class="hm-card">
+              <div class="hm-stage"><span class="hm-pop"></span><img class="hm-av" src="${avatarURL(id, 6)}" alt=""></div>
+              <div class="hm-name ${d.style.gender}">${esc(d.name)}<small>님</small></div>
+              <div class="hm-tbl">${tableOf(id) ? `<small>우리 팀</small><b>${esc(tableLabel(tableOf(id)))}</b>` : `<small>테이블</small><b>배정 전</b>`}</div>
+              <div class="hm-live mob-live">${sub}</div>
+            </div>
+            <div class="hm-game"><b>🎮 잠시 후 테이블 대항 게임!</b><p>진행자가 게임을 시작하면<br><u>이 화면이 바로 게임판으로 바뀌어요.</u><br>휴대폰을 켜 둔 채 기다려 주세요 📱</p></div>
+            <div class="hm-h">👇 누르면 광장의 내 캐릭터가 따라 해요</div>
+          </div>
           <div class="mob-emo">${EMOTES.map(([k, e, l]) => `<button type="button" data-emo="${k}"${k === "kick" && !isAdmin(id) ? " hidden" : ""}><i>${e}</i>${l}</button>`).join("")}</div>
-          <form class="mob-in" autocomplete="off"><input maxlength="100" placeholder="광장에 메시지 보내기" enterkeyhint="send"><button class="btn">전송</button></form>
           <div class="mob-sheet" hidden><button class="btn sub close" data-act="close">닫기 ✕</button>${editor}</div>
         </div>`;
-      const list = root.querySelector(".mob-chat"), form = root.querySelector(".mob-in"), input = form.querySelector("input"), sheet = root.querySelector(".mob-sheet");
-      renderChat = () => {
-        const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 60;
-        list.innerHTML = chatItems.length ? chatItems.map((m) => chatItemHTML(m, id)).join("") : `<li class="empty">아직 대화가 없어요.<br>첫 인사를 남겨 보세요 👋</li>`;
-        if (atBottom || renderChat.first) list.scrollTop = list.scrollHeight;
-        renderChat.first = false;
-      };
-      renderChat.first = true; renderChat();
+      const sheet = root.querySelector(".mob-sheet");
       // OX 퀴즈: 진행 중엔 채팅 대신 문제 + O/X 버튼(이모티콘은 그대로)
       const qbox = root.querySelector(".mob-quiz"), mob = root.querySelector(".mob");
       renderQuiz = () => {
@@ -906,26 +951,24 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
         });
       };
       renderCho();
-      form.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const text = input.value.trim(); if (!text) return;
-        input.value = ""; input.focus();
-        try { await sendChat(id, text); list.scrollTop = list.scrollHeight; }
-        catch (err) { input.value = text; alert(err.message === "slow down" ? "조금 천천히 보내 주세요." : "전송에 실패했어요."); }
-      });
-      const live = root.querySelector(".mob-live"), av = root.querySelector(".mob-av");
+      // 채팅은 없앴다(메인 화면 채팅창 삭제) — 홈은 내 캐릭터·이름·테이블 + 이모티콘 + 게임 안내
+      const live = root.querySelector(".mob-live"), av = root.querySelector(".mob-av"), hav = root.querySelector(".hm-av"), pop = root.querySelector(".hm-pop");
+      const hop = (emo) => {
+        for (const el of [av, hav]) { el.classList.remove("hop"); void el.offsetWidth; el.classList.add("hop"); }
+        if (emo) { pop.textContent = emo; pop.classList.remove("go"); void pop.offsetWidth; pop.classList.add("go"); }
+      };
       let liveT = 0;
       root.querySelector(".mob-emo").addEventListener("click", async (e) => {
         const b = e.target.closest("[data-emo]"); if (!b) return;
         const em = emoteOf(b.dataset.emo);
         if (em[0] === "kick") { if (isAdmin(id)) kickPick(); return; }
-        av.classList.remove("hop"); void av.offsetWidth; av.classList.add("hop");
+        hop(em[1]);
         b.classList.add("on"); setTimeout(() => b.classList.remove("on"), 300);
         try {
           await sendEmote(id, em[0]);
           live.textContent = `${em[1]} 광장에서 ${em[2]} 중!`;
         } catch (err) { live.textContent = err.message === "slow down" ? "조금 천천히 눌러 주세요" : "전송에 실패했어요"; }
-        clearTimeout(liveT); liveT = setTimeout(() => (live.textContent = "광장에 연결돼 있어요"), 2200);
+        clearTimeout(liveT); liveT = setTimeout(() => (live.textContent = "광장에 내 캐릭터가 있어요"), 2200);
       });
       // 👊 날리기: 광장에 있는 사람 중 한 명을 골라서 날린다
       const kickPick = () => {
@@ -944,10 +987,10 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
           const tid = +k.dataset.k;
           if (!confirm(`${ALL[tid].name} 님을 퇴장시킬까요?`)) return;
           box.remove();
-          av.classList.remove("hop"); void av.offsetWidth; av.classList.add("hop");
+          hop("👊");
           try { await sendEmote(id, "kick", tid); live.textContent = `👊 ${ALL[tid].name} 님 퇴장시키는 중!`; }
           catch (err) { live.textContent = err.message === "slow down" ? "퇴장은 5초에 한 번만 돼요" : "전송에 실패했어요"; }
-          clearTimeout(liveT); liveT = setTimeout(() => (live.textContent = "광장에 연결돼 있어요"), 2600);
+          clearTimeout(liveT); liveT = setTimeout(() => (live.textContent = "광장에 내 캐릭터가 있어요"), 2600);
         });
         fill(); document.body.appendChild(box);
       };
@@ -964,7 +1007,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
         if (act === "mplay" || act === "mpause") { adminSignal("/api/music", { play: act === "mplay" }); return; }
         if (act === "reload") { if (confirm("🔄 광장 모니터 화면을 새로고침할까요?\n(참가자 휴대폰은 그대로예요)")) adminSignal("/api/reload", {}); return; }
         if (act === "edit") { sheet.hidden = false; sheet.scrollTop = 0; }
-        if (act === "close") { sheet.hidden = true; root.querySelector(".mob-av").src = avatarURL(id, 2); }
+        if (act === "close") { sheet.hidden = true; root.querySelector(".mob-av").src = avatarURL(id, 2); root.querySelector(".hm-av").src = avatarURL(id, 6); }
       });
     } else root.innerHTML = editor;
     const cv = root.querySelector("canvas"), g = cv.getContext("2d"), parts = root.querySelector(".parts"), out = root.querySelector(".msg");
