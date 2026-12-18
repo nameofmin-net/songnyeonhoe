@@ -2254,7 +2254,8 @@ function applyCho(c) {
   const newQ = el.dataset.q !== String(k.idx) || el.dataset.p !== k.phase;
   el.dataset.q = String(k.idx); el.dataset.p = k.phase;
   if (newQ) {
-    box.innerHTML = `${head}<div class="cv-mid"><div class="cv-tiles${k.phase === "reveal" ? " rev" : ""}">${[...(k.cho || "")].map((c, i) => c === " " ? `<i class="sp"></i>` : `<i style="animation-delay:${i * 0.08}s"><span>${esc(c)}</span>${k.phase === "reveal" ? `<em>${esc([...(k.answer || "")][i] || "")}</em>` : ""}</i>`).join("")}</div>
+    const cs = [...(k.cho || "")], sp = cs.filter((c) => c === " ").length; // 칸 수(--n)·띄어쓰기(--s): 긴 정답(예: 새해 복 많이 받으세요)도 화면 안에 들어가게 칸 크기를 줄인다
+    box.innerHTML = `${head}<div class="cv-mid"><div class="cv-tiles${k.phase === "reveal" ? " rev" : ""}" style="--n:${Math.max(1, cs.length - sp)};--s:${sp}">${[...(k.cho || "")].map((c, i) => c === " " ? `<i class="sp"></i>` : `<i style="animation-delay:${i * 0.08}s"><span>${esc(c)}</span>${k.phase === "reveal" ? `<em>${esc([...(k.answer || "")][i] || "")}</em>` : ""}</i>`).join("")}</div>
       ${k.hint && k.phase === "ask" ? `<p class="cv-hint">💡 ${esc(k.hint)}</p>` : ""}${k.phase === "reveal" ? `<div class="cv-ans">정답 · ${esc(k.answer || "")}</div>` : ""}</div><ol class="cv-solved"></ol>`;
     choSt.seen = 0;
     if (k.phase === "reveal") { sfx.fanfare(); choSt.bg?.pulse("#ffd84a", 2); choSt.bg?.setMood("party"); } else { sfx.drumroll(0.5); choSt.bg?.pulse(); choSt.bg?.setMood("idle"); }
