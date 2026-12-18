@@ -490,6 +490,10 @@ a.ctl-btn { text-decoration: none; display: inline-block; line-height: 1.2; }
 .mob-in .btn { padding: 10px 16px; font-size: 15px; }
 .mob-sheet { position: fixed; inset: 0; background: #110d18; overflow-y: auto; padding: 0 16px; z-index: 5; }
 .mob-sheet[hidden] { display: none; }
+.first-note { display: none; margin: 12px 0 2px; padding: 12px 14px; background: #0029d2; box-shadow: inset 0 0 0 2px #2f5bff; font-size: 13px; line-height: 1.6; color: #dfe6ff; word-break: keep-all; }
+.first-note b { display: block; font-size: 16px; font-weight: normal; color: #ffd84a; margin-bottom: 4px; } .first-note u { text-decoration: none; color: #fff; background: #ffffff26; padding: 0 3px; }
+.mob-sheet.first .first-note { display: block; }
+.mob-sheet.first .close { display: none; }
 /* 하단 고정 CTA */
 .cta-bar { position: sticky; bottom: 0; z-index: 4; display: flex; flex-direction: column; gap: 6px; margin: 4px -16px 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: #110d18; box-shadow: 0 -10px 16px #110d18; }
 .cta-bar .btn { width: 100%; }
@@ -504,6 +508,10 @@ a.ctl-btn { text-decoration: none; display: inline-block; line-height: 1.2; }
 let cssOn = false;
 const ME_KEY = "songnyeonhoe-me-v1";
 export const readMe = () => { try { const v = localStorage.getItem(ME_KEY); return v === null ? null : +v; } catch { return null; } };
+// 처음 한 번은 캐릭터 꾸미기를 꼭 거치게: 이 기기에서 '저장'을 한 번 누른 사람(또는 서버에 이미 복장이 있는 사람)은 통과
+const STYLED_KEY = "songnyeonhoe-styled-v1";
+const styledMark = (id) => { try { localStorage.setItem(STYLED_KEY, String(id)); } catch {} };
+const styledHere = (id) => { try { return localStorage.getItem(STYLED_KEY) === String(id); } catch { return true; } };
 const writeMe = (id) => { try { id === null ? localStorage.removeItem(ME_KEY) : localStorage.setItem(ME_KEY, String(id)); } catch {} };
 
 // 복장 항목: [키, 이름, 종류]
@@ -677,15 +685,24 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
     if (lock) writeMe(id);
     if (entry) setOverride(id, entry.style);
     showMe(id, why);
-    if (lock && (why === "new" || why === "already")) tablePop(id);
+    if (lock && (why === "new" || why === "already")) tablePop(id, false, () => firstSetup(id)); // 테이블 확인 → 캐릭터 꾸미기(처음 한 번)
+  }
+  // 처음 한 번은 꾸미기 화면을 강제로 연다(닫기 없음). '이 모습으로 광장 입장'을 눌러 저장해야 홈으로
+  function firstSetup(id) {
+    if (!lock || view !== "me" || me !== id) return;
+    const E = entries().get(id), has = E?.style && Object.keys(E.style).length;
+    if (styledHere(id) || has) return;
+    const sh = root.querySelector(".mob-sheet"); if (!sh) return;
+    sh.classList.add("first"); sh.hidden = false; sh.scrollTop = 0;
+    const b = sh.querySelector('[data-act="save"]'); if (b) b.textContent = "✅ 이 모습으로 광장 입장";
   }
   // 🍽 입장하면 "OO 님은 3번 테이블입니다" 확인창(배정이 없으면 띄우지 않음)
-  function tablePop(id, changed = false) {
-    const t = tableOf(id); if (!t) return;
+  function tablePop(id, changed = false, done = null) {
+    const t = tableOf(id); if (!t) { done?.(); return; }
     root.ownerDocument.querySelector(".agate.tbl")?.remove();
     const g = document.createElement("div"); g.className = "agate tbl";
     g.innerHTML = `<div class="agate-box tbl-box"><div class="tbl-ic">🍽</div><div class="tbl-who">${changed ? "테이블이 바뀌었어요!<br>" : ""}${esc(ALL[id].name)} 님은</div><div class="tbl-no">${esc(tableLabel(t))}</div><p>입니다. 자리에 앉아 주세요 😊</p><button type="button" class="btn">확인</button></div>`;
-    g.querySelector("button").addEventListener("click", () => g.remove());
+    g.querySelector("button").addEventListener("click", () => { g.remove(); done?.(); });
     document.body.appendChild(g);
     try { navigator.vibrate?.(120); } catch {}
   }
@@ -715,6 +732,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
           <div class="me-pv"><canvas width="${PW}" height="${PH}"></canvas></div>
           <div><div class="me-name ${d.style.gender}">${esc(d.name)} 님</div><div class="me-sub">${sub}</div><div class="me-tbl">${tableOf(id) ? "🍽 " + esc(tableLabel(tableOf(id))) : ""}</div></div>
         </div>
+        <div class="first-note"><b>✨ 처음 한 번, 내 캐릭터를 꾸며 주세요!</b>복장을 고르고 맨 아래 <u>이 모습으로 광장 입장</u>을 누르면 끝이에요.<br>그대로가 좋으면 바로 눌러도 돼요.</div>
         <div class="sec">
           <h3>올해 한마디</h3>
           <textarea maxlength="40">${esc(E.message)}</textarea>
@@ -1080,11 +1098,22 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
           const r = await sendUpdate(id, act === "msg" ? { message: ta.value.trim() } : { style: clean });
           setOverride(id, r.entry.style);
           out.textContent = act === "msg" ? "한마디를 바꿨어요. 광장에서 말하고 있어요 💬" : "저장했어요! 광장 캐릭터에 반영됐어요 ✨";
+          if (act === "save" && lock) {
+            styledMark(id);
+            const sh = root.querySelector(".mob-sheet");
+            if (sh?.classList.contains("first")) { // 첫 꾸미기 끝 → 홈으로
+              sh.classList.remove("first"); btn.textContent = "저장하고 광장에 반영"; out.textContent = "";
+              sh.hidden = true; root.querySelector(".mob-av").src = avatarURL(id, 2); root.querySelector(".hm-av").src = avatarURL(id, 6);
+              const live = root.querySelector(".mob-live"); if (live) live.textContent = "광장에 내 캐릭터가 등장했어요 🎉";
+              root.querySelector(".hm-av")?.classList.add("hop");
+            }
+          }
         } catch (err) { out.textContent = err.message === "not joined" ? "명단에서 빠져 있어요. 다시 입장해 주세요." : "전송에 실패했어요. 잠시 후 다시 눌러 주세요."; }
         btn.disabled = false;
       }
     });
     drawParts();
+    if (lock && !why) firstSetup(id); // 새로고침 등으로 다시 열렸는데 아직 꾸미기를 안 끝냈으면 다시
   }
 
   function sync() {
