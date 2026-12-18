@@ -32,9 +32,9 @@ import { allTables, tableLabel, raceNow, adminKey, API, ALL, MAX, sortedByName, 
 const H = 360;
 // 광장 가로폭은 화면에 맞춰 정한다: 좌우 패널(236+300) 고정, 남는 공간을 광장이 꽉 채움
 // 관리자 PC(관리자 비밀번호가 저장된 큰 화면): 왼쪽에 컨트롤러를 붙인다
-// 🔌 로컬 전용 모드: local-ctl.html은 늘 관리자 PC, local-tv.html은 늘 TV(localroom.js)
+// 🔌 로컬 전용 모드: local-tv.html은 늘 TV(localroom.js · 컨트롤러는 따로 local-ctl.html)
 const LOCAL = globalThis.__localBus?.role || "";
-const ADMINPC = LOCAL ? LOCAL === "ctl" : innerWidth >= 1000 && !/[?&](watch|noadmin)/.test(location.search) && !!adminKey.get();
+const ADMINPC = LOCAL ? false : innerWidth >= 1000 && !/[?&](watch|noadmin)/.test(location.search) && !!adminKey.get();
 const LEFTW = ADMINPC ? 380 : 236;
 if (ADMINPC) document.body.classList.add("adminpc");
 // TV(관리자 PC가 아닌 큰 화면): 광장은 16:9(640×360). 평소엔 좌우 패널(참석·QR·대기 / 점수·채팅)을 두고,
@@ -2864,7 +2864,7 @@ connectLive({
   scores: (sc) => { scoreSt = sc || {}; renderScoreboard(); ctlPC?.onScores(sc); },
   svote: (m) => { onSvote(m); ctlPC?.onSvote(m); },
   vote: (m) => { onVote(m); ctlPC?.onVote(m); },
-  status: (on) => { online = on; localBadge(on); if (on && LOCAL === "ctl") setTimeout(() => ctlPC?.reload(), 0); const el = $("#live"); el.textContent = LOCAL ? (on ? "● 로컬 TV 창과 연결됨" : "○ TV 창(local-tv.html)을 열어 주세요") : on ? "● 실시간 연결됨" : "○ 연결 중…"; el.className = on ? "on" : ""; },
+  status: (on) => { online = on; const el = $("#live"); el.textContent = on ? "● 실시간 연결됨" : "○ 연결 중…"; el.className = on ? "on" : ""; },
 });
 renderLists();
 if (params.get("arrive")) setTimeout(() => randomArrivals(+params.get("arrive"), true), 400);
@@ -2872,18 +2872,10 @@ if (params.get("arrive")) setTimeout(() => randomArrivals(+params.get("arrive"),
 startPixmoji();
 // 관리자 PC 컨트롤러(왼쪽 칸)
 var ctlPC = null;
-// 🔌 로컬 컨트롤러: TV 창과 이어졌는지 오른쪽 위에 늘 보인다
-function localBadge(on) {
-  if (LOCAL !== "ctl") return;
-  let b = document.getElementById("localBadge");
-  if (!b) { b = document.createElement("div"); b.id = "localBadge"; b.style.cssText = "position:fixed;right:10px;top:8px;z-index:99999;font:13px Galmuri11,sans-serif;padding:6px 10px;border:2px solid;pointer-events:none"; document.body.appendChild(b); }
-  b.textContent = on ? "🔌 로컬 · TV 창 연결됨" : "⚠ TV 창(local-tv.html)이 안 열려 있어요";
-  b.style.background = on ? "#103a24" : "#4a1414"; b.style.borderColor = on ? "#5ae08a" : "#ff7a6a"; b.style.color = on ? "#bff5d2" : "#ffd0c8";
-}
 if (ADMINPC) {
   // 왼쪽 칸: [🎮 컨트롤러] [⚙️ 설정(관리자 페이지)] 탭
   const L = document.querySelector(".col.left"), tabs = document.createElement("div"), dock = document.createElement("div"), set = document.createElement("div");
-  tabs.id = "dockTabs"; tabs.innerHTML = `<button class="on" data-t="ctl">🎮 컨트롤러</button>${LOCAL ? `<button class="lc" disabled>🔌 로컬 전용</button>` : `<button data-t="set">⚙️ 설정</button>`}`;
+  tabs.id = "dockTabs"; tabs.innerHTML = `<button class="on" data-t="ctl">🎮 컨트롤러</button><button data-t="set">⚙️ 설정</button>`;
   dock.id = "ctlDock"; set.id = "setDock"; set.hidden = true;
   L.append(tabs, dock, set);
   ctlPC = mountController({ entries: () => present, dock });

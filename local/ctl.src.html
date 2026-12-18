@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>송년회 컨트롤러 (로컬)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
+<style>
+  html, body { margin: 0; min-height: 100%; background: #110d18; color: #f4eefc; font-family: Galmuri14, "Apple SD Gothic Neo", sans-serif; }
+  /* 컨트롤러를 닫았을 때 뒤에 보이는 화면 */
+  .home { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; text-align: center; }
+  .home h1 { margin: 0; font-size: 22px; font-weight: 400; background: #0029d2; padding: 10px 18px; }
+  .home button { font: inherit; font-size: 20px; padding: 16px 28px; color: #1a1426; background: #ffd84a; border: 0; box-shadow: 0 4px 0 #b8901a; cursor: pointer; }
+  .home p { margin: 0; font-size: 13px; color: #9a90b0; line-height: 1.7; }
+  #st { position: fixed; right: 10px; bottom: 8px; z-index: 2147483000; font: 12px Galmuri11, sans-serif; padding: 5px 9px; border: 2px solid #ff7a6a; background: #4a1414; color: #ffd0c8; pointer-events: none; }
+  #st.on { border-color: #5ae08a; background: #103a24; color: #bff5d2; }
+</style>
+</head>
+<body>
+  <div class="home">
+    <h1>2026 유플리트 송년회 · 로컬 컨트롤러</h1>
+    <button id="open" type="button">🎮 컨트롤러 열기</button>
+    <p>같은 PC·같은 크롬에서 <b>local-tv.html</b>을 먼저 열어 TV 화면으로 띄워 주세요.<br>인터넷 없이 진행돼요. 휴대폰 입장·투표는 반영되지 않아요.</p>
+  </div>
+  <div id="st">⚠ TV 창(local-tv.html)을 먼저 열어 주세요</div>
+  <script type="module">/*BUNDLE*/</script>
+</body>
+</html>
