@@ -1567,7 +1567,8 @@ function startWalkers(quiet = false, say = HAPPY, emo = HAPPY_EMO) {
         if (w.next <= 0 && !(quiet && !w.el.classList.contains("win"))) {
           // 후보 화면은 말풍선을 한 번에 하나만. 그 밖에도 이미 떠 있는 옆 말풍선과 겹치면 이번엔 이모티콘으로
           const busy = say === CAND && walkers.some((o) => o !== w && o.bub.classList.contains("on"));
-          if (!busy && Math.random() < 0.5 && bubFits(w, choose(say))) { w.bub.classList.add("on"); clearTimeout(w.bt); w.bt = setTimeout(() => w.bub.classList.remove("on"), 1800); }
+          // 두 줄로 선 화면의 앞줄은 말풍선이 뒷줄 이름표를 가리므로 이모티콘만
+          if (!busy && !w.el.closest(".pr.fr") && Math.random() < 0.5 && bubFits(w, choose(say))) { w.bub.classList.add("on"); clearTimeout(w.bt); w.bt = setTimeout(() => w.bub.classList.remove("on"), 1800); }
           else { w.emo.textContent = choose(emo); w.emo.classList.remove("on"); void w.emo.offsetWidth; w.emo.classList.add("on"); }
           w.next = party ? 0.9 + Math.random() * 1.2 : 2.2 + Math.random() * 2.8;
         }

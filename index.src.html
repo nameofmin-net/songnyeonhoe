@@ -493,7 +493,10 @@
   .sa-rows.many .sa-row { min-width: 0; font-size: 1.3cqw; line-height: 1.35; padding: .5cqh .8cqw; align-items: center; }
   .sa-rows.many .sa-row span { min-width: 0; word-break: keep-all; }
   .sa-rows.many .sa-row:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - .5cqw); }
-  .sa-box.compact .sa-row span { display: none; } .sa-box.compact .sa-rows { max-width: 80cqw; }
+  .sa-box.compact .sa-row span { display: none; }
+  /* 이름을 숨기는 좁은 화면(compact)에선 두 칸 상자 대신 작은 칩으로 흘려 놓는다(빈 상자가 무리를 가리던 문제) */
+  .sa-box.compact .sa-rows.many { display: flex; flex-wrap: wrap; justify-content: center; width: auto; max-width: 80cqw; }
+  .sa-box.compact .sa-rows.many .sa-row, .sa-box.compact .sa-rows.many .sa-row:last-child:nth-child(odd) { width: auto; grid-column: auto; font-size: 1.4cqw; } .sa-box.compact .sa-rows { max-width: 80cqw; }
   .syncpop small { font-size: 2.4cqw; letter-spacing: .06em; color: #ff8ad8; }
   .syncpop .sp-rate { position: relative; width: 56cqw; height: 12cqh; background: #1c1630; box-shadow: inset 0 0 0 .4cqw #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; }
   .syncpop .sp-rate span { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, #ff5a7a, #ffd84a, #5ae08a); animation: spFill 1.2s .2s cubic-bezier(.2,.9,.3,1) forwards; }
