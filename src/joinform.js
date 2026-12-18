@@ -280,7 +280,7 @@ const CSS = `
 .ce.mine { justify-content: flex-end; }
 /* 모바일: 입장 후 채팅 화면 */
 .mob { height: 100dvh; display: flex; flex-direction: column; font-family: Galmuri14, "Apple SD Gothic Neo", sans-serif; color: #f4eefc; }
-.mob-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px; background: #1a1426; border-bottom: 2px solid #3a2f52; flex: none; }
+.mob-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px; background: #0b0812; border-bottom: 3px solid #2f5bff; flex: none; }
 .mob-head img { width: 36px; height: 56px; image-rendering: pixelated; }
 .mob-head .who { flex: 1; min-width: 0; }
 .mob-head .who b { font-size: 17px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .mob-head .who b.M { color: #a8d4ff; } .mob-head .who b.F { color: #ffc2dc; }
@@ -433,47 +433,57 @@ a.ctl-btn { text-decoration: none; display: inline-block; line-height: 1.2; }
 .mob-chat .empty { color: #7a7090; text-align: center; padding: 40px 10px; font-size: 13px; line-height: 1.6; }
 .mob-emo { display: flex; gap: 6px; overflow-x: auto; padding: 8px 10px max(10px, env(safe-area-inset-bottom)); background: #1a1426; border-top: 2px solid #3a2f52; flex: none; scrollbar-width: none; }
 /* 홈(게임 전): 내 캐릭터·이름·테이블 크게 + 게임 안내 + 이모티콘 큰 격자. 게임 중엔 홈은 숨고 이모티콘은 아래 한 줄로 */
-.mob-brand { display: none; flex: 1; min-width: 0; font-size: 14px; color: #ffd84a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mob-brand { display: none; flex: 1; min-width: 0; font-size: 15px; color: #fff; text-shadow: 2px 2px 0 #2f5bff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mob:not(.quizzing):not(.awarding):not(.syncing):not(.racing):not(.choing) .mob-brand { display: block; }
 .mob:not(.quizzing):not(.awarding):not(.syncing):not(.racing):not(.choing) .mob-head :is(.mob-av, .who) { display: none; }
 .mob-home { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 12px; padding: 14px 14px 4px; }
 .mob:is(.quizzing, .awarding, .syncing, .racing, .choing) .mob-home { display: none; }
 .mob-home::-webkit-scrollbar { display: none; }
-.hm-card { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 12px 14px; background: linear-gradient(#0029d2, #0a1a6e); box-shadow: inset 0 0 0 3px #2f5bff, 0 0 0 3px #0b0812; text-align: center; }
-.hm-stage { position: relative; height: clamp(96px, 17dvh, 150px); display: flex; align-items: flex-end; justify-content: center; width: 100%; }
-.hm-stage::after { content: ""; position: absolute; bottom: -4px; left: 50%; width: 86px; height: 12px; margin-left: -43px; background: #00000055; border-radius: 50%; }
-.hm-av { position: relative; z-index: 1; height: 96%; width: auto; image-rendering: pixelated; animation: hmIdle 1.6s steps(2) infinite; }
+/* 홈: 레트로 게임 화면(꾸미기 화면과 같은 무대) */
+.hm-card { display: flex; flex-direction: column; gap: 10px; }
+.hm-stage { position: relative; height: clamp(150px, 26dvh, 220px); overflow: hidden; border: 4px solid #2f5bff; box-shadow: 0 0 0 3px #0b0812, 0 0 0 6px #1d2fa8, inset 0 0 0 3px #0b0812; background: linear-gradient(#5ab4ff 0%, #8fd0ff 58%, #c4ecff 100%); margin: 6px 6px 0; }
+.hm-hud { position: absolute; z-index: 3; top: 8px; left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: center; }
+.hm-p1 { font-size: 11px; letter-spacing: .1em; color: #fff; background: #0b0812cc; padding: 2px 6px; }
+.hm-hp { font-size: 15px; color: #ff4a6a; text-shadow: 1px 1px 0 #0b0812, -1px 0 0 #0b0812, 0 -1px 0 #0b0812; letter-spacing: 1px; }
+.hm-fig { position: absolute; z-index: 2; left: 50%; bottom: calc(20% - 4px); transform: translateX(-50%); height: 66%; display: flex; align-items: flex-end; }
+.hm-av { position: relative; height: 100%; width: auto; image-rendering: pixelated; animation: hmIdle 1.6s steps(2) infinite; filter: drop-shadow(0 3px 0 #0003); }
 .hm-av.hop { animation: hop .6s ease-out; }
 @keyframes hmIdle { 50% { transform: translateY(-3px); } }
-.hm-pop { position: absolute; z-index: 2; top: -6px; left: 50%; font-size: 40px; line-height: 1; transform: translateX(-50%); opacity: 0; pointer-events: none; }
+.hm-pop { position: absolute; z-index: 3; bottom: 92%; left: 50%; font-size: 40px; line-height: 1; transform: translateX(-50%); opacity: 0; pointer-events: none; }
 .hm-pop.go { animation: hmPop 1.1s cubic-bezier(.22,1,.36,1); }
 @keyframes hmPop { 0% { opacity: 0; transform: translate(-50%, 24px) scale(.4); } 25% { opacity: 1; transform: translate(-50%, -6px) scale(1.25); } 70% { opacity: 1; transform: translate(-50%, -14px) scale(1); } 100% { opacity: 0; transform: translate(-50%, -30px) scale(.9); } }
-.hm-name { font-size: 32px; line-height: 1.15; color: #fff; text-shadow: 3px 3px 0 #0b0812; word-break: keep-all; margin-top: 4px; }
-.hm-name.M { color: #cfe6ff; } .hm-name.F { color: #ffd6e8; }
+.hm-id { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 6px; }
+.hm-name { min-width: 0; font-size: 32px; line-height: 1.1; color: #fff; text-shadow: 3px 3px 0 #2f5bff, 5px 5px 0 #0b0812; word-break: keep-all; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-bottom: 5px; }
+.hm-name.M { color: #e6f1ff; } .hm-name.F { color: #ffe6f1; }
 .hm-name small { font-size: 16px; margin-left: 4px; color: #c7d3ff; text-shadow: none; }
-.hm-tbl { display: flex; align-items: center; gap: 8px; background: #ffd84a; color: #1c1624; padding: 6px 14px 6px 10px; box-shadow: 0 4px 0 #8a6a10; }
-.hm-tbl small { font-size: 12px; background: #1c1624; color: #ffd84a; padding: 3px 6px; }
-.hm-tbl b { font-size: 26px; font-weight: normal; line-height: 1.1; }
-.hm-live { font-size: 12px; color: #c7d3ff; margin-top: 4px; min-height: 1.3em; }
-.hm-game { padding: 12px 14px; background: #241c36; box-shadow: inset 0 0 0 2px #39ff7a; text-align: center; animation: hmGlow 2.4s ease-in-out infinite; }
-.hm-game b { display: block; font-size: 17px; font-weight: normal; color: #39ff7a; margin-bottom: 6px; }
-.hm-game p { margin: 0; font-size: 13.5px; line-height: 1.65; color: #e6e0f2; word-break: keep-all; }
-.hm-game u { text-decoration: none; color: #fff; background: #39ff7a33; padding: 0 3px; }
-@keyframes hmGlow { 50% { box-shadow: inset 0 0 0 2px #39ff7a, 0 0 14px #39ff7a55; } }
-/* 키 작은 폰(SE 등): 카드를 가로로 — 캐릭터 왼쪽, 이름·테이블 오른쪽. 게임 안내가 첫 화면에 다 보이게 */
-@media (max-height: 760px) {
-  .hm-card { display: grid; grid-template-columns: 92px 1fr; grid-template-areas: "av nm" "av tb" "av lv"; justify-items: start; align-items: center; column-gap: 12px; row-gap: 4px; padding: 10px 12px; text-align: left; }
-  .hm-stage { grid-area: av; height: 112px; }
-  .hm-name { grid-area: nm; font-size: 28px; margin: 0; } .hm-tbl { grid-area: tb; } .hm-live { grid-area: lv; margin: 0; }
-  .hm-tbl b { font-size: 22px; }
-  .hm-pop { top: 4px; left: 100%; font-size: 32px; }
-  .mob-home { gap: 10px; padding-top: 10px; }
-  .hm-game { padding: 10px 12px; } .hm-game b { font-size: 16px; margin-bottom: 4px; } .hm-game p { font-size: 13px; line-height: 1.55; }
-}
+.hm-tbl { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; background: #ffd84a; color: #1c1624; padding: 5px 12px 6px; box-shadow: inset 0 0 0 2px #fff3b0, inset 0 -5px 0 #e0a92a, 0 0 0 3px #0b0812; padding-bottom: 9px; }
+.hm-tbl small { font-size: 10px; letter-spacing: .08em; background: #1c1624; color: #ffd84a; padding: 1px 6px; }
+.hm-tbl b { font-size: 22px; font-weight: normal; line-height: 1.1; white-space: nowrap; }
+.hm-live { font-size: 12px; color: #9aa6e0; min-height: 1.3em; padding: 0 6px; }
+.hm-game { position: relative; padding: 12px 14px 12px; margin: 4px 3px 0; background: #0d0a1c; box-shadow: inset 0 0 0 3px #39ff7a, 0 0 0 3px #0b0812; text-align: center; }
+.hm-gh { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); font-size: 12px; letter-spacing: .12em; color: #0b0812; background: #39ff7a; padding: 2px 10px; white-space: nowrap; }
+.hm-game b { display: block; font-size: 17px; font-weight: normal; color: #fff; margin: 6px 0 6px; }
+.hm-game p { margin: 0; font-size: 13.5px; line-height: 1.65; color: #d6d0e8; word-break: keep-all; }
+.hm-game u { text-decoration: none; color: #39ff7a; }
+.hm-blink { margin-top: 8px; font-size: 13px; letter-spacing: .06em; color: #ffd84a; animation: hmBlink 1.1s steps(1) infinite; }
+@keyframes hmBlink { 50% { opacity: .15; } }
 .hm-h { font-size: 12px; color: #9a90b0; text-align: center; margin-top: 2px; }
-.mob:not(.quizzing):not(.awarding):not(.syncing):not(.racing):not(.choing) .mob-emo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; overflow: visible; padding: 10px 14px max(14px, env(safe-area-inset-bottom)); }
-.mob:not(.quizzing):not(.awarding):not(.syncing):not(.racing):not(.choing) .mob-emo button { min-width: 0; padding: clamp(5px, 1.2dvh, 10px) 4px clamp(4px, 1dvh, 8px); gap: 4px; font-size: 13px; box-shadow: 0 3px 0 #0b0812; }
+.hm-h b { font-weight: normal; color: #ff6ad5; letter-spacing: .1em; margin-right: 6px; }
+/* 키 작은 폰(SE 등): 무대 낮게 · 이름/테이블 한 줄 유지 */
+@media (max-height: 760px) {
+  .hm-stage { height: 118px; } .hm-hud { top: 6px; } .hm-name { font-size: 26px; } .hm-tbl b { font-size: 18px; }
+  .mob-home { gap: 10px; padding-top: 8px; }
+  .hm-game { padding: 10px 12px; } .hm-game b { font-size: 15px; margin: 4px 0; } .hm-game p { font-size: 12.5px; line-height: 1.5; } .hm-blink { margin-top: 5px; }
+  .hm-live, .hm-h { display: none; }
+  .hm-pop { bottom: 55%; left: 115%; font-size: 30px; }
+}
+/* 이모티콘 = 파워업 카드(칸마다 테두리 색) */
+.mob:not(.quizzing):not(.awarding):not(.syncing):not(.racing):not(.choing) .mob-emo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; overflow: visible; padding: 10px 14px max(14px, env(safe-area-inset-bottom)); background: #0b0812; border-top: 3px solid #2f5bff; }
+.mob:not(.quizzing):not(.awarding):not(.syncing):not(.racing):not(.choing) .mob-emo button { min-width: 0; padding: clamp(5px, 1.2dvh, 10px) 4px clamp(4px, 1dvh, 8px); gap: 4px; font-size: 13px; background: #120e22; color: #e6e0f2; border: 0; box-shadow: inset 0 0 0 2px var(--c), 0 3px 0 #000; }
 .mob:not(.quizzing):not(.awarding):not(.syncing):not(.racing):not(.choing) .mob-emo button i { font-size: clamp(26px, 4dvh, 34px); }
+.mob-emo button { --c: #4aa8ff; } .mob-emo button:nth-child(6n+1) { --c: #ff6ad5; } .mob-emo button:nth-child(6n+2) { --c: #4aa8ff; } .mob-emo button:nth-child(6n+3) { --c: #39d98a; }
+.mob-emo button:nth-child(6n+4) { --c: #ffb84a; } .mob-emo button:nth-child(6n+5) { --c: #b07aff; } .mob-emo button:nth-child(6n) { --c: #ffd84a; }
+.mob .mob-emo button:active, .mob .mob-emo button.on { background: var(--c) !important; color: #0b0812 !important; }
 .mob-emo button { flex: none; font: inherit; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 52px; padding: 6px 4px; background: #241c36; color: #d8cfe8; border: 2px solid #3a2f52; cursor: pointer; font-size: 11px; }
 .mob-emo button[hidden] { display: none; }
 .mob-emo button i { font-style: normal; font-size: 22px; line-height: 1; }
@@ -500,6 +510,29 @@ a.ctl-btn { text-decoration: none; display: inline-block; line-height: 1.2; }
 .cta-bar .msg:empty { display: none; }
 .mob-sheet .close { position: fixed; top: 12px; right: 12px; z-index: 3; padding: 6px 10px; font-size: 13px; }
 /* 스크롤해도 내 캐릭터 미리보기는 위에 고정 */
+/* ===== 입장 화면(레트로 게임 시작 화면) ===== */
+.jf.entry { gap: 14px; }
+.jf.entry .ed-top { padding-right: 0; }
+.jf-stage { position: relative; height: 150px; overflow: hidden; border: 4px solid #2f5bff; box-shadow: 0 0 0 3px #0b0812, 0 0 0 6px #1d2fa8, inset 0 0 0 3px #0b0812; background: linear-gradient(#5ab4ff 0%, #8fd0ff 58%, #c4ecff 100%); margin: 4px 4px 2px; }
+.jf-stage .jf-av { position: absolute; z-index: 2; left: 50%; bottom: calc(20% - 4px); transform: translateX(-50%); width: auto; height: 72%; background: none; border: 0; display: flex; align-items: flex-end; }
+.jf-stage .jf-av img { width: auto; height: 100%; image-rendering: pixelated; animation: hop .6s ease-out; filter: drop-shadow(0 3px 0 #0003); }
+.jf-stage .jf-av .q { align-self: center; font-size: 46px; color: #fff; text-shadow: 3px 3px 0 #2f5bff, 5px 5px 0 #0b0812; animation: hmIdle 1.2s steps(2) infinite; }
+.jf-step { position: absolute; z-index: 3; left: 0; right: 0; bottom: 4px; height: calc(20% - 8px); display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 11px; color: #fff; text-shadow: 1px 1px 0 #0b0812; white-space: nowrap; }
+.jf-step b { font-weight: normal; display: inline-grid; place-items: center; width: 15px; height: 15px; font-size: 10px; background: #ffd84a; color: #0b0812; box-shadow: 0 0 0 1px #0b0812; }
+.jf-step i { font-style: normal; font-size: 8px; color: #ffd84a; margin: 0 2px; }
+.jf-lb { display: flex; align-items: center; gap: 6px; font-size: 14px; color: #fff; }
+.jf-lb b { font-weight: normal; display: inline-grid; place-items: center; width: 20px; height: 20px; font-size: 12px; background: #ffd84a; color: #0b0812; }
+.jf-lb small { font-size: 11px; color: #8a90c0; }
+.jf.entry input[type=search], .jf.entry textarea { background: #0b0812; border: 0; box-shadow: inset 0 0 0 3px #2f5bff; color: #dfe6ff; padding: 12px 14px; }
+.jf.entry input[type=search]:focus, .jf.entry textarea:focus { box-shadow: inset 0 0 0 3px #ffd84a; }
+.jf.entry input.picked { box-shadow: inset 0 0 0 3px #ffd84a; color: #ffd84a; }
+.jf.entry .hits button { background: #120e22; border: 0; box-shadow: inset 0 0 0 2px #4aa8ff; padding: 7px 12px; }
+.jf.entry .hits li:nth-child(3n+2) button { box-shadow: inset 0 0 0 2px #ff6ad5; } .jf.entry .hits li:nth-child(3n) button { box-shadow: inset 0 0 0 2px #39d98a; }
+.jf.entry .hits .direct { box-shadow: inset 0 0 0 2px #fff3b0, 0 3px 0 #8a6a10 !important; background: #ffd84a; }
+.jf [hidden] { display: none !important; }
+.jf.entry .note { border: 0; background: #1a1430; box-shadow: inset 0 0 0 2px #ffd84a; color: #fff3c0; }
+.jf.entry .cta-bar { margin: 4px -18px 0; padding-left: 18px; padding-right: 18px; background: #0d0a1c; box-shadow: 0 -10px 16px #0d0a1c; }
+.jf.entry .cta-bar .btn { font-size: 17px; padding: 14px; }
 /* ===== 캐릭터 꾸미기(레트로 게임 화면 스타일) ===== */
 .ed { gap: 14px; padding-bottom: 4px; }
 .ed-top { padding: 16px 70px 0 0; }
@@ -608,24 +641,23 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
     view = "form"; me = null; clearInterval(timer); renderChat = null; renderQuiz = null; renderAward = null; renderSync = null; renderRace = null; renderCho = null;
     document.body.classList.remove("chatting");
     root.innerHTML = `
-      <form class="jf" autocomplete="off">
-        <div class="jf-head">
-          <div class="jf-av"><span class="q">?</span></div>
-          <div class="jf-title">2026 송년회 입장<small>내 이름을 검색하고 올해 한마디를 남겨 주세요</small></div>
-        </div>
+      <form class="jf entry" autocomplete="off">
+        <div class="ed-top"><span class="ed-chip">PRESS START</span><h2>2026 송년회 입장</h2><p class="me-sub">내 이름을 찾으면 내 캐릭터가 무대에 나와요</p></div>
+        <div class="jf-stage"><div class="ed-cloud c1"></div><div class="ed-cloud c2"></div><div class="ed-hill"></div><div class="ed-ground"></div>
+          <div class="jf-av"><span class="q">?</span></div><div class="jf-step"><b>1</b>이름 찾기 <i>▶</i> <b>2</b>한마디 <i>▶</i> <b>3</b>입장</div></div>
         <div class="note">${esc(note)}</div>
-        <div class="lab">이름
+        <div class="lab"><span class="jf-lb"><b>1</b>내 이름</span>
           <input name="q" type="search" placeholder="이름을 검색하세요" autocomplete="off" enterkeyhint="search">
           <ul class="hits"></ul>
           <div class="gst" hidden>
             <div class="gst-row"><b class="gst-nm"></b><span>성별</span><button type="button" class="gsx on" data-g="M">남</button><button type="button" class="gsx" data-g="F">여</button><button type="button" class="gsx x" data-act="gx">다시 검색</button></div>
           </div>
         </div>
-        <label class="msgbox">올해 한마디
+        <label class="msgbox"><span class="jf-lb"><b>2</b>올해 한마디 <small>광장에서 말풍선으로 나와요</small></span>
           <textarea name="msg" maxlength="40" placeholder="예) 올해 다들 고생 많았어요!"></textarea>
           <span class="cnt">0 / 40</span>
         </label>
-        <div class="cta-bar"><button class="btn" type="submit" disabled>입장하기 🎉</button><div class="msg"></div></div>
+        <div class="cta-bar"><button class="btn" type="submit" disabled>► 입장하기 🎉</button><div class="msg"></div></div>
       </form>`;
     const f = root.querySelector("form"), q = f.q, hits = f.querySelector(".hits"), gst = f.querySelector(".gst"), msg = f.msg, btn = f.querySelector(".btn"), av = f.querySelector(".jf-av"), cnt = f.querySelector(".cnt"), out = f.querySelector(".msg"), noteEl = f.querySelector(".note"), box = f.querySelector(".msgbox");
     let pickId = null, guest = null; // guest = { name, gender }
@@ -648,7 +680,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
       box.hidden = done;
       if (done) noteEl.textContent = "이미 입장한 이름이에요. 아래 버튼으로 내 캐릭터를 열 수 있어요.";
       else if (noteEl.textContent.startsWith("이미 입장한")) noteEl.textContent = "";
-      btn.textContent = done ? "내 캐릭터 열기" : "입장하기 🎉";
+      btn.textContent = done ? "► 내 캐릭터 열기" : "► 입장하기 🎉";
       btn.disabled = (id === null && !guest) || (!done && !msg.value.trim());
       cnt.textContent = `${msg.value.length} / 40`;
     };
@@ -793,7 +825,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
         <div class="ed-cats"></div>
         <div class="ed-panel"><div class="ed-ph"></div><div class="parts"></div></div>
         <div class="ed-tools"><button class="ed-ab pink" data-act="rand"><i>🎲</i>랜덤</button><button class="ed-ab blue" data-act="undo"><i>↺</i>처음대로</button></div>
-        <div class="cta-bar"><button class="btn" data-act="save">▶︎ 저장하고 광장에 반영</button><div class="msg"></div></div>
+        <div class="cta-bar"><button class="btn" data-act="save">► 저장하고 광장에 반영</button><div class="msg"></div></div>
         ${lock ? "" : `<button class="btn sub" data-act="other">다른 사람 입장하기</button>`}
       </div>`;
     if (lock) {
@@ -815,13 +847,19 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
           <div class="mob-cho" hidden></div>
           <div class="mob-home">
             <div class="hm-card">
-              <div class="hm-stage"><span class="hm-pop"></span><img class="hm-av" src="${avatarURL(id, 6)}" alt=""></div>
-              <div class="hm-name ${d.style.gender}">${esc(d.name)}<small>님</small></div>
-              <div class="hm-tbl">${tableOf(id) ? `<small>우리 팀</small><b>${esc(tableLabel(tableOf(id)))}</b>` : `<small>테이블</small><b>배정 전</b>`}</div>
+              <div class="hm-stage">
+                <div class="ed-cloud c1"></div><div class="ed-cloud c2"></div><div class="ed-hill"></div><div class="ed-ground"></div>
+                <div class="hm-hud"><span class="hm-p1">PLAYER</span><span class="hm-hp">♥♥♥</span></div>
+                <div class="hm-fig"><span class="hm-pop"></span><img class="hm-av" src="${avatarURL(id, 6)}" alt=""></div>
+              </div>
+              <div class="hm-id">
+                <div class="hm-name ${d.style.gender}">${esc(d.name)}<small>님</small></div>
+                <div class="hm-tbl">${tableOf(id) ? `<small>우리 팀</small><b>${esc(tableLabel(tableOf(id)))}</b>` : `<small>테이블</small><b>배정 전</b>`}</div>
+              </div>
               <div class="hm-live mob-live">${sub}</div>
             </div>
-            <div class="hm-game"><b>🎮 잠시 후 테이블 대항 게임!</b><p>진행자가 게임을 시작하면<br><u>이 화면이 바로 게임판으로 바뀌어요.</u><br>휴대폰을 켜 둔 채 기다려 주세요 📱</p></div>
-            <div class="hm-h">👇 누르면 광장의 내 캐릭터가 따라 해요</div>
+            <div class="hm-game"><div class="hm-gh">◆ NEXT STAGE ◆</div><b>🎮 잠시 후 테이블 대항 게임!</b><p>진행자가 게임을 시작하면 <u>이 화면이 바로 게임판으로</u> 바뀌어요.<br>휴대폰을 켜 둔 채 기다려 주세요 📱</p><div class="hm-blink">► 게임 시작 대기 중 ◄</div></div>
+            <div class="hm-h"><b>POWER-UPS</b> 누르면 광장의 내 캐릭터가 따라 해요</div>
           </div>
           <div class="mob-emo">${EMOTES.map(([k, e, l]) => `<button type="button" data-emo="${k}"${k === "kick" && !isAdmin(id) ? " hidden" : ""}><i>${e}</i>${l}</button>`).join("")}</div>
           <div class="mob-sheet" hidden><button class="btn sub close" data-act="close">닫기 ✕</button>${editor}</div>
@@ -1156,7 +1194,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
             styledMark(id);
             const sh = root.querySelector(".mob-sheet");
             if (sh?.classList.contains("first")) { // 첫 꾸미기 끝 → 홈으로
-              sh.classList.remove("first"); btn.textContent = "▶︎ 저장하고 광장에 반영"; out.textContent = "";
+              sh.classList.remove("first"); btn.textContent = "► 저장하고 광장에 반영"; out.textContent = "";
               sh.hidden = true; root.querySelector(".mob-av").src = avatarURL(id, 2); root.querySelector(".hm-av").src = avatarURL(id, 6);
               const live = root.querySelector(".mob-live"); if (live) live.textContent = "광장에 내 캐릭터가 등장했어요 🎉";
               root.querySelector(".hm-av")?.classList.add("hop");
