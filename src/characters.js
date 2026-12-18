@@ -4,6 +4,7 @@ import { hex, rgb, red, green, blue } from "../pixelfx/core/index.js";
 export const SW = 18, SH = 28; // 스프라이트 크기, 발 = 아래 중앙
 
 const OUT = hex("#1c1624");
+const mixc = (a, b, t) => rgb(red(a) + (red(b) - red(a)) * t, green(a) + (green(b) - green(a)) * t, blue(a) + (blue(b) - blue(a)) * t);
 const shadeC = (c, k) => rgb(Math.min(255, red(c) * k), Math.min(255, green(c) * k), Math.min(255, blue(c) * k));
 
 // ---------- 스타일 풀 ----------
@@ -247,8 +248,11 @@ function paintHair(g, st, dir, back) {
   if (s === "curly") g.rows([[2, 5, 12], [3, 4, 13], [4, 3, 14], [5, 3, 14], [6, 3, 14]], H, R);
   if (s === "bun") { g.rows([[0, 7, 10], [1, 6, 11], [2, 6, 11]], H, R); g.hline(0, [8], HL, R); }
   if (s === "twin") { g.set(3, 7, hex(st.top2), 6); g.set(14, 7, hex(st.top2), 6); }
-  // 하이라이트 한 줄
-  for (let x = 6; x <= 9; x++) if (g.r[4 * SW + x] === R) g.set(x, 4, HL, R);
+  // 하이라이트: 정수리 띠 + 반짝 한 점 + 앞머리 결
+  for (let x = 6; x <= 9; x++) if (g.r[4 * SW + x] === R) g.set(x, 4, HL, 7);
+  if (g.r[4 * SW + 7] === 7) g.set(7, 4, mixc(HL, hex("#ffffff"), 0.45), 7);
+  if (g.r[5 * SW + 5] === R) g.set(5, 5, HL, 7);
+  if (g.r[5 * SW + 10] === R) g.set(10, 5, HL, 7);
 }
 
 function paintHat(g, st, dir) {
@@ -297,25 +301,26 @@ function paintHat(g, st, dir) {
 }
 
 function paintFace(g, st, dir, blink) {
-  const E = hex("#1c1624"), skin = hex(st.skin), cheek = hex("#f08a8a"), mouth = shadeC(skin, 0.62);
+  const E = hex("#1c1624"), E2 = hex("#3a2a5c"), SHINE = hex("#ffffff"), skin = hex(st.skin);
+  const cheek = mixc(skin, hex("#ff7a8a"), st.gender === "F" ? 0.55 : 0.32), mouth = mixc(shadeC(skin, 0.6), hex("#b03a4a"), 0.45);
   if (dir === 1) return;
   if (dir === 0) {
     if (blink) { g.hline(10, [5, 6], E, 7); g.hline(10, [11, 12], E, 7); }
     else {
-      g.rect(6, 9, 6, 10, E, 7); g.rect(11, 9, 11, 10, E, 7);
-      g.set(5, 9, E, 7); g.set(12, 9, E, 7);
-      if (st.gender === "F") { g.set(5, 8, E, 7); g.set(12, 8, E, 7); }
+      // 2×2 눈: 위 = 진한 + 반짝임, 아래 = 남보라(깊이)
+      g.set(5, 9, SHINE, 7); g.set(6, 9, E, 7); g.set(5, 10, E2, 7); g.set(6, 10, E, 7);
+      g.set(11, 9, SHINE, 7); g.set(12, 9, E, 7); g.set(11, 10, E2, 7); g.set(12, 10, E, 7);
+      if (st.gender === "F") { g.set(4, 9, E, 7); g.set(13, 9, E, 7); } // 바깥 속눈썹
     }
-    g.set(4, 11, st.gender === "F" ? cheek : skin, st.gender === "F" ? 7 : 1);
-    g.set(13, 11, st.gender === "F" ? cheek : skin, st.gender === "F" ? 7 : 1);
+    g.hline(11, [4, 5], cheek, 7); g.hline(11, [12, 13], cheek, 7);
     g.hline(12, [8, 9], mouth, 7);
   } else {
     if (blink) g.hline(10, [11, 12], E, 7);
-    else { g.rect(12, 9, 12, 10, E, 7); g.set(11, 9, E, 7); if (st.gender === "F") g.set(11, 8, E, 7); }
-    if (st.gender === "F") g.set(11, 11, cheek, 7);
+    else { g.set(11, 9, SHINE, 7); g.set(12, 9, E, 7); g.set(11, 10, E2, 7); g.set(12, 10, E, 7); if (st.gender === "F") g.set(13, 9, E, 7); }
+    g.set(11, 11, cheek, 7); g.set(10, 11, cheek, 7);
     g.set(13, 12, mouth, 7);
     g.set(14, 10, skin, 1); // 코
-    g.set(7, 10, shadeC(skin, 0.85), 1); // 귀
+    g.set(7, 10, shadeC(skin, 0.82), 7); g.set(7, 11, shadeC(skin, 0.9), 7); // 귀
   }
 }
 
@@ -371,14 +376,14 @@ function paintBody(g, st, dir, step) {
     // 뒷다리 → 앞다리
     g.rect(7 - fwd, 21, 9 - fwd, legY1, shadeC(legC, 0.82), legC === skin ? 1 : 4);
     g.rect(7 - fwd, 26, 10 - fwd, 26, shadeC(S, 0.82), 5);
-    g.rect(7 + fwd, 21, 9 + fwd, legY1, legC, legC === skin ? 1 : 4);
+    g.rect(7 + fwd, 21, 9 + fwd, legY1, legC, legC === skin ? 12 : 11);
     g.rect(7 + fwd, 26, 10 + fwd, 26, S, 5);
     if (bot === "shorts") { g.rect(6, 21, 11, 22, B, 4); }
   } else {
     const lUp = step === 1 ? 1 : 0, rUp = step === 3 ? 1 : 0;
     g.rect(6, 21, 8, legY1 - lUp, legC, legC === skin ? 1 : 4);
     g.rect(5, 26 - lUp, 8, 26 - lUp, S, 5);
-    g.rect(9, 21, 11, legY1 - rUp, legC, legC === skin ? 1 : 4);
+    g.rect(9, 21, 11, legY1 - rUp, legC, legC === skin ? 12 : 11);
     g.rect(9, 26 - rUp, 12, 26 - rUp, S, 5);
     if (bot === "shorts") g.rect(6, 21, 11, 22, B, 4);
     if (bot === "jeans") { g.set(7, 22, shadeC(B, 1.2), 4); g.set(10, 22, shadeC(B, 1.2), 4); }
@@ -448,15 +453,15 @@ function paintBody(g, st, dir, step) {
 
   // 팔
   const sleeve = (x, y0) => {
-    for (let y = y0; y <= y0 + 4; y++) g.set(x, y, longSleeve || y < y0 + 2 ? T : skin, longSleeve || y < y0 + 2 ? 3 : 1);
+    for (let y = y0; y <= y0 + 4; y++) g.set(x, y, longSleeve || y < y0 + 2 ? T : skin, longSleeve || y < y0 + 2 ? 10 : 12);
     if (cuff) g.set(x, y0 + 4, cuff, 6);
-    g.set(x, y0 + 5, skin, 1);
+    g.set(x, y0 + 5, skin, 12);
   };
   if (dir === 2) {
     const sw = step === 1 ? 1 : step === 3 ? -1 : 0;
     // 팔 하나, 앞뒤로 흔듦
-    for (let y = 15; y <= 19; y++) g.set(9 + (y > 17 ? sw : 0), y, longSleeve || y < 17 ? shadeC(T, 0.88) : skin, longSleeve || y < 17 ? 3 : 1);
-    g.set(9 + sw, 20, skin, 1);
+    for (let y = 15; y <= 19; y++) g.set(9 + (y > 17 ? sw : 0), y, longSleeve || y < 17 ? T : skin, longSleeve || y < 17 ? 10 : 12);
+    g.set(9 + sw, 20, skin, 12);
     if (cuff) g.set(9 + sw, 19, cuff, 6);
     g.set(8, 15, shadeC(T, 0.88), 3);
   } else {
@@ -466,28 +471,45 @@ function paintBody(g, st, dir, step) {
   }
 }
 
-function shadeAndOutline(g) {
-  const out = new Uint32Array(SW * SH);
+// 고도화(12/18): 색 외곽선(sel-out) · 따뜻한 하이라이트/보랏빛 그늘 · 2×2 반짝 눈 · 팔(10)·오른다리(11)·맨살 팔다리(12)를 따로 음영
+// 색 램프: 밝은 쪽은 따뜻하게, 어두운 쪽은 보랏빛으로(곱하기만 하면 탁해짐)
+const WARM = hex("#fff1d0"), COOL = hex("#4a3080"), DEEP = hex("#241a40"), SKSH = hex("#c0506a");
+const hiC = (c) => mixc(shadeC(c, 1.12), WARM, 0.2);
+const shC = (c, skin) => mixc(shadeC(c, 0.8), skin ? SKSH : COOL, skin ? 0.16 : 0.2);
+const dpC = (c) => mixc(shadeC(c, 0.6), DEEP, 0.3);
+const fam = (r) => (r === 10 ? 3 : r === 11 ? 4 : r === 12 ? 1 : r);
+function shadeAndOutline(g, ink = false) {
+  const out = new Uint32Array(SW * SH), R = g.r, C = g.c;
+  const same = (i, j, r) => j >= 0 && R[j] !== 0 && (R[j] === r || R[j] === 7);
   for (let y = 0; y < SH; y++)
     for (let x = 0; x < SW; x++) {
-      const i = y * SW + x, c = g.c[i], r = g.r[i];
+      const i = y * SW + x, c = C[i], r = R[i];
       if (!c) continue;
-      let k = 1;
-      if (r !== 7) {
-        const right = x + 1 < SW ? g.r[i + 1] : 0, below = y + 1 < SH ? g.r[i + SW] : 0, left = x > 0 ? g.r[i - 1] : 0, above = y > 0 ? g.r[i - SW] : 0;
-        if (right !== r && right !== 7 && (r !== 1 || right === 0)) k = 0.8; // 오른쪽 가장자리 그림자
-        else if (below !== r && below !== 7 && r === 2) k = 0.82;
-        else if (left === 0 && above !== r && r !== 1) k = 1.12;
-      }
-      out[i] = k === 1 ? c : shadeC(c, k);
+      if (r === 7) { out[i] = c; continue; }
+      const f = fam(r), skin = f === 1;
+      const eR = x + 1 >= SW || !same(i, i + 1, r), eL = x === 0 || !same(i, i - 1, r);
+      const eT = y === 0 || !same(i, i - SW, r), eB = y + 1 >= SH || !same(i, i + SW, r);
+      const above = y > 0 ? R[i - SW] : 0;
+      let v = c;
+      if (skin && (above === 2 || above === 8)) v = shC(c, true);                       // 앞머리·모자 그림자
+      else if ((f === 3 || f === 6) && (fam(above) === 1) && y >= 14) v = shC(c, false);   // 턱 밑 그림자
+      else if (eR && eB && f !== 1 && f !== 5) v = dpC(c);                                  // 오른쪽 아래 모서리
+      else if (eR) v = shC(c, skin);
+      else if (eB && (f === 2 || f === 3 || f === 8)) v = shC(c, skin);
+      else if (eL && eT && !skin) v = hiC(c);
+      else if (eL && (f === 2 || f === 3 || f === 4 || f === 5)) v = hiC(c);
+      out[i] = v;
     }
-  // 외곽선(4방향)
+  // 색 외곽선(sel-out): 이웃 색을 어둡게 섞은 선. 위쪽은 조금 밝게, 발밑·아래는 진하게
   const res = out.slice();
   for (let y = 0; y < SH; y++)
     for (let x = 0; x < SW; x++) {
       const i = y * SW + x;
       if (out[i]) continue;
-      if ((x > 0 && out[i - 1]) || (x + 1 < SW && out[i + 1]) || (y > 0 && out[i - SW]) || (y + 1 < SH && out[i + SW])) res[i] = OUT;
+      const below = y + 1 < SH ? out[i + SW] : 0, up = y > 0 ? out[i - SW] : 0, lf = x > 0 ? out[i - 1] : 0, rt = x + 1 < SW ? out[i + 1] : 0;
+      const n = below || lf || rt || up; if (!n) continue;
+      const src = C[(below ? i + SW : lf ? i - 1 : rt ? i + 1 : i - SW)] || n;
+      res[i] = ink || (up && !below && !lf && !rt) ? OUT : below && !up ? mixc(shadeC(src, 0.42), OUT, 0.45) : mixc(shadeC(src, 0.3), OUT, 0.62);
     }
   return res;
 }
@@ -507,7 +529,7 @@ export function renderSprite(st0, dir, step, blink = false) {
   if (dir !== 1) paintAcc(g, st, dir, "front");
   else if (st.acc === "headphones") paintAcc(g, st, dir, "front");
   paintSpecial(g, st, dir);
-  return shadeAndOutline(g);
+  return shadeAndOutline(g, !!st.sp && st.sp !== "none" && !st.sp.startsWith("npc")); // 특수 복장은 검은 외곽선(special.js 네온·반짝이가 OUTLINE 색으로 찾음)
 }
 
 /** 이펙트(pixelfx actor effects)가 감쌀 수 있도록 캐릭터의 마스크·픽셀·눈 위치를 만든다. */
@@ -560,3 +582,4 @@ export function applyStyle(base, ov = {}) {
   else if (st.bottom === "dress") st.bottom = base.bottom === "dress" ? "pants" : base.bottom;
   return st;
 }
+
