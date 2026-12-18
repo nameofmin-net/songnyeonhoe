@@ -2108,8 +2108,13 @@ function quizVoidShow(restore) {
   if (restore) { quizSt.laser = null; for (const r of people) { if (r.d.npc || (quizSt.q.out || []).includes(r.d.id)) continue; if (r.zapped) { r.zapped = false; r.x = W / 2 + (Math.random() - 0.5) * 80; r.y = H - 20; } placeQuiz(r); } }
   for (const r of people) if (!r.d.npc && !r.zapped && !(quizSt.q.out || []).includes(r.d.id) && Math.random() < 0.5) r.sayG(choose(["휴~ 살았다", "무효다!", "살았다아", restore ? "돌아왔다!" : "다 틀렸어?!"]), 2);
 }
+// 📊 중간 점수판(컨트롤러 '점수판'): 게임 시작 때 등수 → 지금 등수. 닫거나 다음으로 넘어가면 걷힌다
+function boardToggle(on, was, title, startScores) {
+  if (on && !was) showRanking(title + " · 중간 점수", startScores || {}, { ...scoreSt });
+  if (!on && was) clearRanking();
+}
 function applyQuiz(q, votes) {
-  const was = quizOn(), prevIdx = quizSt.q?.idx, prevPhase = quizSt.q?.phase, prevVoid = !!quizSt.q?.void;
+  const was = quizOn(), prevIdx = quizSt.q?.idx, prevPhase = quizSt.q?.phase, prevVoid = !!quizSt.q?.void, prevBoard = !!quizSt.q?.board;
   quizSt.q = q && q.on ? q : null; quizSt.votes = votes || {};
   if (quizOn() && !quizScene) quizScene = buildQuizBg(W, H);
   if (quizOn() !== was) {
@@ -2123,6 +2128,7 @@ function applyQuiz(q, votes) {
       setTimeout(() => { if (!quizOn()) return; for (const r of people) { r.dir = 0; r.state = "idle"; r.timer = 3; r.play(FX.confused, true, 2.2); if (Math.random() < 0.45) r.sayG(choose(["뭐야?!", "저게 뭐야…", "어디야 여기?", "헉 인형이…", "???"]), 2); } }, 1500);
       setTimeout(() => { if (!quizOn()) return; for (const r of people) placeQuiz(r); }, 3900); setTimeout(() => { if (quizOn()) $("#quizBar").hidden = false; }, 900); }
     else {
+      clearTimeout(rankTimer); // 곧 뜰 OX 결과판(드럼롤 1.3초 뒤)도 취소 — 바로 다음 게임을 켜면 그 화면을 가리던 문제
       // 나갈 땐 트랜지션 없이: 다음 게임·시상의 시작 트랜지션(커튼)이 덮을 때, 없으면 잠시 뒤 바로 전환
       onLeave(() => { if (quizOn()) return; quizVis = false; for (const r of people) { r.cache.clear(); r.actor = actorFor(r.sprite(0, 0, false)); }
       setTrack("carol"); $("#quizBar").hidden = true; quizSt.laser = null; stage.querySelectorAll(".syncpop.rank, .syncpop.ans").forEach((e) => e.remove());
@@ -2135,6 +2141,7 @@ function applyQuiz(q, votes) {
   }
   if (!quizOn()) return;
   const Qn = quizSt.q;
+  boardToggle(!!Qn.board, prevBoard, "OX 퀴즈", Qn.startScores);
   // 새 문제: 모두 가운데로, 인형은 뒤돌아 노래
   if (!was) quizSt.dollFront = false;
   else if (Qn.idx !== prevIdx || (Qn.phase === "ask" && prevPhase !== "ask")) {
@@ -2248,13 +2255,14 @@ var choSt = { c: null, seen: 0 };
 function applyCho(c) {
   const el = $("#choView"), was = choSt.c;
   choSt.c = c && c.on ? c : null;
-  if (!choSt.c) { stage.querySelectorAll(".syncpop.rank").forEach((e) => e.remove()); if (was) onLeave(() => { if (choSt.c) return; el.hidden = true; choSt.bg?.stop(); choSt.bg = null; el.innerHTML = ""; setTrack("carol"); }); return; }
+  if (!choSt.c) { clearRanking(); if (was) onLeave(() => { if (choSt.c) return; el.hidden = true; choSt.bg?.stop(); choSt.bg = null; el.innerHTML = ""; setTrack("carol"); }); return; }
   if (!was) { setTrack("quiz"); el.classList.add("pre"); transit("cho", () => { el.classList.remove("pre"); choSt.bg?.powerOn(0); }); }
   el.hidden = false;
   // 퀴즈쇼 스튜디오 배경(픽셀아트 무대, 남색 커튼)은 그대로 두고 안쪽 내용만 바꾼다
   if (!el.querySelector(".cv-in")) { el.innerHTML = `<canvas class="cv-bg"></canvas><div class="cv-in"></div>`; choSt.bg = createStage(el.querySelector(".cv-bg"), { theme: "studio" }); choSt.bg.start(); choSt.bg.powerOn(was ? 0 : 9e9); }
   const box = el.querySelector(".cv-in");
   const k = choSt.c, sv = k.solved || [], lad = k.pts || []; // lad: 등수별 점수표(서버가 보냄, 1등 +300 … 5등 +100)
+  boardToggle(!!k.board, !!was?.board, "초성 퀴즈", k.startScores);
   const head = `<div class="cv-head"><small>INITIAL QUIZ</small><b>🔤 초성 퀴즈</b>${k.idx >= 0 ? `<span>Q${k.idx + 1} / ${k.total}</span>` : ""}</div>`;
   if (k.phase === "ready") { box.innerHTML = `${head}<div class="cv-mid"><div class="cv-tiles">${[..."ㅊㅅㅋㅈ"].map((c) => `<i>${c}</i>`).join("")}</div><p>초성을 보고 폰에 정답을 입력하세요!<br>먼저 맞힌 ${lad.length ? `${lad.length}개 테이블에 점수` : "순서대로 기록돼요"} · 테이블마다 한 번만</p>${lad.length ? `<div class="cv-lad">${lad.map((p, i) => `<span><b>${i + 1}등</b><u class="cv-pts">+${p}</u></span>`).join("")}</div>` : ""}</div>`; return; }
   if (k.phase === "end") { box.innerHTML = `${head}<div class="cv-mid"><div class="cv-ans">초성 퀴즈 끝!</div></div>`; if (!stage.querySelector(".syncpop.rank")) showRanking("초성 퀴즈 결과", k.startScores || {}, { ...(k.endScores || scoreSt) }); return; }
@@ -2422,10 +2430,10 @@ function syncUnstick(r) {
   for (let d = 4; d <= 120; d += 4) for (let a = 0; a < 6.28; a += 0.5) { const x = r.x + Math.cos(a) * d, y = r.y + Math.sin(a) * d * 0.7; if (!blocked(x, y)) { r.x = x; r.y = y; return; } }
 }
 function applySync(s, votes) {
-  const was = syncOn(), prevIdx = syncSt.s?.idx, prevPhase = syncSt.s?.phase;
+  const was = syncOn(), prevIdx = syncSt.s?.idx, prevPhase = syncSt.s?.phase, prevBoard = !!syncSt.s?.board;
   syncSt.s = s && s.on ? s : null; syncSt.votes = votes || {};
   const bar = $("#syncBar"), lab = $("#syncLabels");
-  if (!syncSt.s) stage.querySelectorAll(".syncpop.ans, .syncpop.rank").forEach((e) => e.remove());
+  if (!syncSt.s) { clearTimeout(rankTimer); stage.querySelectorAll(".syncpop.ans, .syncpop.rank").forEach((e) => e.remove()); }
   if (!syncSt.s) { if (was) onLeave(() => { syncSt.vis = false; bar.hidden = true; lab.innerHTML = ""; lab.dataset.k = ""; for (const r of people) { r.seat = null; r.state = "idle"; syncUnstick(r); } setTrack("carol"); }); return; }
   const k = Math.max(2, (s.opts || []).length || 2);
   if (!syncSt.scene || syncSt.k !== k) { syncSt.scene = buildSyncScene(k); syncSt.k = k; }
@@ -2436,6 +2444,7 @@ function applySync(s, votes) {
   if (s.idx !== prevIdx || (s.phase === "ask" && prevPhase !== "ask")) { syncCrowd(); sfx.drumroll(0.5); }
   if (s.phase === "reveal" && prevPhase !== "reveal") syncReveal(s);
   if (s.phase === "end" && prevPhase !== "end") syncFinal(s);
+  else boardToggle(!!s.board, prevBoard, "싱크로율 테스트", s.startScores);
 }
 function onSvote(m) {
   if (!syncOn() || m.idx !== syncSt.s.idx) return;

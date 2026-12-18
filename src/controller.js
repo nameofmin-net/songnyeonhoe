@@ -116,6 +116,10 @@ const CSS = `
 .ctl .ib.red { background: #b8332f; border-color: #ff7a6a; color: #fff; }
 .ctl .ib:disabled { opacity: .35; }
 .ctl .rrow { display: flex; gap: 8px; align-items: stretch; } .ctl .rrow .big { flex: 1; } .ctl .rrow .ib { height: auto; min-height: 60px; width: 60px; font-size: 22px; }
+/* 📊 중간 점수판 · 🏁 여기서 끝내기(문제가 남아 있어도) */
+.ctl .rrow2 { display: flex; gap: 8px; } .ctl .rrow2 button { font: inherit; flex: 1; min-height: 46px; font-size: 15px; color: #f4eefc; background: #2a2140; border: 2px solid #4a3f6a; cursor: pointer; padding: 6px 8px; }
+.ctl .rrow2 button.on { background: #2f50d8; border-color: #8aa4ff; color: #fff; } .ctl .rrow2 button.fin { border-color: #ff7a6a88; color: #ffb4a8; } .ctl .rrow2 button:disabled { opacity: .35; }
+.ctl.pc .pane-r .rrow2 button { min-height: 56px; font-size: 17px; }
 .ctl .remote .qq { font-size: 15px; color: #fff; line-height: 1.5; } .ctl .remote .cnt { font-size: 14px; color: #c9c0dc; }
 .ctl .remote .steps div { font-size: 13px; padding: 10px 4px; }
 .ctl .gnum { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
@@ -354,13 +358,20 @@ export function mountController({ entries, dock = null }) {
     return `<div class="wgive"><small>${label}</small>${ts.map((t) => `<button class="${given.has(gkey(t)) ? "done" : ""}" data-a="wgive" data-t="${esc(t)}">${esc(tableLabel(t))} ${given.has(gkey(t)) ? "✓" : "+100"}</button>`).join("")}</div>`;
   }
   const gkey = (t) => `${race?.startAt || ""}|${quiz?.at || ""}|${cho?.idx ?? ""}${cho?.at || ""}|${t}`;
+  // 📊 중간 점수판(정답 공개 뒤에만 · 누르면 켜고/끄기) · 🏁 여기서 끝내기(남은 문제가 있을 때만)
+  function extraRow(p, g, more) {
+    if (!g || (g.phase !== "ask" && g.phase !== "reveal")) return "";
+    const board = g.phase === "reveal" ? `<button class="${g.board ? "on" : ""}" data-a="${p}board" ${busy ? "disabled" : ""}>${g.board ? "📊 점수판 닫기" : "📊 중간 점수판"}</button>` : "";
+    const fin = more ? `<button class="fin" data-a="${p}finish" ${busy ? "disabled" : ""}>🏁 여기서 끝내기</button>` : "";
+    return board || fin ? `<div class="rrow2">${board}${fin}</div>` : "";
+  }
   function choRemoteHTML() {
     const stop = `<button class="ib red" data-a="cstop" ${busy ? "disabled" : ""} aria-label="끝내기">■</button>`;
     if (cho.phase === "ready") return `<div class="rrow"><button class="big next" data-a="cnext" ${busy ? "disabled" : ""}>Q1 ▶</button>${stop}</div>`;
     if (cho.phase === "end") return `<h3>초성 퀴즈 끝</h3><div class="rrow"><span style="flex:1"></span>${stop}</div>`;
     const sv = cho.solved || [], first = sv.find((x) => x.t);
     return `<h3>Q${cho.idx + 1}/${cho.total} · ${esc(cho.cho)} = ${esc(cho.answer || choQs[cho.idx]?.a || "")}</h3><div class="cnt">맞힌 사람 ${sv.length}명${sv[0] ? ` · 1등 ${esc(ALL[sv[0].id]?.name || "")}` : ""}</div>
-      <div class="rrow">${cho.phase === "ask" ? `<button class="big next" data-a="creveal" ${busy ? "disabled" : ""}>👁 정답</button>` : `<button class="big next" data-a="cnext" ${busy ? "disabled" : ""}>${cho.idx + 1 < cho.total ? `Q${cho.idx + 2} ▶` : "🏁"}</button>`}${stop}</div>
+      <div class="rrow">${cho.phase === "ask" ? `<button class="big next" data-a="creveal" ${busy ? "disabled" : ""}>👁 정답</button>` : `<button class="big next" data-a="cnext" ${busy ? "disabled" : ""}>${cho.idx + 1 < cho.total ? `Q${cho.idx + 2} ▶` : "🏁"}</button>`}${stop}</div>${extraRow("c", cho, cho.idx + 1 < cho.total)}
       `;
   }
   function renderChoEdit() {
@@ -390,7 +401,7 @@ export function mountController({ entries, dock = null }) {
     if (quiz.phase === "award") return `<h3>🏆 생존 테이블 +100 반영</h3><div class="cnt">${Object.keys(quiz.gain || {}).map((t) => esc(tableLabel(t))).join(" · ") || "살아남은 테이블 없음"}</div><div class="rrow"><button class="big next" data-a="qnext" ${busy ? "disabled" : ""}>등수 보기 ▶</button>${stop}</div>`;
     if (quiz.phase === "end") return `<h3>🏁 등수 화면</h3><div class="rrow">${stop}</div>`;
     return `<h3>Q${quiz.idx + 1}/${quizQs.length} · 정답 ${q ? q.a : "?"}</h3><div class="qq">${esc(quiz.q)}</div><div class="cnt">⭕ ${c.O} · ❌ ${c.X}</div>
-      <div class="rrow">${quiz.phase === "ask" ? `<button class="big next" data-a="qreveal" ${busy ? "disabled" : ""}>👁 정답</button>` : quiz.phase === "reveal" ? `<button class="big next" data-a="qnext" ${busy ? "disabled" : ""}>${quiz.idx + 1 < quizQs.length ? `Q${quiz.idx + 2} ▶` : "🏆 생존 점수"}</button>${quiz.void ? `<button class="big" data-a="qunvoid" ${busy ? "disabled" : ""}>↩ 무효 취소</button>` : `<button class="big" data-a="qvoid" ${busy ? "disabled" : ""}>🚫 무효</button>`}` : ""}${stop}</div>${quiz.phase === "reveal" && quiz.void ? `<div class="cnt">🚫 이번 문제 무효 — 아무도 탈락하지 않았어요</div>` : ""}`;
+      <div class="rrow">${quiz.phase === "ask" ? `<button class="big next" data-a="qreveal" ${busy ? "disabled" : ""}>👁 정답</button>` : quiz.phase === "reveal" ? `<button class="big next" data-a="qnext" ${busy ? "disabled" : ""}>${quiz.idx + 1 < quizQs.length ? `Q${quiz.idx + 2} ▶` : "🏆 생존 점수"}</button>${quiz.void ? `<button class="big" data-a="qunvoid" ${busy ? "disabled" : ""}>↩ 무효 취소</button>` : `<button class="big" data-a="qvoid" ${busy ? "disabled" : ""}>🚫 무효</button>`}` : ""}${stop}</div>${quiz.phase === "reveal" && quiz.void ? `<div class="cnt">🚫 이번 문제 무효 — 아무도 탈락하지 않았어요</div>` : ""}${extraRow("q", quiz, quiz.idx + 1 < quizQs.length)}`;
   }
   function syncRemoteHTML() {
     const stop = `<button class="ib red" data-a="sstop" ${busy ? "disabled" : ""} aria-label="끝내기">■</button>`;
@@ -399,7 +410,7 @@ export function mountController({ entries, dock = null }) {
     const c = sync.opts.map(() => 0); Object.values(svotes).forEach((v) => { if (c[v] !== undefined) c[v]++; });
     const B = sync.phase !== "reveal" ? [] : Array.isArray(sync.bests) ? sync.bests : sync.best >= 0 && sync.counts?.[sync.best] ? [sync.best] : []; // 정답(동점이면 여럿)에 ★
     return `<h3>Q${sync.idx + 1}/${sync.total}${sync.phase === "reveal" ? ` · ${sync.rate}%${B.length > 1 ? ` · 동점 ${B.length}개` : ""}` : ""}</h3><div class="qq">${esc(sync.q)}</div><div class="cnt">${sync.opts.map((o, i) => `${B.includes(i) ? "★" : ""}${esc(o)} ${c[i]}`).join(" · ")}</div>
-      <div class="rrow">${sync.phase === "ask" ? `<button class="big next" data-a="sreveal" ${busy ? "disabled" : ""}>👁 공개</button>` : `<button class="big next" data-a="snext" ${busy ? "disabled" : ""}>${sync.idx + 1 < sync.total ? `Q${sync.idx + 2} ▶` : "🏁"}</button>`}${stop}</div>`;
+      <div class="rrow">${sync.phase === "ask" ? `<button class="big next" data-a="sreveal" ${busy ? "disabled" : ""}>👁 공개</button>` : `<button class="big next" data-a="snext" ${busy ? "disabled" : ""}>${sync.idx + 1 < sync.total ? `Q${sync.idx + 2} ▶` : "🏁"}</button>`}${stop}</div>${extraRow("s", sync, sync.idx + 1 < sync.total)}`;
   }
   function renderSyncEdit() {
     el.innerHTML = `
@@ -644,10 +655,10 @@ export function mountController({ entries, dock = null }) {
       try { const r = await call("/api/quiz/save", { questions: qdraft }); quizQs = r.quizQs; view = "list"; msg = `문제 ${quizQs.length}개 저장했어요 ✓`; } catch (err) { msg = err.message === "forbidden" ? "" : "저장에 실패했어요."; }
       busy = false; return render();
     }
-    const qctl = async (action) => {
+    const qctl = async (action, extra = {}) => {
       if (action === "stop" && !confirm("퀴즈를 끝내고 광장으로 돌아갈까요?")) return;
       busy = true; render();
-      try { const r = await call("/api/quiz/ctl", { action }); quiz = r.quiz; if (action !== "reveal") votes = {}; msg = ""; } catch (err) { msg = err.message === "forbidden" ? "" : "광장에 보내지 못했어요."; }
+      try { const r = await call("/api/quiz/ctl", { action, ...extra }); quiz = r.quiz; if (action !== "reveal" && action !== "board") votes = {}; msg = ""; } catch (err) { msg = err.message === "forbidden" ? "" : "광장에 보내지 못했어요."; }
       setTimeout(() => { busy = false; render(); }, 900); render();
     };
     if (a === "sedit") { sdraft = syncQs.length ? syncQs.map((q) => ({ q: q.q, opts: [...q.opts] })) : [{ q: "", opts: ["", ""] }]; msg = ""; view = "sync"; return render(); }
@@ -660,13 +671,13 @@ export function mountController({ entries, dock = null }) {
       try { const r = await call("/api/sync/save", { questions: qs }); syncQs = r.syncQs; view = "list"; sdraft = null; msg = `질문 ${syncQs.length}개 저장했어요 ✓`; } catch (err) { msg = err.message === "forbidden" ? "" : "저장에 실패했어요."; }
       busy = false; return render();
     }
-    const sctl = async (action) => {
+    const sctl = async (action, extra = {}) => {
       if (action === "stop" && !confirm("싱크로율 테스트를 끝낼까요?")) return;
       busy = true; render();
       try {
-        const r = await call("/api/sync/ctl", { action }); sync = r.sync; msg = "";
+        const r = await call("/api/sync/ctl", { action, ...extra }); sync = r.sync; msg = "";
         if (action === "reveal" && sync?.phase === "reveal") { const n = Object.keys(sync.gain || {}).length, nb = (sync.bests || []).length; msg = n ? `✓ ${nb > 1 ? `동점 정답 ${nb}개 · ` : ""}${n}개 테이블 +100점 반영` : nb ? "정답에 선 테이블이 없어요" : "아무도 고르지 않았어요"; }
-        if (action !== "reveal") svotes = {};
+        if (action !== "reveal" && action !== "board") svotes = {};
       } catch (err) { msg = err.message === "forbidden" ? "" : "광장에 보내지 못했어요."; }
       setTimeout(() => { busy = false; render(); }, 900); render();
     };
@@ -689,16 +700,24 @@ export function mountController({ entries, dock = null }) {
       try { const r = await call("/api/cho/save", { questions: cdraft.map((q) => ({ a: q.a.trim(), hint: q.hint.trim() })).filter((q) => q.a) }); choQs = r.choQs; view = "list"; cdraft = null; msg = `문제 ${choQs.length}개 저장했어요 ✓`; } catch (err) { msg = err.message === "forbidden" ? "" : "저장에 실패했어요."; }
       busy = false; return render();
     }
-    const cctl = async (action) => {
+    const cctl = async (action, extra = {}) => {
       if (action === "stop" && !confirm("초성 퀴즈를 끝낼까요?")) return;
       busy = true; render();
-      try { const r = await call("/api/cho/ctl", { action }); cho = r.cho; msg = ""; } catch (err) { msg = err.message === "forbidden" ? "" : "광장에 보내지 못했어요."; }
+      try { const r = await call("/api/cho/ctl", { action, ...extra }); cho = r.cho; msg = ""; } catch (err) { msg = err.message === "forbidden" ? "" : "광장에 보내지 못했어요."; }
       setTimeout(() => { busy = false; render(); }, 900); render();
     };
     if (a === "cstart") return cctl("start");
     if (a === "creveal") return cctl("reveal");
     if (a === "cnext") return cctl("next");
     if (a === "cstop") return cctl("stop");
+    // 📊 중간 점수판 켜기/끄기 · 🏁 여기서 끝내기(확인창)
+    const FIN = (what, tail) => confirm(`남은 문제를 건너뛰고 ${what}를 여기서 끝낼까요?\n${tail}`);
+    if (a === "cboard") return cctl("board", { on: !cho?.board });
+    if (a === "sboard") return sctl("board", { on: !sync?.board });
+    if (a === "qboard") return qctl("board", { on: !quiz?.board });
+    if (a === "cfinish") { if (!FIN("초성 퀴즈", `${cho?.phase === "ask" ? "지금 문제는 여기서 닫혀요(이미 맞힌 점수는 그대로). " : ""}지금까지 점수로 등수 화면을 보여 줘요.`)) return; return cctl("finish"); }
+    if (a === "sfinish") { if (!FIN("싱크로율 테스트", `${sync?.phase === "ask" ? "지금 문제는 채점하지 않아요. " : ""}지금까지 점수로 등수 화면을 보여 줘요.`)) return; return sctl("finish"); }
+    if (a === "qfinish") { if (!FIN("OX 퀴즈", `${quiz?.phase === "ask" ? "지금 문제는 채점하지 않아요. " : ""}지금 살아남은 사람의 테이블에 +100점을 주고 등수로 넘어가요.`)) return; return qctl("finish"); }
     if (a === "rready") return rctl("ready", { practice: true }); // 처음 열면 연습 판부터
     if (a === "rmain") return rctl("ready", { practice: false }); // 연습 끝 → 본게임 대기(설명 화면)
     if (a === "rprac") return rctl("practice", { practice: b.dataset.v === "1" });

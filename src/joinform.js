@@ -872,6 +872,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
         mob.classList.toggle("quizzing", !!q);
         qbox.hidden = !q;
         if (!q) return;
+        if (q.board) { qbox.innerHTML = mobRank("OX QUIZ · 중간 점수", q.startScores || {}); return; } // 📊 운영자가 중간 점수판을 띄웠을 때
         if (q.phase === "ready") { qbox.innerHTML = `<div class="qz-end">⭕❌ OX 퀴즈 운동장에 도착!<br><small>곧 첫 문제가 나와요. 휴대폰을 들고 기다려 주세요</small></div>`; return; }
         if (q.phase === "end") { qbox.innerHTML = mobRank("OX QUIZ RESULT", q.startScores || {}); return; }
         if (q.phase === "award") { const myT = me !== null ? tableOf(me) : "", ks = Object.keys(q.gain || {}); qbox.innerHTML = `<div class="sy-in"><div class="sy-n">SURVIVORS</div><div class="sy-q">끝까지 살아남은 테이블</div><div class="sy-win"><small>테이블마다 +100</small><div>${ks.map((t) => `<b class="${t === myT ? "me" : ""}">${esc(tableLabel(t))}</b>`).join("") || "<small>없어요</small>"}</div>${q.gain?.[myT] ? "<p>🎉 우리 테이블 +100점!</p>" : ""}</div></div>`; return; }
@@ -940,6 +941,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
         mob.classList.toggle("syncing", !!q);
         sbox.hidden = !q;
         if (!q) return;
+        if (q.board) { sbox.innerHTML = mobRank("SYNC TEST · 중간 점수", q.startScores || {}); return; }
         if (q.phase === "ready") { sbox.innerHTML = `<div class="sy-in"><div class="sy-n">SYNC TEST</div><div class="sy-q">🔗 싱크로율 테스트</div><p>① 질문이 나오면 <b>가장 많은 사람이 고를 것 같은 답</b>을 골라요.<br>② 공개하면 다 같이 고른 답으로 모여요.<br>③ 정답 자리에 <b>우리 테이블이 가장 많이 모이면 +100점!</b><br>답이 동점이면 모두 정답이에요.<br>말하면 반칙! 눈빛으로만 🤫</p></div>`; return; }
         const myT = me !== null ? tableOf(me) : "";
         if (q.phase === "end") { sbox.innerHTML = mobRank("RESULT", q.startScores || {}); return; }
@@ -1029,6 +1031,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
       renderCho = () => {
         const c = choState; mob.classList.toggle("choing", !!c); cbox.hidden = !c;
         if (!c) { choKey = ""; return; }
+        if (c.board) { cbox.innerHTML = mobRank("INITIAL QUIZ · 중간 점수", c.startScores || {}); choKey = "board"; return; }
         const key = c.phase + c.idx, sv = c.solved || [], lad = c.pts || [], mine = sv.findIndex((x) => x.id === id), my = sv[mine];
         // 테이블마다 한 번만: 같은 테이블 사람이 이미 맞혔으면 내 입력은 막고 누가 몇 등으로 맞혔는지 보여 준다
         const myT = tableOf(id), mi2 = !my && myT ? sv.findIndex((x) => x.t === myT) : -1, mate = mi2 >= 0 ? sv[mi2] : null, tdone = !my && (mate || choDone === "ask" + c.idx);

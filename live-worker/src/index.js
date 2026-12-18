@@ -377,7 +377,20 @@ export class Room extends DurableObject {
       if (path === "/api/quiz/ctl") {
         const act = String(body.action || ""), n = this.quizQs.length;
         const ask = (idx, out) => { this.votes = new Map(); this.quiz = { on: true, idx, total: n, phase: "ask", q: this.quizQs[idx].q, out, startScores: this.quiz?.startScores || { ...this.scores }, at: Date.now(), endAt: Date.now() + QUIZ_T, dur: QUIZ_T }; };
-        if (act === "start") { if (!n) return json(req, { error: "no questions" }, 400); await this.stopOthers("quiz"); this.votes = new Map(); this.quiz = { on: true, idx: -1, total: n, phase: "ready", q: "", out: [], startScores: { ...this.scores }, at: Date.now() }; }
+        // ① 마무리 점수: 끝까지 살아남은 사람이 있는 테이블마다 +100 (마지막 문제 뒤 '다음', 또는 🏁 여기서 끝내기)
+        const award = async () => {
+          const out = new Set(this.quiz.out || []), g = this.guestNames(), gain = {}, alive = {};
+          for (const a of this.list()) { if (out.has(a.id)) continue; const t = this.tableOfId(a.id, g); if (!t) continue; gain[t] = 100; (alive[t] ||= []).push(a.id); }
+          for (const t in gain) this.scores[t] = (this.scores[t] || 0) + 100;
+          if (Object.keys(gain).length) { await this.ctx.storage.put("scores", this.scores); this.broadcast({ type: "scores", scores: this.scores }); }
+          this.quiz = { ...this.quiz, phase: "award", gain, alive };
+        };
+        // 📊 중간 점수판(board)은 다른 버튼을 누르면 닫힌다
+        if (act !== "board" && this.quiz?.board) this.quiz = { ...this.quiz, board: false };
+        if (act === "board" && this.quiz?.phase === "reveal") this.quiz = { ...this.quiz, board: !!body.on };
+        // 🏁 여기서 끝내기: 남은 문제는 건너뛰고 생존 점수로(문제 중이면 그 문제는 채점 안 함)
+        else if (act === "finish" && (this.quiz?.phase === "ask" || this.quiz?.phase === "reveal")) { if (this.quiz.phase === "ask") this.votes = new Map(); await award(); }
+        else if (act === "start") { if (!n) return json(req, { error: "no questions" }, 400); await this.stopOthers("quiz"); this.votes = new Map(); this.quiz = { on: true, idx: -1, total: n, phase: "ready", q: "", out: [], startScores: { ...this.scores }, at: Date.now() }; }
         // 공개는 문제 중에만(두 번 눌러 무효 기록이 덮이지 않게)
         else if (act === "reveal" && this.quiz?.phase === "ask") { const qq = this.quizQs[this.quiz.idx]; const c = { O: 0, X: 0 }; for (const v of this.votes.values()) c[v]++; const ans = qq ? qq.a : "O", out = new Set(this.quiz.out || []); for (const [k, v] of this.votes) if (v !== ans) out.add(k);
           for (const a of this.list()) if (!this.votes.has(a.id)) out.add(a.id); /* 입력 안 한 사람도 탈락 */ /* 무효는 운영자 버튼으로만(아래 void): 공개 때 이전 탈락(prevOut)·이번 탈락(cutOut)을 기억해 둔다 */ const prev = new Set(this.quiz.out || []); this.quiz = { ...this.quiz, phase: "reveal", a: ans, exp: qq?.exp || "", counts: c, out: [...out], void: false, prevOut: [...prev], cutOut: [...out] }; }
@@ -387,14 +400,8 @@ export class Room extends DurableObject {
         else if (act === "next" && this.quiz && this.quiz.phase === "ready") ask(0, []);
         else if (act === "next" && this.quiz && this.quiz.phase !== "end") { // 등수(end)에서 '다음'이 또 와도(관리자 두 명 등) 생존 점수를 다시 주지 않음
           if (this.quiz.phase === "award") this.quiz = { ...this.quiz, phase: "end" }; // ② 등수
-          else if (this.quiz.idx + 1 >= n) {
-            // ① 마무리 점수: 끝까지 살아남은 사람이 있는 테이블마다 +100
-            const out = new Set(this.quiz.out || []), g = this.guestNames(), gain = {}, alive = {};
-            for (const a of this.list()) { if (out.has(a.id)) continue; const t = this.tableOfId(a.id, g); if (!t) continue; gain[t] = 100; (alive[t] ||= []).push(a.id); }
-            for (const t in gain) this.scores[t] = (this.scores[t] || 0) + 100;
-            if (Object.keys(gain).length) { await this.ctx.storage.put("scores", this.scores); this.broadcast({ type: "scores", scores: this.scores }); }
-            this.quiz = { ...this.quiz, phase: "award", gain, alive };
-          } else ask(this.quiz.idx + 1, this.quiz.out || []);
+          else if (this.quiz.idx + 1 >= n) await award();
+          else ask(this.quiz.idx + 1, this.quiz.out || []);
         }
         else if (act === "goto" && this.quiz) { const i = Number(body.idx); if (i >= 0 && i < n) ask(i, this.quiz.out || []); }
         else if (act === "stop") { this.quiz = null; this.votes = new Map(); }
@@ -414,7 +421,10 @@ export class Room extends DurableObject {
         const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ", cho = (t) => [...t].map((ch) => { const c = ch.charCodeAt(0) - 0xac00; return c >= 0 && c < 11172 ? CHO[Math.floor(c / 588)] : ch; }).join("");
         // pts: 등수별 점수표(화면이 '1등 +300 … 5등 +100' 칸을 그릴 때 씀)
         const ask = (idx) => { const q = this.choQs[idx]; this.cho = { on: true, idx, total: n, phase: "ask", cho: cho(q.a), hint: q.hint, answer: q.a, solved: [], pts: CHO_PTS, startScores: this.cho?.startScores || { ...this.scores }, at: Date.now(), endAt: Date.now() + GAME_T, dur: GAME_T }; };
-        if (act === "start") { if (!n) return json(req, { error: "no questions" }, 400); await this.stopOthers("cho"); this.cho = { on: true, idx: -1, total: n, phase: "ready", solved: [], pts: CHO_PTS, startScores: { ...this.scores }, at: Date.now() }; }
+        if (act !== "board" && this.cho?.board) this.cho = { ...this.cho, board: false };
+        if (act === "board" && this.cho?.phase === "reveal") this.cho = { ...this.cho, board: !!body.on };
+        else if (act === "finish" && (this.cho?.phase === "ask" || this.cho?.phase === "reveal")) this.cho = { ...this.cho, phase: "end" }; // 🏁 남은 문제 건너뛰고 등수로
+        else if (act === "start") { if (!n) return json(req, { error: "no questions" }, 400); await this.stopOthers("cho"); this.cho = { on: true, idx: -1, total: n, phase: "ready", solved: [], pts: CHO_PTS, startScores: { ...this.scores }, at: Date.now() }; }
         else if (act === "reveal" && this.cho?.phase === "ask") this.cho = { ...this.cho, phase: "reveal" };
         else if (act === "next" && this.cho) { if (this.cho.idx + 1 >= n) this.cho = { ...this.cho, phase: "end" }; else ask(this.cho.idx + 1); }
         else if (act === "stop") this.cho = null;
@@ -449,7 +459,10 @@ export class Room extends DurableObject {
       if (path === "/api/sync/ctl") {
         const act = String(body.action || ""), n = this.syncQs.length, prev = this.sync;
         const ask = (idx) => { this.syncVotes = new Map(); const q = this.syncQs[idx]; this.sync = { on: true, idx, total: n, phase: "ask", q: q.q, opts: q.opts, scores: prev?.scores || [], startScores: prev?.startScores || { ...this.scores }, at: Date.now(), endAt: Date.now() + GAME_T, dur: GAME_T }; };
-        if (act === "start") { if (!n) return json(req, { error: "no questions" }, 400); await this.stopOthers("sync"); this.syncVotes = new Map(); this.sync = { on: true, idx: -1, total: n, phase: "ready", q: "", opts: [], scores: [], startScores: { ...this.scores }, at: Date.now() }; }
+        if (act !== "board" && this.sync?.board) this.sync = { ...this.sync, board: false };
+        if (act === "board" && this.sync?.phase === "reveal") this.sync = { ...this.sync, board: !!body.on };
+        else if (act === "finish" && (this.sync?.phase === "ask" || this.sync?.phase === "reveal")) { this.syncVotes = new Map(); this.sync = { ...this.sync, phase: "end" }; } // 🏁 문제 중이면 그 문제는 채점 안 함
+        else if (act === "start") { if (!n) return json(req, { error: "no questions" }, 400); await this.stopOthers("sync"); this.syncVotes = new Map(); this.sync = { on: true, idx: -1, total: n, phase: "ready", q: "", opts: [], scores: [], startScores: { ...this.scores }, at: Date.now() }; }
         else if (act === "reveal" && this.sync?.phase === "ask") {
           const c = this.sync.opts.map(() => 0); for (const v of this.syncVotes.values()) c[v]++;
           const tot = c.reduce((a, b) => a + b, 0), top = Math.max(0, ...c), rate = tot ? Math.round((top / tot) * 100) : 0;
