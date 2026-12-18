@@ -10,6 +10,7 @@
 //
 //   이 파일은 local.js(로컬 빌드 전용 입구)에서만 불러온다 — 온라인 페이지(index·join·admin)에는 들어가지 않는다.
 import { Room } from "../live-worker/src/index.js";
+import { setOverride } from "./joinform.js";
 import SNAP from "./local_snapshot.json";
 
 const ROLE = (typeof window !== "undefined" && window.__LOCAL) || ""; // "tv" | "ctl"
@@ -61,8 +62,9 @@ function startHost() {
   // 진행 상태: 같은 스냅샷에서 이어서(?fresh면 스냅샷부터)
   let saved = null;
   try { if (!/[?&]fresh\b/.test(location.search)) { const s = JSON.parse(localStorage.getItem(SAVE) || "null"); if (s && s.snapAt === (SNAP.at || 0)) saved = s; } else localStorage.removeItem(SAVE); } catch {}
-  const base = { kv: { ...(SNAP.kv || {}), closed: false }, att: SNAP.att || [], chat: [], menus: SNAP.menus || [] };
-  const init = saved ? { ...saved, kv: { ...saved.kv, closed: false } } : base;
+  // 입장 명단은 비운다: 폰이 없으니 광장·게임에 사람이 없다(OX 탈락·생존 점수·투표 집계가 생기지 않게). 옷은 아래 setOverride로만
+  const base = { kv: { ...(SNAP.kv || {}), closed: false }, att: [], chat: [], menus: SNAP.menus || [] };
+  const init = saved ? { ...saved, att: [], kv: { ...saved.kv, closed: false } } : base;
   for (const [k, d] of Object.entries(gifts)) init.kv["gimg:" + k] = d;
   const socks = new Set(); let pend = null;
   const mkSock = (deliver) => ({ deliver, send(s) { try { this.deliver(String(s)); } catch {} }, close() { socks.delete(this); } });
@@ -82,6 +84,11 @@ function startHost() {
   // 요청(컨트롤러의 POST·GET) → Room.fetch → JSON
   const handle = async (path, body, method = "POST") => {
     await ready;
+    // OX 마지막 문제 뒤 '다음'·🏁 여기서 끝내기: 생존 점수 단계(살아남은 사람이 없다)를 건너뛰고 바로 등수
+    if (path === "/api/quiz/ctl" && room.quiz && room.quiz.phase !== "ready" && room.quiz.phase !== "end" && room.quiz.phase !== "award"
+      && ((body?.action === "next" && room.quiz.phase === "reveal" && room.quiz.idx + 1 >= room.quizQs.length) || (body?.action === "finish" && (room.quiz.phase === "ask" || room.quiz.phase === "reveal")))) {
+      room.quiz = { ...room.quiz, phase: "award", gain: {}, alive: {} }; body = { ...body, action: "next" };
+    }
     const r = await room.fetch(fakeReq(path, method, body));
     let data = {}; try { data = await r.json(); } catch {}
     return { ok: r.ok, status: r.status, data };
@@ -134,6 +141,8 @@ function startClient() {
 }
 
 if (ROLE) {
+  // 수상자·광장 캐릭터 옷은 스냅샷 그대로(입장 명단은 비어 있어도)
+  for (const a of SNAP.att || []) { try { setOverride(a.id, JSON.parse(a.style || "{}")); } catch {} }
   const bus = ROLE === "tv" ? startHost() : startClient();
   // joinform.js가 이걸 보고 서버 대신 로컬로 보낸다
   globalThis.__localBus = { role: ROLE, post: bus.post, connect: bus.connect, gift: (sid, n) => gifts[`${sid}:${n}`] || "" };

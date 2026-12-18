@@ -41,6 +41,7 @@ if (ADMINPC) document.body.classList.add("adminpc");
 // 게임·시상·표지 같은 화면을 켤 때(awarding·scoring)만 패널 없이 무대가 화면을 꽉 채운다(body.full). 예전 배치는 ?side
 const TV = LOCAL ? LOCAL === "tv" : innerWidth >= 1000 && !ADMINPC && !/[?&](watch|side)(=|&|$)/.test(location.search);
 if (TV) document.body.classList.add("tv");
+if (LOCAL) document.body.classList.add("local"); // 로컬: 입장 QR·참석 명단 숨김(폰이 못 들어온다)
 let FULL = false; // 지금 전체 화면인지(resize가 정한다)
 // TV: 광장 가로폭을 화면 비율에 맞춘다(1920×1080 → 640, 1920×1200 → 576) → 광장·게임·시상이 화면을 위아래·양옆 빈칸 없이 꽉 채움
 const W = (() => { if (TV) return Math.max(560, Math.min(720, Math.round((H * innerWidth) / innerHeight / 2) * 2)); const aw = innerWidth - 24 - LEFTW - 300 - 24, ah = innerHeight - 20; if (innerWidth < 1000) return 640; return Math.max(400, Math.min(760, Math.round((H * aw / ah) / 2) * 2)); })();
@@ -2249,7 +2250,7 @@ function renderQuizBar() {
   const c = { O: 0, X: 0 }; Object.values(quizSt.votes).forEach((v) => c[v]++);
   if (q.phase === "end") { el.innerHTML = `<b>🏁 OX 퀴즈 끝!</b><span>모두 수고했어요</span>`; return; }
   if (q.phase === "ready") { el.innerHTML = `<small>OX QUIZ</small><b>곧 시작합니다!</b><span>휴대폰을 준비해 주세요 📱</span>`; return; }
-  el.innerHTML = `<small>Q${q.idx + 1}${q.total ? ` / ${q.total}` : ""}</small><b>${esc(q.q)}</b>${q.phase === "reveal" && quizSt.hl ? `<i class="ans ${q.a === "O" ? "o" : "x"}">정답 ${q.a === "O" ? "⭕" : "❌"}</i>` : ""}<span>⭕ ${c.O} · ❌ ${c.X}</span>${q.phase === "reveal" && quizSt.hl && q.void ? `<em class="qvoid">🚫 이번 문제 무효 · 모두 생존</em>` : ""}${q.phase === "reveal" && quizSt.hl && q.exp ? `<p class="qexp">${esc(q.exp)}</p>` : ""}`;
+  el.innerHTML = `<small>Q${q.idx + 1}${q.total ? ` / ${q.total}` : ""}</small><b>${esc(q.q)}</b>${q.phase === "reveal" && quizSt.hl ? `<i class="ans ${q.a === "O" ? "o" : "x"}">정답 ${q.a === "O" ? "⭕" : "❌"}</i>` : ""}${LOCAL ? "" : `<span>⭕ ${c.O} · ❌ ${c.X}</span>`}${q.phase === "reveal" && quizSt.hl && q.void ? `<em class="qvoid">🚫 이번 문제 무효 · 모두 생존</em>` : ""}${q.phase === "reveal" && quizSt.hl && q.exp ? `<p class="qexp">${esc(q.exp)}</p>` : ""}`;
 }
 
 // ---------- 🔤 초성 퀴즈: 큰 초성 타일 + 맞힌 순서(테이블·이름) ----------

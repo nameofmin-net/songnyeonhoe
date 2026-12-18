@@ -228,6 +228,8 @@
   /* 입장 QR 배지(자리는 main.js QRB): 광장에서만, 게임·시상 중엔 숨김 */
   #qrBadge { display: none; position: absolute; z-index: 3; flex-direction: column; align-items: center; justify-content: space-between; padding: .9cqh; background: #1c1624f0; border: .45cqh solid var(--accent); box-shadow: 0 0 0 .45cqh #1c1624, 0 1.2cqh 2.4cqh #0009; pointer-events: none; }
   body.full:not(.awarding):not(.scoring) #qrBadge.on { display: flex; }
+  /* 🔌 로컬 전용 TV: 폰이 못 들어오니 입장 QR·참석 명단은 숨긴다 */
+  body.local .col.left, body.local.full.tv.plazaon .col.left, body.local #qrBadge, body.local .panel.qrbox { display: none !important; }
   #qrBadge b { font-size: 2.5cqh; line-height: 1; color: var(--accent); white-space: nowrap; animation: qrb 1.6s ease-in-out infinite; }
   #qrBadge canvas { position: static; inset: auto; width: 100%; height: auto; aspect-ratio: 1; display: block; background: #fff; }
   #qrBadge span { font-size: 1.95cqh; line-height: 1; color: #f4eefc; white-space: nowrap; }

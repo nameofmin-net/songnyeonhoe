@@ -214,6 +214,8 @@ export function mountController({ entries, dock = null }) {
   if (!document.getElementById("ctl-css")) { const st = document.createElement("style"); st.id = "ctl-css"; st.textContent = CSS; document.head.appendChild(st); }
   const el = document.createElement("div");
   el.className = dock ? "ctl dock" : "ctl"; el.hidden = true;
+  // 🔌 로컬 전용(local-ctl.html): 폰이 없으니 사람(투표·탈락·터치)에 기대는 버튼·숫자는 뺀다
+  const LOCAL = !!globalThis.__localBus;
   (dock || document.body).appendChild(el);
   // PC(폭 1000px 이상, 광장 왼쪽 칸 도킹이 아닐 때): 두 칸 배치 + 키보드 단축키. 창 크기가 바뀌면 바로 다시 그린다
   const mq = dock ? null : matchMedia("(min-width: 1000px)");
@@ -337,11 +339,12 @@ export function mountController({ entries, dock = null }) {
   function raceRemoteHTML() {
     const pr = !!race.practice, dis = busy ? "disabled" : "";
     const stop = `<button class="ib red" data-a="rstop" ${dis} aria-label="끝내기">■</button>`;
+    if (race.phase === "ready" && LOCAL) return `<div class="rrow"><button class="big next" data-a="rstart" ${dis}>🔫 출발</button>${stop}</div>`; // 로컬: 연습 판 없음
     if (race.phase === "ready") return `<div class="ktabs"><button data-a="rprac" data-v="1" class="${pr ? "on" : ""}" ${dis}>🧪 연습 판 (점수 없음)</button><button data-a="rprac" data-v="0" class="${pr ? "" : "on"}" ${dis}>🏁 본게임</button></div>
       <div class="rrow"><button class="big next" data-a="rstart" ${dis}>${pr ? "🔫 연습 출발" : "🔫 본게임 출발"}</button>${stop}</div>`;
     if (race.phase === "run") return `<div class="rrow"><span class="big next" style="text-align:center">🏃 ${pr ? "연습 판 " : ""}달리는 중…</span>${stop}</div>`;
     if (pr) return `<div class="cnt">🧪 연습 판이라 점수는 들어가지 않았어요</div><div class="rrow"><button class="big next" data-a="rmain" ${dis}>🏁 본게임 준비</button>${stop}</div><div class="rrow"><button class="big" data-a="rstart" ${dis}>↺ 연습 한 번 더</button></div>`;
-    return `<div class="rrow"><button class="big next" data-a="rstart" ${dis}>↺ 다시 달리기</button>${stop}</div><div class="cnt">자동 지급: ${Object.entries(race.gain || {}).map(([t, g]) => `${esc(tableLabel(t))} +${g}`).join(" · ") || "없음"}</div><div class="rrow"><button class="big next" data-a="rrank" ${busy || race.showRank ? "disabled" : ""}>${race.showRank ? "등수 표시 중" : "🏆 등수 보기"}</button></div>`;
+    return `<div class="rrow"><button class="big next" data-a="rstart" ${dis}>↺ 다시 달리기</button>${stop}</div><div class="cnt"${LOCAL ? " hidden" : ""}>자동 지급: ${Object.entries(race.gain || {}).map(([t, g]) => `${esc(tableLabel(t))} +${g}`).join(" · ") || "없음"}</div><div class="rrow"><button class="big next" data-a="rrank" ${busy || race.showRank ? "disabled" : ""}>${race.showRank ? "등수 표시 중" : "🏆 등수 보기"}</button></div>`;
   }
   // 테이블 점수 카드(점수 화면 · PC 오른쪽 칸 공용)
   function scoreGridHTML() {
@@ -370,7 +373,7 @@ export function mountController({ entries, dock = null }) {
     if (cho.phase === "ready") return `<div class="rrow"><button class="big next" data-a="cnext" ${busy ? "disabled" : ""}>Q1 ▶</button>${stop}</div>`;
     if (cho.phase === "end") return `<h3>초성 퀴즈 끝</h3><div class="rrow"><span style="flex:1"></span>${stop}</div>`;
     const sv = cho.solved || [], first = sv.find((x) => x.t);
-    return `<h3>Q${cho.idx + 1}/${cho.total} · ${esc(cho.cho)} = ${esc(cho.answer || choQs[cho.idx]?.a || "")}</h3><div class="cnt">맞힌 사람 ${sv.length}명${sv[0] ? ` · 1등 ${esc(ALL[sv[0].id]?.name || "")}` : ""}</div>
+    return `<h3>Q${cho.idx + 1}/${cho.total} · ${esc(cho.cho)} = ${esc(cho.answer || choQs[cho.idx]?.a || "")}</h3>${LOCAL ? "" : `<div class="cnt">맞힌 사람 ${sv.length}명${sv[0] ? ` · 1등 ${esc(ALL[sv[0].id]?.name || "")}` : ""}</div>`}
       <div class="rrow">${cho.phase === "ask" ? `<button class="big next" data-a="creveal" ${busy ? "disabled" : ""}>👁 정답</button>` : `<button class="big next" data-a="cnext" ${busy ? "disabled" : ""}>${cho.idx + 1 < cho.total ? `Q${cho.idx + 2} ▶` : "🏁"}</button>`}${stop}</div>${extraRow("c", cho, cho.idx + 1 < cho.total)}
       `;
   }
@@ -400,8 +403,8 @@ export function mountController({ entries, dock = null }) {
     if (quiz.phase === "ready") return `<div class="rrow"><button class="big next" data-a="qnext" ${busy ? "disabled" : ""}>Q1 ▶</button>${stop}</div>`;
     if (quiz.phase === "award") return `<h3>🏆 생존 테이블 +100 반영</h3><div class="cnt">${Object.keys(quiz.gain || {}).map((t) => esc(tableLabel(t))).join(" · ") || "살아남은 테이블 없음"}</div><div class="rrow"><button class="big next" data-a="qnext" ${busy ? "disabled" : ""}>등수 보기 ▶</button>${stop}</div>`;
     if (quiz.phase === "end") return `<h3>🏁 등수 화면</h3><div class="rrow">${stop}</div>`;
-    return `<h3>Q${quiz.idx + 1}/${quizQs.length} · 정답 ${q ? q.a : "?"}</h3><div class="qq">${esc(quiz.q)}</div><div class="cnt">⭕ ${c.O} · ❌ ${c.X}</div>
-      <div class="rrow">${quiz.phase === "ask" ? `<button class="big next" data-a="qreveal" ${busy ? "disabled" : ""}>👁 정답</button>` : quiz.phase === "reveal" ? `<button class="big next" data-a="qnext" ${busy ? "disabled" : ""}>${quiz.idx + 1 < quizQs.length ? `Q${quiz.idx + 2} ▶` : "🏆 생존 점수"}</button>${quiz.void ? `<button class="big" data-a="qunvoid" ${busy ? "disabled" : ""}>↩ 무효 취소</button>` : `<button class="big" data-a="qvoid" ${busy ? "disabled" : ""}>🚫 무효</button>`}` : ""}${stop}</div>${quiz.phase === "reveal" && quiz.void ? `<div class="cnt">🚫 이번 문제 무효 — 아무도 탈락하지 않았어요</div>` : ""}${extraRow("q", quiz, quiz.idx + 1 < quizQs.length)}`;
+    return `<h3>Q${quiz.idx + 1}/${quizQs.length} · 정답 ${q ? q.a : "?"}</h3><div class="qq">${esc(quiz.q)}</div>${LOCAL ? "" : `<div class="cnt">⭕ ${c.O} · ❌ ${c.X}</div>`}
+      <div class="rrow">${quiz.phase === "ask" ? `<button class="big next" data-a="qreveal" ${busy ? "disabled" : ""}>👁 정답</button>` : quiz.phase === "reveal" ? `<button class="big next" data-a="qnext" ${busy ? "disabled" : ""}>${quiz.idx + 1 < quizQs.length ? `Q${quiz.idx + 2} ▶` : LOCAL ? "🏁 등수 보기" : "🏆 생존 점수"}</button>${LOCAL ? "" : quiz.void ? `<button class="big" data-a="qunvoid" ${busy ? "disabled" : ""}>↩ 무효 취소</button>` : `<button class="big" data-a="qvoid" ${busy ? "disabled" : ""}>🚫 무효</button>`}` : ""}${stop}</div>${quiz.phase === "reveal" && quiz.void ? `<div class="cnt">🚫 이번 문제 무효 — 아무도 탈락하지 않았어요</div>` : ""}${extraRow("q", quiz, quiz.idx + 1 < quizQs.length)}`;
   }
   function syncRemoteHTML() {
     const stop = `<button class="ib red" data-a="sstop" ${busy ? "disabled" : ""} aria-label="끝내기">■</button>`;
@@ -409,7 +412,7 @@ export function mountController({ entries, dock = null }) {
     if (sync.phase === "end") { const sc = sync.scores || [], avg = sc.length ? Math.round(sc.reduce((a, b) => a + b, 0) / sc.length) : 0; return `<h3>최종 싱크로율 ${avg}%</h3><div class="rrow"><span style="flex:1"></span>${stop}</div>`; }
     const c = sync.opts.map(() => 0); Object.values(svotes).forEach((v) => { if (c[v] !== undefined) c[v]++; });
     const B = sync.phase !== "reveal" ? [] : Array.isArray(sync.bests) ? sync.bests : sync.best >= 0 && sync.counts?.[sync.best] ? [sync.best] : []; // 정답(동점이면 여럿)에 ★
-    return `<h3>Q${sync.idx + 1}/${sync.total}${sync.phase === "reveal" ? ` · ${sync.rate}%${B.length > 1 ? ` · 동점 ${B.length}개` : ""}` : ""}</h3><div class="qq">${esc(sync.q)}</div><div class="cnt">${sync.opts.map((o, i) => `${B.includes(i) ? "★" : ""}${esc(o)} ${c[i]}`).join(" · ")}</div>
+    return `<h3>Q${sync.idx + 1}/${sync.total}${sync.phase === "reveal" ? ` · ${sync.rate}%${B.length > 1 ? ` · 동점 ${B.length}개` : ""}` : ""}</h3><div class="qq">${esc(sync.q)}</div><div class="cnt">${LOCAL ? sync.opts.map((o) => esc(o)).join(" · ") : sync.opts.map((o, i) => `${B.includes(i) ? "★" : ""}${esc(o)} ${c[i]}`).join(" · ")}</div>
       <div class="rrow">${sync.phase === "ask" ? `<button class="big next" data-a="sreveal" ${busy ? "disabled" : ""}>👁 공개</button>` : `<button class="big next" data-a="snext" ${busy ? "disabled" : ""}>${sync.idx + 1 < sync.total ? `Q${sync.idx + 2} ▶` : "🏁"}</button>`}${stop}</div>${extraRow("s", sync, sync.idx + 1 < sync.total)}`;
   }
   function renderSyncEdit() {
@@ -718,7 +721,7 @@ export function mountController({ entries, dock = null }) {
     if (a === "cfinish") { if (!FIN("초성 퀴즈", `${cho?.phase === "ask" ? "지금 문제는 여기서 닫혀요(이미 맞힌 점수는 그대로). " : ""}지금까지 점수로 등수 화면을 보여 줘요.`)) return; return cctl("finish"); }
     if (a === "sfinish") { if (!FIN("싱크로율 테스트", `${sync?.phase === "ask" ? "지금 문제는 채점하지 않아요. " : ""}지금까지 점수로 등수 화면을 보여 줘요.`)) return; return sctl("finish"); }
     if (a === "qfinish") { if (!FIN("OX 퀴즈", `${quiz?.phase === "ask" ? "지금 문제는 채점하지 않아요. " : ""}지금 살아남은 사람의 테이블에 +100점을 주고 등수로 넘어가요.`)) return; return qctl("finish"); }
-    if (a === "rready") return rctl("ready", { practice: true }); // 처음 열면 연습 판부터
+    if (a === "rready") return rctl("ready", { practice: !LOCAL }); // 처음 열면 연습 판부터(로컬은 바로 본게임 화면)
     if (a === "rmain") return rctl("ready", { practice: false }); // 연습 끝 → 본게임 대기(설명 화면)
     if (a === "rprac") return rctl("practice", { practice: b.dataset.v === "1" });
     if (a === "rstart") return rctl("start");
