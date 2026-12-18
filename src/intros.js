@@ -21,6 +21,7 @@ import { SCENE_FARTRIP } from "./scene_fartrip.js";
 import { SCENE_BRIDGEHEAD } from "./scene_bridgehead.js";
 import { SCENE_BACKSTAGE } from "./scene_backstage.js";
 import { SCENE_FUN } from "./scene_fun.js";
+import { SCENE_CRUSH } from "./scene_crush.js";
 
 // 모든 장면은 192×108 픽셀 캔버스에 그린다(화면에 꽉 차게 pixelated로 키움)
 export const W = 192, H = 108;
@@ -542,6 +543,7 @@ export const SCENES = {
   ...SCENE_BRIDGEHEAD,
   ...SCENE_BACKSTAGE,
   ...SCENE_FUN,
+  ...SCENE_CRUSH,
 };
 const hexRGB = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 
@@ -629,6 +631,8 @@ export const INTROS = {
     preview: { no: 18, title: "희로애락 함께했상", sub: "특별상", names: ["오정훈"], desc: "이분은 동료에 대한 사랑과 관심이 넘쳐나는 분입니다.\n기쁜 날엔 가장 먼저 축하를, 슬픈 날엔 가장 먼저 위로를 건네셨습니다.\n2026년 한 해, 잔디 수다방과 경조사 댓글창의 터줏대감!" } }),
   firepower: defineIntro({ kind: "special", label: "⭐ 화력 만렙상 — 한파를 쫓아낸 불꽃", scene: "firepower", fallbackTitle: "화력 만렙상",
     preview: { no: 19, title: "화력 만렙상", sub: "특별상", names: ["정찬민"], desc: "올 겨울 우리나라에 추위가 오지 못하는 이유가 있습니다.\n이분이 계셨기 때문입니다.\n2026년 한해 동안 식지 않은 열정으로 끊임없이 화를 내시는 분이 계십니다." } }),
+  crush: defineIntro({ kind: "special", label: "⭐ 내적 친밀도 최상 — 짝사랑 러브레터 투표함", scene: "crush", fallbackTitle: "내적 친밀도 최상",
+    preview: { no: 20, title: "내적 친밀도 최상", sub: "특별상", names: ["남희숙", "이성남"], desc: "귀하는 남다른 매력과 친근한 아우라로\n수많은 동료들에게 일방적인 짝사랑과 설렘을 안겨주었으며,\n사내 투표에서 '가장 친해지고 싶은 동료' 최다 득표를 기록하였기에 이 상을 드립니다." } }),
   // 템플릿 예시: 장면만 바꾸고 타이틀·수상자 등장은 그대로
   sunrise: defineIntro({ label: "새해 첫 해 — 해돋이 (예시)", scene: "sunrise", fallbackTitle: "새해 첫 해처럼" }),
 };
