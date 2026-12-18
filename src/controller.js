@@ -1,8 +1,8 @@
 // 어드민 컨트롤러(최민우 폰): 시상 메뉴 만들기·수정·삭제, 광장 무대 재생(커튼 → 타이틀 → 수상자 → 축하)
 import { INTROS } from "./intros.js";
-import { ALL, adminKey, adminPost, avatarURL, sortedByName, API, allTables, tableOf, tableLabel } from "./joinform.js";
+import { ALL, adminKey, adminPost, avatarURL, sortedByName, API, allTables, tableOf, tableLabel, giftURL } from "./joinform.js";
 const tableList = () => [...new Set(Object.values(allTables()))].sort((a, b) => (/^\d+$/.test(a) && /^\d+$/.test(b) ? a - b : a.localeCompare(b, "ko", { numeric: true })));
-export const giftImg = (sid, g) => (g && g.v ? `${API}/api/gift/img?sid=${sid}&n=${g.n}&v=${g.v}` : "");
+export const giftImg = (sid, g) => giftURL(sid, g);
 // 사진을 가로·세로 최대 360px JPEG로 줄인다(서버 저장·전송 부담 줄이기)
 const shrinkImage = (file) => new Promise((ok, no) => {
   const fr = new FileReader();
@@ -232,7 +232,7 @@ export function mountController({ entries, dock = null }) {
     }
   };
   async function ensureKey() {
-    if (adminKey.get()) return true;
+    if (adminKey.get() || globalThis.__localBus) return true; // 로컬 전용 모드는 코드 없이
     const k = (prompt("컨트롤러 관리자 코드를 입력하세요.") || "").trim();
     if (!k) return false;
     adminKey.set(k); return true;
@@ -849,6 +849,8 @@ export function mountController({ entries, dock = null }) {
     open,
     /** 서버에서 무대 상태가 바뀌면(다른 기기 포함) 리모컨에 반영 */
     restore() { if (el.hidden && wasOpen() && adminKey.get()) open(); },
+    /** 🔌 로컬: TV 창이 (다시) 연결되면 목록을 새로 받는다(편집 중이면 그대로) */
+    reload() { if (!el.hidden && view === "list" && !busy) open(); },
     onShow(sh) { show = sh; if (sh?.kind === "gift") { const i = menus.findIndex((x) => x.sid === sh.sid); if (i >= 0) menus[i] = { ...menus[i], opened: sh.opened, gifts: sh.gifts }; } if (!el.hidden && view === "list") render(); },
     onMode(m) { mode = m; if (!el.hidden && view === "list") render(); },
     onQuiz(q, v) { quiz = q; votes = v || {}; if (!el.hidden && view === "list") render(); },

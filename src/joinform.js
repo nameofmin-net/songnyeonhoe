@@ -23,7 +23,12 @@ export const styleOf = (id, ov = overrides.get(id)) => applyStyle(ALL[id].style,
 // 명단·복장과 입장·건배 신호만 주고받는다. 캐릭터 위치는 화면마다 랜덤.
 export const API = "https://songnyeonhoe-live.dkdldb3144.workers.dev";
 
+// 🔌 로컬 전용 모드(local-tv.html·local-ctl.html): 서버 대신 브라우저 안의 Room(localroom.js)과 주고받는다
+const LB = () => globalThis.__localBus;
+/** 🎁 선물 이미지 주소(로컬 모드면 스냅샷에 든 그림) */
+export const giftURL = (sid, g) => (!g || !g.v ? "" : LB() ? LB().gift(sid, g.n) : `${API}/api/gift/img?sid=${sid}&n=${g.n}&v=${g.v}`);
 async function post(path, body, headers = {}) {
+  if (LB()) return LB().post(path, body);
   const r = await fetch(API + path, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body ?? {}) });
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
@@ -97,6 +102,7 @@ function closedGate(on) {
   document.body.appendChild(g);
 }
 export function connectLive(h) {
+  if (LB()) return void LB().connect((m) => onLive(h, m, Date.now()), h.status);
   let ws, wait = 1000, ping;
   // ⏲ 서버 시계 맞추기("t<보낸 시각>" → {type:"clock"}): 연결되면 0.3초 간격 5번, 그 뒤엔 25초마다 1번(연결 유지 ping 겸), 화면으로 돌아오면 3번
   const clockReq = (n) => { for (let i = 0; i < n; i++) setTimeout(() => { if (ws?.readyState === 1) try { ws.send("t" + Date.now()); } catch {} }, i * 300); };
@@ -108,6 +114,15 @@ export function connectLive(h) {
       const at = Date.now(); // 받은 시각은 맨 먼저(시계 측정용)
       if (e.data === "pong") return;
       let m; try { m = JSON.parse(e.data); } catch { return; }
+      onLive(h, m, at);
+    };
+    ws.onclose = () => { clearInterval(ping); h.status?.(false); setTimeout(open, wait); wait = Math.min(wait * 2, 15000); };
+    ws.onerror = () => { try { ws.close(); } catch {} };
+  };
+  open();
+}
+// 받은 신호 하나 → 화면 처리(서버 WebSocket·로컬 공용)
+function onLive(h, m, at) {
       if (m.type === "state") { for (const a of m.attendees || []) setOverride(a.id, a.style); h.state?.(m.attendees || []); }
       else if (m.type === "join") { setOverride(m.id, m.style); h.join?.(m); }
       else if (m.type === "update") { setOverride(m.id, m.style); h.update?.(m); }
@@ -134,11 +149,6 @@ export function connectLive(h) {
       else if (m.type === "clock") clockSample(m.c, m.s, at);
       else if (m.type === "race") { clockHint(m.now); h.race?.(m.race); }
       else if (m.type === "svote") h.svote?.(m);
-    };
-    ws.onclose = () => { clearInterval(ping); h.status?.(false); setTimeout(open, wait); wait = Math.min(wait * 2, 15000); };
-    ws.onerror = () => { try { ws.close(); } catch {} };
-  };
-  open();
 }
 
 // ---------- 아바타 ----------

@@ -4,3 +4,7 @@ dist/
 live-worker/node_modules/
 live-worker/.wrangler/
 samples/
+# 🔌 로컬 전용 모드: 스냅샷(퀴즈 정답 포함)·로컬 빌드는 공개 레포에 올리지 않는다
+src/local_snapshot.json
+local-tv.html
+local-ctl.html
