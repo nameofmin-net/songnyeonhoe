@@ -2499,7 +2499,7 @@ function syncReveal(s) {
     const keys = Object.keys(byT).filter((t) => gain[t]).sort((a, b) => (a === "") - (b === "") || a.localeCompare(b, "ko", { numeric: true }));
     const rows = keys.map((t) => `<div class="sa-row win"><b>${t ? esc(tableLabel(t)) : "테이블 없음"} <i>+${gain[t]}</i></b><span>${byT[t].sort((a, b) => a.localeCompare(b, "ko")).map(esc).join(" · ")}</span></div>`).join("");
     const head = !B.length ? "아무도 고르지 않았어요" : B.length > 1 ? `동점! 정답이 ${B.length}개 · 각 ${cnt(B[0])}명` : `가장 많이 고른 답 · ${cnt(B[0])}명`;
-    const box = syncPop(`<div class="sa-box"><small>${head}</small>${B.length ? `<div class="sa-anss">${B.map((i) => `<div class="sa-ans" style="--c:${SYNC_COLORS[i]}"><span>${esc(s.opts?.[i] || "")}</span></div>`).join("")}</div>` : ""}<div class="sa-rows">${rows}</div></div>`, 60000, "ans");
+    const box = syncPop(`<div class="sa-box"><small>${head}</small>${B.length ? `<div class="sa-anss">${B.map((i) => `<div class="sa-ans" style="--c:${SYNC_COLORS[i]}"><span>${esc(s.opts?.[i] || "")}</span></div>`).join("")}</div>` : ""}<div class="sa-rows${keys.length > 6 ? " many" : ""}">${rows}</div></div>`, 60000, "ans");
     fitSyncAns(box);
     sfx.fanfare();
     const said = {}; // 말풍선은 다른 답 구역마다 2명만(바로 옆에 말풍선이 있으면 다른 사람이)
@@ -2544,7 +2544,7 @@ function quizAward(q) {
   sfx.drumroll(1); setTimeout(() => { sfx.fanfare(); }, 1000);
   for (const r of people) if (!r.d.npc && !(q.out || []).includes(r.d.id)) r.hop = 0.8;
   stage.querySelectorAll(".syncpop.ans").forEach((e) => e.remove());
-  syncPop(`<div class="sa-box" style="--c:#ffd84a"><small>끝까지 살아남은 테이블 · ${keys.length}팀</small><div class="sa-ans">생존 +100</div><div class="sa-rows">${rows || `<div class="sa-row"><span>살아남은 테이블이 없어요</span></div>`}</div></div>`, 600000, "ans");
+  syncPop(`<div class="sa-box" style="--c:#ffd84a"><small>끝까지 살아남은 테이블 · ${keys.length}팀</small><div class="sa-ans">생존 +100</div><div class="sa-rows${keys.length > 6 ? " many" : ""}">${rows || `<div class="sa-row"><span>살아남은 테이블이 없어요</span></div>`}</div></div>`, 600000, "ans");
 }
 const rkN = (i) => `${i + 1}<small>등</small>`; // 순위판 등수 표기: '1등'(등은 작게)
 // 게임 마무리 공통: 현재 테이블 등수. 게임 전 등수에서 지금 등수로 줄이 움직이고 점수가 올라간다

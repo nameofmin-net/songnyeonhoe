@@ -272,7 +272,7 @@ export class Room extends DurableObject {
       if (!norm(body.text) || norm(body.text) !== norm(c.answer)) return json(req, { ok: false });
       const now = Date.now(), lim = (this.lastChat.get("c" + id) || 0); this.lastChat.set("c" + id, now);
       // 1~5번째로 맞힌 사람의 테이블에 CHO_PTS(+300·+250·+200·+150·+100) (서버가 테이블을 직접 찾음)
-      const rank = (c.solved || []).length, pts = t ? CHO_PTS[rank] || 0 : 0;
+      const rank = (c.solved || []).filter((x) => x.t).length, pts = t ? CHO_PTS[rank] || 0 : 0; // 테이블 없는 손님은 점수 등수 자리를 차지하지 않음
       if (pts) { this.scores[t] = (this.scores[t] || 0) + pts; await this.ctx.storage.put("scores", this.scores); this.broadcast({ type: "scores", scores: this.scores }); }
       const solved = [...(c.solved || []), { id, t, at: now - c.at, pts }];
       this.cho = { ...c, solved }; await this.ctx.storage.put("cho", this.cho);
@@ -378,13 +378,14 @@ export class Room extends DurableObject {
         const act = String(body.action || ""), n = this.quizQs.length;
         const ask = (idx, out) => { this.votes = new Map(); this.quiz = { on: true, idx, total: n, phase: "ask", q: this.quizQs[idx].q, out, startScores: this.quiz?.startScores || { ...this.scores }, at: Date.now(), endAt: Date.now() + QUIZ_T, dur: QUIZ_T }; };
         if (act === "start") { if (!n) return json(req, { error: "no questions" }, 400); await this.stopOthers("quiz"); this.votes = new Map(); this.quiz = { on: true, idx: -1, total: n, phase: "ready", q: "", out: [], startScores: { ...this.scores }, at: Date.now() }; }
-        else if (act === "reveal" && this.quiz) { const qq = this.quizQs[this.quiz.idx]; const c = { O: 0, X: 0 }; for (const v of this.votes.values()) c[v]++; const ans = qq ? qq.a : "O", out = new Set(this.quiz.out || []); for (const [k, v] of this.votes) if (v !== ans) out.add(k);
+        // 공개는 문제 중에만(두 번 눌러 무효 기록이 덮이지 않게)
+        else if (act === "reveal" && this.quiz?.phase === "ask") { const qq = this.quizQs[this.quiz.idx]; const c = { O: 0, X: 0 }; for (const v of this.votes.values()) c[v]++; const ans = qq ? qq.a : "O", out = new Set(this.quiz.out || []); for (const [k, v] of this.votes) if (v !== ans) out.add(k);
           for (const a of this.list()) if (!this.votes.has(a.id)) out.add(a.id); /* 입력 안 한 사람도 탈락 */ /* 무효는 운영자 버튼으로만(아래 void): 공개 때 이전 탈락(prevOut)·이번 탈락(cutOut)을 기억해 둔다 */ const prev = new Set(this.quiz.out || []); this.quiz = { ...this.quiz, phase: "reveal", a: ans, exp: qq?.exp || "", counts: c, out: [...out], void: false, prevOut: [...prev], cutOut: [...out] }; }
         // 🚫 수동 무효(운영자): 정답 공개 뒤 이번 문제의 탈락을 되돌린다 / ↩ 무효 취소: 다시 탈락시킨다
         else if (act === "void" && this.quiz?.phase === "reveal") this.quiz = { ...this.quiz, out: this.quiz.prevOut || this.quiz.out, void: true };
         else if (act === "unvoid" && this.quiz?.phase === "reveal" && this.quiz.void) this.quiz = { ...this.quiz, out: this.quiz.cutOut || this.quiz.out, void: false };
         else if (act === "next" && this.quiz && this.quiz.phase === "ready") ask(0, []);
-        else if (act === "next" && this.quiz) {
+        else if (act === "next" && this.quiz && this.quiz.phase !== "end") { // 등수(end)에서 '다음'이 또 와도(관리자 두 명 등) 생존 점수를 다시 주지 않음
           if (this.quiz.phase === "award") this.quiz = { ...this.quiz, phase: "end" }; // ② 등수
           else if (this.quiz.idx + 1 >= n) {
             // ① 마무리 점수: 끝까지 살아남은 사람이 있는 테이블마다 +100

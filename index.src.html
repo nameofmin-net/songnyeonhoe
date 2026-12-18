@@ -488,6 +488,11 @@
   .sa-row { display: flex; align-items: baseline; gap: .8cqw; padding: .5cqh 1cqw; background: #1c1630; border: .2cqw solid #3a2f52; font-size: 1.5cqw; color: #d6defc; }
   .sa-row b { font-weight: normal; color: #fff; white-space: nowrap; } .sa-row i { font-style: normal; color: #1c1624; background: #ffd84a; padding: 0 .4cqw; margin-left: .3cqw; }
   .sa-row.win { border-color: #ffd84a; box-shadow: 0 0 1.2cqw #ffd84a55; }
+  /* 테이블이 7개 넘게 점수 받으면 두 칸으로(13팀 생존·싱크로율 동점이 화면 아래로 잘리던 문제) */
+  .sa-rows.many { display: grid; grid-template-columns: 1fr 1fr; gap: .8cqh 1cqw; width: 92cqw; max-width: 92cqw; }
+  .sa-rows.many .sa-row { min-width: 0; font-size: 1.3cqw; line-height: 1.35; padding: .5cqh .8cqw; align-items: center; }
+  .sa-rows.many .sa-row span { min-width: 0; word-break: keep-all; }
+  .sa-rows.many .sa-row:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - .5cqw); }
   .sa-box.compact .sa-row span { display: none; } .sa-box.compact .sa-rows { max-width: 80cqw; }
   .syncpop small { font-size: 2.4cqw; letter-spacing: .06em; color: #ff8ad8; }
   .syncpop .sp-rate { position: relative; width: 56cqw; height: 12cqh; background: #1c1630; box-shadow: inset 0 0 0 .4cqw #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; }
