@@ -1694,31 +1694,37 @@ function rankingRows() {
   rows.forEach((r, i) => (r.rank = i && r.pts === rows[i - 1].pts ? rows[i - 1].rank : i + 1)); // 동점은 같은 등수
   return rows;
 }
+// 12/18 고도화: 입체 시상대(윗면+앞면) · 원형 'N등' 메달 · 이름판(테이블+점수)은 메달 아래 따로 · 공개 전엔 어둡게 덮고 '?'
+//   색·높이는 자리(가운데/왼쪽/오른쪽)가 아니라 실제 등수로(동점이면 같은 메달·같은 높이) · 1등 뒤엔 금빛 햇살 · 4위부터는 점수판 패널
 function rankingHTML(sh) {
-  const rows = rankingRows(), top = [rows[1], rows[0], rows[2]], short = (t) => tableLabel(t).replace(/\s*테이블$/, "");
+  const rows = rankingRows(), top = [rows[1], rows[0], rows[2]];
   const col = (r, place) => {
-    if (!r) return `<div class="rk-col p${place}"><div class="rk-team"></div><div class="rk-block"><em>${place}</em></div></div>`;
-    const ids = r.ids.slice(0, 10), back = ids.filter((_, i) => i % 2 === 1), front = ids.filter((_, i) => i % 2 === 0);
+    if (!r) return `<div class="rk-col p${place} m${place} none"><div class="rk-team"></div><div class="rk-top"></div><div class="rk-block"><u>-</u></div></div>`;
+    const m = Math.min(3, r.rank), ids = r.ids.slice(0, 10), back = ids.filter((_, i) => i % 2 === 1), front = ids.filter((_, i) => i % 2 === 0);
     const av = (arr, row) => arr.map((id, i) => `<img class="rk-av ${row}" style="--i:${i};--n:${arr.length};--d:${(i * 0.09 + (row === "b" ? 0.05 : 0)).toFixed(2)}s" alt="" src="${avatarURL(id, 3)}">`).join("");
-    return `<div class="rk-col p${place}" data-pts="${r.pts}"><div class="rk-team">${place === 1 ? `<div class="rk-crown">👑</div>` : ""}${av(back, "b")}${av(front, "f")}</div>
-      <div class="rk-block"><em>${r.rank}</em><u>?</u><div class="rk-plate"><b>${esc(tableLabel(r.t))}</b><span><i>0</i>점</span></div></div></div>`;
+    return `<div class="rk-col p${place} m${m}" data-pts="${r.pts}" data-rank="${r.rank}"><div class="rk-rays"></div><div class="rk-team">${m === 1 ? `<div class="rk-crown">👑</div>` : ""}${av(back, "b")}${av(front, "f")}</div>
+      <div class="rk-top"></div><div class="rk-block"><div class="rk-medal"><em>${r.rank}<small>등</small></em></div><div class="rk-plate"><b>${esc(tableLabel(r.t))}</b><span><i>0</i>점</span></div><u>?</u></div></div>`;
   };
+  const rest = rows.slice(3), cols = rest.length <= 4 ? Math.max(1, rest.length) : Math.min(5, Math.ceil(rest.length / 2)); // 4개까지 한 줄, 그 위로는 두 줄(최대 5칸)
   return `<div class="rk"><div class="rk-head"><span class="chip">2026 UPPY AWARD</span><div class="rk-title">${esc(sh.title || "최종 순위")}</div><small>TABLE GAME · FINAL</small></div>
     <div class="rk-pod">${col(top[0], 2)}${col(top[1], 1)}${col(top[2], 3)}</div>
-    <div class="rk-rest">${rows.slice(3).map((r, i) => `<div style="--d:${(i * 0.06).toFixed(2)}s"><b>${r.rank}위</b><span>${esc(short(r.t))}</span><i>${r.pts}<small>점</small></i></div>`).join("")}</div></div>`;
+    ${rest.length ? `<div class="rk-rest" style="--cols:${cols}"><div class="rk-rh">${rest[0].rank}위 ~ ${rest[rest.length - 1].rank}위</div><div class="rk-grid">${rest.map((r, i) => `<div class="rk-cell" style="--d:${(i * 0.07).toFixed(2)}s"><b>${r.rank}</b><span>${esc(cols >= 5 ? tableLabel(r.t).replace(/\s*테이블$/, "") : tableLabel(r.t))}</span><i>${r.pts}<small>점</small></i></div>`).join("")}</div></div>` : ""}</div>`; // 5칸이면 '테이블'은 떼고
 }
 function rankCount(col, ms = 900) { const el = col?.querySelector(".rk-plate i"), to = +(col?.dataset.pts || 0); if (!el) return; const t0 = performance.now(); const f = (now) => { const u = Math.min(1, (now - t0) / ms); el.textContent = Math.round(to * (1 - (1 - u) ** 3)); if (u < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
 function rankReveal(instant) {
   rankT.forEach(clearTimeout); rankT = [];
   const root = showCard.querySelector(".rk"); if (!root) return;
   const at = (ms, f) => (instant ? f() : rankT.push(setTimeout(f, ms)));
-  const up = (place, big) => { const c = root.querySelector(`.rk-col.p${place}`); if (!c) return; c.classList.add("on"); rankCount(c, instant ? 1 : 900); if (!instant) { stageBg.pulse(big ? "#ffd84a" : "#2f5bff", big ? 2 : 1); sweep(); } };
+  const up = (places, big) => { for (const pl of places) { const c = root.querySelector(`.rk-col.p${pl}`); if (!c) continue; c.classList.add("on"); rankCount(c, instant ? 1 : big ? 1300 : 900); } if (!instant) { stageBg.pulse(big ? "#ffd84a" : "#2f5bff", big ? 2 : 1); sweep(); } };
+  // 같은 등수(동점)는 한꺼번에: 낮은 등수 묶음부터 → 마지막 묶음(1등)은 두근두근 뒤에
+  const byRank = new Map();
+  for (const pl of [3, 2, 1]) { const c = root.querySelector(`.rk-col.p${pl}:not(.none)`); if (!c) continue; const k = +c.dataset.rank; if (!byRank.has(k)) byRank.set(k, []); byRank.get(k).push(pl); }
+  const groups = [...byRank.entries()].sort((a, b) => b[0] - a[0]).map((x) => x[1]), last = groups.pop() || [];
   root.classList.add("go");
-  at(300, () => { sfx.pop(); up(3); });
-  at(1900, () => { sfx.pop(); up(2); });
+  groups.forEach((g, i) => at(groups.length === 1 ? 900 : 300 + i * 1600, () => { sfx.pop(); up(g); }));
   at(3300, () => { root.classList.add("tense"); sfx.drumroll(1.4); });
-  at(4900, () => { root.classList.remove("tense"); up(1, true); sfx.fanfare(); sfx.applause(3); confettiRain(); stageBg.setMood("party"); });
-  at(6200, () => root.classList.add("rest"));
+  at(4900, () => { root.classList.remove("tense"); up(last, true); sfx.fanfare(); sfx.applause(3); confettiRain(); stageBg.setMood("party"); });
+  at(6300, () => root.classList.add("rest"));
 }
 async function doRanking(sh, isNew) {
   if (isNew) {

@@ -528,19 +528,52 @@
   #show .rk-title { font-size: 6.4cqw; font-weight: 900; color: #fff; text-shadow: .5cqw .5cqw 0 #0029d2, 0 0 3cqw #ffd84a66; letter-spacing: -.01em; }
   #show .rk-head small { font-size: 1.4cqw; letter-spacing: .3em; color: #ffd84a; }
   #show .rk.go .rk-head { transform: translateY(-7cqh) scale(.72); } #show .rk-head small { transition: opacity .4s; } #show .rk.go .rk-head small { opacity: 0; } /* 공개 때 작은 글씨는 숨겨 1등 왕관과 안 겹치게 */
-  #show .rk-pod { position: absolute; left: 50%; bottom: 26cqh; transform: translateX(-50%); display: flex; align-items: flex-end; gap: 1.2cqw; }
-  #show .rk-col { position: relative; width: 23cqw; display: flex; flex-direction: column; align-items: center; }
-  #show .rk-block { position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: .6cqh; padding-top: 1.2cqh; box-shadow: inset 0 1.2cqh 0 #fff5, inset 0 -1cqh 0 #0003, 0 1.4cqh 2.4cqh #0008; }
-  #show .p1 .rk-block { height: 29cqh; background: linear-gradient(#ffe27a, #e0a820); } #show .p2 .rk-block { height: 22cqh; background: linear-gradient(#eef2f8, #a8b4c4); } #show .p3 .rk-block { height: 17cqh; background: linear-gradient(#f2b888, #b8703c); }
-  #show .rk-block em { font-style: normal; font-size: 7cqh; line-height: 1; font-weight: 900; color: #fff; text-shadow: .3cqw .3cqw 0 #0005; opacity: 0; transition: opacity .3s; }
-  #show .rk-block u { position: absolute; top: 3cqh; text-decoration: none; font-size: 8cqh; line-height: 1; font-weight: 900; color: #ffffffcc; animation: rkQ 1.4s ease-in-out infinite; }
-  #show .rk-col.on .rk-block em { opacity: 1; } #show .rk-col.on .rk-block u { display: none; }
-  @keyframes rkQ { 50% { transform: translateY(-.6cqh) scale(1.08); } }
-  /* 이름판: 시상대 앞면(숫자 아래) */
-  #show .rk-plate { display: flex; flex-direction: column; align-items: center; gap: .1cqh; padding: .5cqh 1cqw; background: #0a1440f0; border: .25cqw solid #2f5bff; white-space: nowrap; opacity: 0; transform: scale(.6); transition: opacity .35s, transform .5s cubic-bezier(.22,1.4,.36,1); }
-  #show .p1 .rk-plate { border-color: #ffd84a; box-shadow: 0 0 2cqw #ffd84a88; }
-  #show .rk-plate b { font-size: 2cqw; color: #fff; font-weight: 900; } #show .rk-plate span { font-size: 1.4cqw; color: #9ad8ff; } #show .rk-plate i { font-style: normal; font-size: 2.3cqw; color: #ffd84a; margin-right: .2cqw; }
-  #show .rk-col.on .rk-plate { opacity: 1; transform: none; }
+  #show .rk-pod { position: absolute; left: 50%; bottom: 25cqh; transform: translateX(-50%); display: flex; align-items: flex-end; gap: 1.4cqw; }
+  #show .rk-col { position: relative; width: 24cqw; display: flex; flex-direction: column; align-items: center; isolation: isolate;
+    --bh: 18.5cqh; --hh: 18.5cqh; --t1: #ffd8b0; --f1: #f0a868; --f2: #b9662c; --rim: #6e3612; --md: radial-gradient(circle at 34% 30%, #ffe2c0, #e08a44 55%, #a85a22); --glow: #ff9a4a; }
+  #show .rk-col.p1 { --hh: 28cqh; } #show .rk-col.p2 { --hh: 23cqh; } /* 공개 전 높이는 자리(가운데·왼쪽·오른쪽) 기준 → 공개 때 실제 등수 높이로(동점이 미리 티 나지 않게) */
+  #show .rk-col.m1 { --bh: 28cqh; --t1: #fff3a8; --f1: #ffd84a; --f2: #e29a12; --rim: #8a5a00; --md: radial-gradient(circle at 34% 30%, #fff6c0, #ffd84a 50%, #d99208); --glow: #ffd84a; }
+  #show .rk-col.m2 { --bh: 23cqh; --t1: #f4f8ff; --f1: #d8e1ee; --f2: #8695ad; --rim: #4e5d74; --md: radial-gradient(circle at 34% 30%, #ffffff, #d6dfeb 50%, #8b9bb2); --glow: #cfe0ff; }
+  /* 윗면(사다리꼴) + 앞면: 테두리·밝은 왼쪽 모서리·어두운 오른쪽 모서리·아래 그림자 */
+  #show .rk-top { position: relative; z-index: 1; width: 100%; height: 2.6cqh; background: linear-gradient(var(--t1), color-mix(in srgb, var(--t1) 70%, var(--f1))); clip-path: polygon(4% 0, 96% 0, 100% 100%, 0 100%); }
+  #show .rk-block { position: relative; z-index: 1; width: 100%; height: var(--hh); transition: height .55s cubic-bezier(.3,1.4,.5,1); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 1cqh; padding-top: 1.6cqh; overflow: hidden;
+    background: repeating-linear-gradient(90deg, #0000 0 2.4cqw, #ffffff0d 2.4cqw 2.6cqw), linear-gradient(var(--f1), var(--f2));
+    box-shadow: inset .5cqw 0 0 #ffffff55, inset -.5cqw 0 0 #00000038, inset 0 -1cqh 0 color-mix(in srgb, var(--rim) 70%, transparent), 0 1.6cqh 2.6cqh #000a; }
+  /* 공개 전: 어둡게 덮고 '?' / 공개: 덮개가 걷히며 번쩍 + 빛이 한 번 쓸고 지나감(1등은 계속 반짝) */
+  #show .rk-col.on .rk-block { height: var(--bh); }
+  #show .rk-block::before { content: ""; position: absolute; inset: 0; z-index: 2; background: #0b0a26ee; transition: opacity .45s; }
+  #show .rk-col:not(.on) .rk-top { filter: brightness(.4) saturate(.3); }
+  #show .rk-medal, #show .rk-plate { opacity: 0; transform: scale(.6); transition: opacity .35s .15s, transform .5s cubic-bezier(.22,1.4,.36,1) .15s; }
+  #show .rk-col.on .rk-medal, #show .rk-col.on .rk-plate { opacity: 1; transform: none; }
+  #show .rk-block::after { content: ""; position: absolute; inset: 0; z-index: 3; background: linear-gradient(110deg, #0000 36%, #ffffffaa 46%, #fff0 56%); transform: translateX(-130%); pointer-events: none; }
+  #show .rk-col.on .rk-block::before { opacity: 0; }
+  #show .rk-col.on .rk-block::after { animation: rkShine 1.1s .1s ease-out; }
+  #show .rk-col.m1.on .rk-block::after { animation: rkShine 1.1s .1s ease-out, rkShine 1.3s 2.6s ease-out infinite; }
+  #show .rk-col.on .rk-block, #show .rk-col.on .rk-top { animation: rkFlash .6s ease-out; }
+  @keyframes rkShine { to { transform: translateX(130%); } }
+  @keyframes rkFlash { 0% { filter: brightness(2.4); } 100% { filter: none; } }
+  #show .rk-block u { position: absolute; z-index: 4; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; text-decoration: none; font-size: 9cqh; line-height: 1; font-weight: 900; color: #fff; text-shadow: .4cqw .4cqw 0 #0029d2, 0 0 2cqw #ffffff88; animation: rkQ 1.4s ease-in-out infinite; }
+  #show .rk-col.none .rk-block u { color: #ffffff55; text-shadow: none; animation: none; }
+  #show .rk-col.on .rk-block u { display: none; }
+  @keyframes rkQ { 50% { transform: translateY(-50%) translateY(-.8cqh) scale(1.1); } }
+  /* 메달: 원형 'N등' */
+  #show .rk-medal { position: relative; z-index: 1; width: 9cqh; height: 9cqh; flex: none; border-radius: 50%; background: var(--md); display: grid; place-items: center; box-shadow: inset 0 0 0 .6cqh color-mix(in srgb, var(--rim) 55%, transparent), inset 0 0 0 1.1cqh #ffffff40, 0 .6cqh 0 #00000040; }
+  #show .rk-col.m1 .rk-medal { width: 10.5cqh; height: 10.5cqh; }
+  #show .rk-medal em { font-style: normal; font-size: 5.2cqh; line-height: 1; font-weight: 900; color: #fff; text-shadow: .25cqh .25cqh 0 var(--rim), -.15cqh -.15cqh 0 var(--rim), .15cqh -.15cqh 0 var(--rim), -.15cqh .15cqh 0 var(--rim); }
+  #show .rk-col.m1 .rk-medal em { font-size: 6.4cqh; }
+  #show .rk-medal small { font-size: .5em; margin-left: .05em; }
+  /* 이름판: 메달 아래(테이블 이름 + 점수) */
+  #show .rk-plate { position: relative; z-index: 1; width: 86%; display: flex; flex-direction: column; align-items: center; gap: .2cqh; padding: .7cqh .6cqw .8cqh; background: #0a1440ee; box-shadow: 0 0 0 .25cqw var(--rim), 0 0 0 .5cqw #ffffff30; white-space: nowrap; }
+  #show .rk-col.m1 .rk-plate { box-shadow: 0 0 0 .25cqw #ffd84a, 0 0 2.4cqw #ffd84a99; }
+  #show .rk-plate b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 2.1cqw; line-height: 1.15; color: #fff; font-weight: 900; } #show .rk-plate span { font-size: 1.5cqw; line-height: 1.1; color: #c8d4ff; } #show .rk-plate i { font-style: normal; font-size: 2.6cqw; color: #ffd84a; margin-right: .2cqw; }
+  #show .rk-col.m1 .rk-plate b { font-size: 2.4cqw; } #show .rk-col.m1 .rk-plate i { font-size: 3.2cqw; }
+  #show .rk-col:not(.m1) .rk-plate { flex-direction: row; justify-content: center; gap: .8cqw; padding: .8cqh .6cqw; } /* 낮은 시상대는 한 줄로 */
+  /* 1등 뒤 금빛 햇살 · 2·3등 뒤 은은한 빛 */
+  #show .rk-rays { position: absolute; z-index: -1; left: 50%; bottom: calc(var(--hh) + 2.6cqh); width: 46cqw; height: 46cqw; margin-left: -23cqw; margin-bottom: -18cqw; border-radius: 50%; opacity: 0; transition: opacity .8s;
+    background: radial-gradient(circle, color-mix(in srgb, var(--glow) 55%, transparent) 0 18%, #0000 60%); }
+  #show .rk-col.m1 .rk-rays { background: radial-gradient(circle, #ffd84a66 0 16%, #0000 58%), repeating-conic-gradient(from 0deg, #ffd84a30 0 7deg, #0000 7deg 15deg); -webkit-mask: radial-gradient(circle, #000 0 22%, #0000 62%); mask: radial-gradient(circle, #000 0 22%, #0000 62%); animation: rkSpin 24s linear infinite; }
+  #show .rk-col.on .rk-rays { opacity: .9; bottom: calc(var(--bh) + 2.6cqh); }
+  @keyframes rkSpin { to { transform: rotate(360deg); } }
   /* 팀원: 시상대 바로 위 두 줄(뒷줄은 조금 위·작게) — 공개 때 아래에서 차례로 뛰어오른다 */
   #show .rk-team { position: relative; width: 100%; height: 14cqh; }
   #show .rk-av { position: absolute; bottom: 0; height: 11cqh; image-rendering: pixelated; left: calc(50% + (var(--i) - (var(--n) - 1) / 2) * min(4.4cqw, 21cqw / var(--n))); transform: translate(-50%, 40cqh) scale(.6); opacity: 0; filter: drop-shadow(0 .5cqh 0 #0006); }
@@ -548,19 +581,27 @@
   #show .rk-av.f { z-index: 1; }
   #show .rk-col.on .rk-av { animation: rkJump .7s cubic-bezier(.3,1.4,.5,1) var(--d) forwards; }
   @keyframes rkJump { 0% { opacity: 1; transform: translate(-50%, 40cqh) scale(.6); } 55% { opacity: 1; transform: translate(-50%, -6cqh) scale(1.05); } 100% { opacity: 1; transform: translate(-50%, 0) scale(1); } }
-  #show .rk-col.p1.on .rk-av { animation: rkJump .7s cubic-bezier(.3,1.4,.5,1) var(--d) forwards, rkCheer .5s ease-in-out calc(var(--d) + .9s) infinite alternate; }
+  #show .rk-col.m1.on .rk-av { animation: rkJump .7s cubic-bezier(.3,1.4,.5,1) var(--d) forwards, rkCheer .5s ease-in-out calc(var(--d) + .9s) infinite alternate; }
   @keyframes rkCheer { from { transform: translate(-50%, 0); } to { transform: translate(-50%, -1.6cqh); } }
-  #show .rk-crown { position: absolute; left: 50%; top: -6cqh; font-size: 6cqh; line-height: 1; opacity: 0; transform: translate(-50%, -10cqh) rotate(-20deg); transition: opacity .4s .6s, transform .7s cubic-bezier(.22,1.4,.36,1) .6s; filter: drop-shadow(0 0 2cqw #ffd84a); }
-  #show .rk-col.p1.on .rk-crown { opacity: 1; transform: translate(-50%, 0); }
-  /* 두근두근: 1등 공개 직전 1등 자리만 빛이 깜빡 */
-  #show .rk.tense .p1 .rk-block { animation: rkTense .25s steps(2) infinite; }
-  @keyframes rkTense { 50% { filter: brightness(1.5); box-shadow: 0 0 4cqw #ffd84a; } }
-  /* 4등부터: 아래 격자 */
-  #show .rk-rest { position: absolute; left: 50%; bottom: 4cqh; transform: translateX(-50%); width: 80cqw; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .8cqh .7cqw; } /* 양옆 커튼 안쪽(80cqw)에 5칸 */
-  #show .rk-rest > div { display: flex; align-items: center; gap: .6cqw; padding: .7cqh .8cqw; min-width: 0; background: #0a1440e0; border: .2cqw solid #2f5bff88; white-space: nowrap; opacity: 0; transform: translateY(2cqh); }
-  #show .rk.rest .rk-rest > div { animation: rkRest .45s cubic-bezier(.22,1.3,.36,1) var(--d) forwards; }
+  #show .rk-crown { position: absolute; z-index: 2; left: 50%; top: -6.5cqh; font-size: 6.5cqh; line-height: 1; opacity: 0; transform: translate(-50%, -10cqh) rotate(-20deg); transition: opacity .4s .6s, transform .7s cubic-bezier(.22,1.4,.36,1) .6s; filter: drop-shadow(0 0 2cqw #ffd84a); }
+  #show .rk-col.m1.on .rk-crown { opacity: 1; transform: translate(-50%, 0); animation: rkCrown 2.4s ease-in-out 1.4s infinite; }
+  @keyframes rkCrown { 50% { transform: translate(-50%, -.8cqh) rotate(4deg); } }
+  /* 두근두근: 1등 공개 직전, 아직 안 열린 시상대만 금빛으로 깜빡 + '?'가 떨림 */
+  #show .rk.tense .rk-col:not(.on) .rk-block { animation: rkTense .25s steps(2) infinite; }
+  #show .rk.tense .rk-col:not(.on) .rk-block u { animation: rkQT .12s steps(2) infinite; color: #ffd84a; }
+  @keyframes rkTense { 50% { filter: brightness(1.6); box-shadow: 0 0 5cqw #ffd84a, 0 1.6cqh 2.6cqh #000a; } }
+  @keyframes rkQT { 50% { transform: translateY(-50%) translateX(.4cqw) rotate(4deg) scale(1.15); } }
+  /* 4위부터: 아래 점수판 패널(원형 등수 배지 · 테이블 이름 · 점수) */
+  #show .rk-rest { position: absolute; left: 50%; bottom: 5cqh; transform: translate(-50%, 3cqh); width: min(86cqw, calc(var(--cols) * 21cqw + 2.4cqw)); padding: 1.9cqh 1.2cqw 1.3cqh; background: #070a24ee; box-shadow: 0 0 0 .3cqw #2f5bff, 0 0 0 .6cqw #0029d2, 0 1cqh 3cqh #000c; opacity: 0; transition: opacity .4s, transform .5s cubic-bezier(.22,1.3,.36,1); }
+  #show .rk.rest .rk-rest { opacity: 1; transform: translate(-50%, 0); }
+  #show .rk-rh { position: absolute; left: 50%; top: 0; transform: translate(-50%, -55%); padding: .35cqh 1.2cqw; background: #0029d2; box-shadow: 0 0 0 .25cqw #2f5bff; font-size: 1.3cqw; letter-spacing: .15em; color: #ffd84a; white-space: nowrap; }
+  #show .rk-grid { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: .9cqh 1cqw; }
+  #show .rk-cell { display: flex; align-items: center; gap: .6cqw; padding: .6cqh .9cqw .6cqh .6cqw; min-width: 0; background: #0f1a52; box-shadow: inset 0 -.4cqh 0 #00000055, inset 0 0 0 .15cqw #2f5bff88; white-space: nowrap; opacity: 0; transform: translateY(1.5cqh); }
+  #show .rk.rest .rk-cell { animation: rkRest .45s cubic-bezier(.22,1.3,.36,1) calc(var(--d) + .2s) forwards; }
   @keyframes rkRest { to { opacity: 1; transform: none; } }
-  #show .rk-rest b { font-weight: normal; font-size: 1.5cqw; color: #9ad8ff; } #show .rk-rest span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 1.6cqw; color: #fff; } #show .rk-rest i { font-style: normal; font-size: 1.9cqw; color: #ffd84a; } #show .rk-rest i small { font-size: 1.1cqw; margin-left: .2cqw; color: #c8d4ff; }
+  #show .rk-cell b { flex: none; width: 4cqh; height: 4cqh; border-radius: 50%; display: grid; place-items: center; font-weight: normal; font-size: 2.1cqh; color: #0b0a1a; background: radial-gradient(circle at 34% 30%, #e8f0ff, #9ab0ff 60%, #5a74d8); box-shadow: inset 0 0 0 .35cqh #ffffff55; }
+  #show .rk-cell span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 1.5cqw; color: #fff; }
+  #show .rk-cell i { flex: none; font-style: normal; font-size: 1.75cqw; color: #ffd84a; } #show .rk-cell i small { font-size: 1.1cqw; margin-left: .2cqw; color: #c8d4ff; }
   #show .g-tile { width: var(--gt); aspect-ratio: 1; position: relative; display: flex; flex-direction: column; background: #0a1440; box-shadow: inset 0 0 0 .3cqw #2f5bff; overflow: hidden; }
   #show .g-tile img, #show .g-tile .g-ph { flex: 1; min-height: 0; width: 100%; object-fit: cover; background: #fff; display: flex; align-items: center; justify-content: center; font-size: calc(var(--gt) * .4); }
   #show .g-tile .g-ph { background: #0a1440; } #show .g-tile .g-ph img { width: 62%; height: auto; flex: none; background: none; image-rendering: pixelated; object-fit: contain; }
