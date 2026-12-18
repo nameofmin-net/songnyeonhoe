@@ -441,24 +441,25 @@ a.ctl-btn { text-decoration: none; display: inline-block; line-height: 1.2; }
 .mob-home::-webkit-scrollbar { display: none; }
 /* 홈: 레트로 게임 화면(꾸미기 화면과 같은 무대) */
 .hm-card { display: flex; flex-direction: column; gap: 10px; }
-.hm-stage { position: relative; height: clamp(150px, 26dvh, 220px); overflow: hidden; border: 4px solid #2f5bff; box-shadow: 0 0 0 3px #0b0812, 0 0 0 6px #1d2fa8, inset 0 0 0 3px #0b0812; background: linear-gradient(#5ab4ff 0%, #8fd0ff 58%, #c4ecff 100%); margin: 6px 6px 0; }
-.hm-hud { position: absolute; z-index: 3; top: 8px; left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: center; }
+.hm-stage { position: relative; height: clamp(170px, 28dvh, 230px); overflow: hidden; border: 4px solid #2f5bff; box-shadow: 0 0 0 3px #0b0812, 0 0 0 6px #1d2fa8, inset 0 0 0 3px #0b0812; background: linear-gradient(#5ab4ff 0%, #8fd0ff 58%, #c4ecff 100%); margin: 6px 6px 0; }
+.hm-hud { position: absolute; z-index: 3; top: 8px; left: 10px; right: 10px; pointer-events: none; display: flex; justify-content: space-between; align-items: center; }
 .hm-p1 { font-size: 11px; letter-spacing: .1em; color: #fff; background: #0b0812cc; padding: 2px 6px; }
 .hm-hp { font-size: 15px; color: #ff4a6a; text-shadow: 1px 1px 0 #0b0812, -1px 0 0 #0b0812, 0 -1px 0 #0b0812; letter-spacing: 1px; }
-.hm-fig { position: absolute; z-index: 2; left: 50%; bottom: calc(20% - 4px); transform: translateX(-50%); height: 66%; display: flex; align-items: flex-end; }
+.hm-fig { position: absolute; z-index: 2; left: 25%; bottom: calc(20% - 4px); transform: translateX(-50%); height: 64%; display: flex; align-items: flex-end; }
 .hm-av { position: relative; height: 100%; width: auto; image-rendering: pixelated; animation: hmIdle 1.6s steps(2) infinite; filter: drop-shadow(0 3px 0 #0003); }
 .hm-av.hop { animation: hop .6s ease-out; }
 @keyframes hmIdle { 50% { transform: translateY(-3px); } }
 .hm-pop { position: absolute; z-index: 3; bottom: 92%; left: 50%; font-size: 40px; line-height: 1; transform: translateX(-50%); opacity: 0; pointer-events: none; }
 .hm-pop.go { animation: hmPop 1.1s cubic-bezier(.22,1,.36,1); }
 @keyframes hmPop { 0% { opacity: 0; transform: translate(-50%, 24px) scale(.4); } 25% { opacity: 1; transform: translate(-50%, -6px) scale(1.25); } 70% { opacity: 1; transform: translate(-50%, -14px) scale(1); } 100% { opacity: 0; transform: translate(-50%, -30px) scale(.9); } }
-.hm-id { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 6px; }
-.hm-name { min-width: 0; font-size: 32px; line-height: 1.1; color: #fff; text-shadow: 3px 3px 0 #2f5bff, 5px 5px 0 #0b0812; word-break: keep-all; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-bottom: 5px; }
-.hm-name.M { color: #e6f1ff; } .hm-name.F { color: #ffe6f1; }
-.hm-name small { font-size: 16px; margin-left: 4px; color: #c7d3ff; text-shadow: none; }
-.hm-tbl { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; background: #ffd84a; color: #1c1624; padding: 5px 12px 6px; box-shadow: inset 0 0 0 2px #fff3b0, inset 0 -5px 0 #e0a92a, 0 0 0 3px #0b0812; padding-bottom: 9px; }
+/* 무대 오른쪽: 이름 + 테이블 */
+.hm-id { position: absolute; z-index: 3; left: 46%; right: 10px; top: 0; bottom: 20%; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 8px; padding-top: 14px; }
+.hm-name { max-width: 100%; font-size: 30px; line-height: 1.1; color: #fff; text-shadow: 2px 2px 0 #2f5bff, 4px 4px 0 #0b0812, -1px -1px 0 #0b0812, 1px -1px 0 #0b0812, -1px 1px 0 #0b0812; word-break: keep-all; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 2px 4px 4px 1px; }
+.hm-name.M, .hm-name.F { color: #fff; }
+.hm-name small { font-size: 15px; margin-left: 3px; color: #fff; text-shadow: 1px 1px 0 #0b0812; }
+.hm-tbl { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; background: #ffd84a; color: #1c1624; padding: 4px 10px 8px; box-shadow: inset 0 0 0 2px #fff3b0, inset 0 -4px 0 #e0a92a, 0 0 0 3px #0b0812; }
 .hm-tbl small { font-size: 10px; letter-spacing: .08em; background: #1c1624; color: #ffd84a; padding: 1px 6px; }
-.hm-tbl b { font-size: 22px; font-weight: normal; line-height: 1.1; white-space: nowrap; }
+.hm-tbl b { font-size: 20px; font-weight: normal; line-height: 1.1; white-space: nowrap; }
 .hm-live { font-size: 12px; color: #9aa6e0; min-height: 1.3em; padding: 0 6px; }
 .hm-game { position: relative; padding: 12px 14px 12px; margin: 4px 3px 0; background: #0d0a1c; box-shadow: inset 0 0 0 3px #39ff7a, 0 0 0 3px #0b0812; text-align: center; }
 .hm-gh { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); font-size: 12px; letter-spacing: .12em; color: #0b0812; background: #39ff7a; padding: 2px 10px; white-space: nowrap; }
@@ -471,16 +472,16 @@ a.ctl-btn { text-decoration: none; display: inline-block; line-height: 1.2; }
 .hm-h b { font-weight: normal; color: #ff6ad5; letter-spacing: .1em; margin-right: 6px; }
 /* 키 작은 폰(SE 등): 무대 낮게 · 이름/테이블 한 줄 유지 */
 @media (max-height: 760px) {
-  .hm-stage { height: 118px; } .hm-hud { top: 6px; } .hm-name { font-size: 26px; } .hm-tbl b { font-size: 18px; }
+  .hm-stage { height: clamp(150px, 27dvh, 190px); } .hm-name { font-size: 26px; } .hm-tbl b { font-size: 17px; } .hm-id { gap: 6px; }
   .mob-home { gap: 10px; padding-top: 8px; }
   .hm-game { padding: 10px 12px; } .hm-game b { font-size: 15px; margin: 4px 0; } .hm-game p { font-size: 12.5px; line-height: 1.5; } .hm-blink { margin-top: 5px; }
-  .hm-live, .hm-h { display: none; }
-  .hm-pop { bottom: 55%; left: 115%; font-size: 30px; }
+  .hm-live { display: none; }
 }
 /* 이모티콘 = 파워업 카드(칸마다 테두리 색) */
-.mob:not(.quizzing):not(.awarding):not(.syncing):not(.racing):not(.choing) .mob-emo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; overflow: visible; padding: 10px 14px max(14px, env(safe-area-inset-bottom)); background: #0b0812; border-top: 3px solid #2f5bff; }
-.mob:not(.quizzing):not(.awarding):not(.syncing):not(.racing):not(.choing) .mob-emo button { min-width: 0; padding: clamp(5px, 1.2dvh, 10px) 4px clamp(4px, 1dvh, 8px); gap: 4px; font-size: 13px; background: #120e22; color: #e6e0f2; border: 0; box-shadow: inset 0 0 0 2px var(--c), 0 3px 0 #000; }
-.mob:not(.quizzing):not(.awarding):not(.syncing):not(.racing):not(.choing) .mob-emo button i { font-size: clamp(26px, 4dvh, 34px); }
+.mob:not(.quizzing):not(.awarding):not(.syncing):not(.racing):not(.choing) .mob-emo { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; overflow: visible; padding: 10px 14px max(14px, env(safe-area-inset-bottom)); background: #0b0812; border-top: 3px solid #2f5bff; }
+.mob:not(.quizzing):not(.awarding):not(.syncing):not(.racing):not(.choing) .mob-emo button { min-width: 0; aspect-ratio: 1; justify-content: center; padding: 0; gap: 0; font-size: 13px; background: #120e22; color: #e6e0f2; border: 0; box-shadow: inset 0 0 0 2px var(--c), 0 3px 0 #000; }
+.mob:not(.quizzing):not(.awarding):not(.syncing):not(.racing):not(.choing) .mob-emo button i { font-size: clamp(26px, 7.5vw, 34px); }
+.mob:not(.quizzing):not(.awarding):not(.syncing):not(.racing):not(.choing) .mob-emo button span { display: none; }
 .mob-emo button { --c: #4aa8ff; } .mob-emo button:nth-child(6n+1) { --c: #ff6ad5; } .mob-emo button:nth-child(6n+2) { --c: #4aa8ff; } .mob-emo button:nth-child(6n+3) { --c: #39d98a; }
 .mob-emo button:nth-child(6n+4) { --c: #ffb84a; } .mob-emo button:nth-child(6n+5) { --c: #b07aff; } .mob-emo button:nth-child(6n) { --c: #ffd84a; }
 .mob .mob-emo button:active, .mob .mob-emo button.on { background: var(--c) !important; color: #0b0812 !important; }
@@ -849,19 +850,18 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
             <div class="hm-card">
               <div class="hm-stage">
                 <div class="ed-cloud c1"></div><div class="ed-cloud c2"></div><div class="ed-hill"></div><div class="ed-ground"></div>
-                <div class="hm-hud"><span class="hm-p1">PLAYER</span><span class="hm-hp">♥♥♥</span></div>
                 <div class="hm-fig"><span class="hm-pop"></span><img class="hm-av" src="${avatarURL(id, 6)}" alt=""></div>
-              </div>
-              <div class="hm-id">
-                <div class="hm-name ${d.style.gender}">${esc(d.name)}<small>님</small></div>
-                <div class="hm-tbl">${tableOf(id) ? `<small>우리 팀</small><b>${esc(tableLabel(tableOf(id)))}</b>` : `<small>테이블</small><b>배정 전</b>`}</div>
+                <div class="hm-id">
+                  <div class="hm-name ${d.style.gender}">${esc(d.name)}<small>님</small></div>
+                  <div class="hm-tbl">${tableOf(id) ? `<small>우리 팀</small><b>${esc(tableLabel(tableOf(id)))}</b>` : `<small>테이블</small><b>배정 전</b>`}</div>
+                </div>
               </div>
               <div class="hm-live mob-live">${sub}</div>
             </div>
             <div class="hm-game"><div class="hm-gh">◆ NEXT STAGE ◆</div><b>🎮 잠시 후 테이블 대항 게임!</b><p>진행자가 게임을 시작하면 <u>이 화면이 바로 게임판으로</u> 바뀌어요.<br>휴대폰을 켜 둔 채 기다려 주세요 📱</p><div class="hm-blink">► 게임 시작 대기 중 ◄</div></div>
             <div class="hm-h"><b>POWER-UPS</b> 누르면 광장의 내 캐릭터가 따라 해요</div>
           </div>
-          <div class="mob-emo">${EMOTES.map(([k, e, l]) => `<button type="button" data-emo="${k}"${k === "kick" && !isAdmin(id) ? " hidden" : ""}><i>${e}</i>${l}</button>`).join("")}</div>
+          <div class="mob-emo">${EMOTES.map(([k, e, l]) => `<button type="button" data-emo="${k}" aria-label="${l}" title="${l}"${k === "kick" && !isAdmin(id) ? " hidden" : ""}><i>${e}</i><span>${l}</span></button>`).join("")}</div>
           <div class="mob-sheet" hidden><button class="btn sub close" data-act="close">닫기 ✕</button>${editor}</div>
         </div>`;
       const sheet = root.querySelector(".mob-sheet");
