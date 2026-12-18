@@ -2464,7 +2464,7 @@ function renderSyncBar() {
   if (s.phase === "ready") { bar.innerHTML = `<small>SYNC TEST</small><b>🔗 싱크로율 테스트</b>
     <ol class="sy-rules"><li><em>1</em><div>질문이 나오면 <u>폰으로 답을 골라요</u><small>정답은 없어요. <u>가장 많은 사람이 고른 답</u>이 정답! (동점이면 모두 정답)</small></div></li>
     <li><em>2</em><div>공개! <u>고른 답 자리로 우르르</u> 모여요</div></li>
-    <li><em>3</em><div>정답 자리에 <u>우리 테이블이 제일 많으면</u> <strong>+100점</strong><small>동점이면 같이 +100 · 말하면 반칙! 눈빛만 OK 🤫</small></div></li></ol>`; noLab(); return; }
+    <li><em>3</em><div>정답 자리에 선 <u>한 사람마다</u> 우리 테이블 <strong>+100점</strong><small>답이 동점이면 모두 정답 · 말하면 반칙! 눈빛만 OK 🤫</small></div></li></ol>`; noLab(); return; }
   if (s.phase === "end") { bar.innerHTML = `<small>FINAL</small><b>우리 팀 싱크로율</b>`; noLab(); return; }
   const answered = Object.keys(syncSt.votes).length;
   bar.innerHTML = `<small>Q${s.idx + 1} / ${s.total}${s.phase === "ask" ? ` · ${answered}명 답함` : ""}</small><b>${esc(s.q)}</b>`;
@@ -2516,9 +2516,9 @@ function syncReveal(s) {
     const B = syncBests(s), cnt = (i) => s.counts?.[i] ?? 0, gain = s.gain || {}, byT = {};
     // 정답에 선 사람을 테이블별로 모으고, 점수 받은 테이블만 보여 준다
     for (const [id, v] of Object.entries(syncSt.votes)) if (B.includes(v) && ALL[id]) { const t = allTables()[ALL[id].name] || ""; (byT[t] ||= []).push(ALL[id].name); }
-    const keys = Object.keys(byT).filter((t) => gain[t]).sort((a, b) => (a === "") - (b === "") || a.localeCompare(b, "ko", { numeric: true }));
+    const keys = Object.keys(byT).filter((t) => gain[t]).sort((a, b) => (a === "") - (b === "") || gain[b] - gain[a] || a.localeCompare(b, "ko", { numeric: true })); // 많이 받은 테이블부터
     const rows = keys.map((t) => `<div class="sa-row win"><b>${t ? esc(tableLabel(t)) : "테이블 없음"} <i>+${gain[t]}</i></b><span>${byT[t].sort((a, b) => a.localeCompare(b, "ko")).map(esc).join(" · ")}</span></div>`).join("");
-    const head = !B.length ? "아무도 고르지 않았어요" : B.length > 1 ? `동점! 정답이 ${B.length}개 · 각 ${cnt(B[0])}명` : `가장 많이 고른 답 · ${cnt(B[0])}명`;
+    const head = !B.length ? "아무도 고르지 않았어요" : (B.length > 1 ? `동점! 정답이 ${B.length}개 · 각 ${cnt(B[0])}명` : `가장 많이 고른 답 · ${cnt(B[0])}명`) + " · 1명당 +100";
     const box = syncPop(`<div class="sa-box"><small>${head}</small>${B.length ? `<div class="sa-anss">${B.map((i) => `<div class="sa-ans" style="--c:${SYNC_COLORS[i]}"><span>${esc(s.opts?.[i] || "")}</span></div>`).join("")}</div>` : ""}<div class="sa-rows${keys.length > 6 ? " many" : ""}">${rows}</div></div>`, 60000, "ans");
     fitSyncAns(box);
     sfx.fanfare();
@@ -2917,8 +2917,7 @@ if (params.has("syncdemo")) setTimeout(() => {
   const q = { on: true, idx: 0, total: 3, phase: "ask", q: "회식 메뉴는?", opts: ["삼겹살", "회", "치킨"] };
   applySync({ ...q, idx: -1, phase: "ready", q: "", opts: [] }, {}); // 룰 설명 먼저
   setTimeout(() => applySync(q, votes), 5000);
-  setTimeout(() => { const c = [0, 0, 0]; Object.values(votes).forEach((v) => c[v]++); const bt = {}; for (const [id, v] of Object.entries(votes)) { const t = v === 1 && ALL[id] && allTables()[ALL[id].name]; if (t) bt[t] = (bt[t] || 0) + 1; }
-    const top = Math.max(0, ...Object.values(bt)), gain = {}; for (const t in bt) if (bt[t] === top) gain[t] = 100; // 서버와 같은 규칙(점수는 안 넣음)
+  setTimeout(() => { const c = [0, 0, 0]; Object.values(votes).forEach((v) => c[v]++); const gain = {}; for (const [id, v] of Object.entries(votes)) { const t = v === 1 && ALL[id] && allTables()[ALL[id].name]; if (t) gain[t] = (gain[t] || 0) + 100; } // 서버와 같은 규칙: 정답 1명당 +100(점수는 안 넣음)
     applySync({ ...q, phase: "reveal", counts: c, best: 1, gain, rate: Math.round((c[1] / ids.length) * 100) }, votes);
     // 마무리 등수: 지금 점수를 게임 전으로 보고, 아래쪽 테이블에 +300을 줘서 순위가 바뀌는 걸 보여 준다(데모 전용)
     setTimeout(() => { const st = { ...scoreSt }, ts = [...new Set(Object.values(allTables()))].sort((a, b) => (st[a] || 0) - (st[b] || 0)), en = { ...st };

@@ -679,7 +679,7 @@ export function mountController({ entries, dock = null }) {
       busy = true; render();
       try {
         const r = await call("/api/sync/ctl", { action, ...extra }); sync = r.sync; msg = "";
-        if (action === "reveal" && sync?.phase === "reveal") { const n = Object.keys(sync.gain || {}).length, nb = (sync.bests || []).length; msg = n ? `✓ ${nb > 1 ? `동점 정답 ${nb}개 · ` : ""}${n}개 테이블 +100점 반영` : nb ? "정답에 선 테이블이 없어요" : "아무도 고르지 않았어요"; }
+        if (action === "reveal" && sync?.phase === "reveal") { const n = Object.keys(sync.gain || {}).length, nb = (sync.bests || []).length; const sum = Object.values(sync.gain || {}).reduce((a, b) => a + b, 0); msg = n ? `✓ ${nb > 1 ? `동점 정답 ${nb}개 · ` : ""}${n}개 테이블 · 정답 1명당 +100 · 합계 +${sum}점 반영` : nb ? "정답을 고른 사람이 테이블에 없어요" : "아무도 고르지 않았어요"; }
         if (action !== "reveal" && action !== "board") svotes = {};
       } catch (err) { msg = err.message === "forbidden" ? "" : "광장에 보내지 못했어요."; }
       setTimeout(() => { busy = false; render(); }, 900); render();

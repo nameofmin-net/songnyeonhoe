@@ -952,7 +952,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
         sbox.hidden = !q;
         if (!q) return;
         if (q.board) { sbox.innerHTML = mobRank("SYNC TEST · 중간 점수", q.startScores || {}); return; }
-        if (q.phase === "ready") { sbox.innerHTML = `<div class="sy-in"><div class="sy-n">SYNC TEST</div><div class="sy-q">🔗 싱크로율 테스트</div><p>① 질문이 나오면 <b>가장 많은 사람이 고를 것 같은 답</b>을 골라요.<br>② 공개하면 다 같이 고른 답으로 모여요.<br>③ 정답 자리에 <b>우리 테이블이 가장 많이 모이면 +100점!</b><br>답이 동점이면 모두 정답이에요.<br>말하면 반칙! 눈빛으로만 🤫</p></div>`; return; }
+        if (q.phase === "ready") { sbox.innerHTML = `<div class="sy-in"><div class="sy-n">SYNC TEST</div><div class="sy-q">🔗 싱크로율 테스트</div><p>① 질문이 나오면 <b>가장 많은 사람이 고를 것 같은 답</b>을 골라요.<br>② 공개하면 다 같이 고른 답으로 모여요.<br>③ 정답 자리에 선 <b>한 사람마다 우리 테이블 +100점!</b><br>답이 동점이면 모두 정답이에요.<br>말하면 반칙! 눈빛으로만 🤫</p></div>`; return; }
         const myT = me !== null ? tableOf(me) : "";
         if (q.phase === "end") { sbox.innerHTML = mobRank("RESULT", q.startScores || {}); return; }
         const pick = syncPick[q.idx], rev = q.phase === "reveal", len = Math.max(...q.opts.map((o) => [...o].length));
@@ -960,7 +960,7 @@ export function mountEntry(root, { lock = true, entries, onEntered, onController
         const B = !rev ? [] : Array.isArray(q.bests) ? q.bests : q.best >= 0 && q.counts?.[q.best] ? [q.best] : [];
         sbox.innerHTML = `<div class="sy-in">${q.phase === "ask" ? timerTag(q.endAt, q.dur) : ""}<div class="sy-n">Q${q.idx + 1} / ${q.total}</div><div class="sy-q">${esc(q.q)}</div>
           <div class="sy-btns n${q.opts.length}${len > 10 ? " long" : ""}${len > 15 ? " xl" : ""}">${q.opts.map((o, i) => `<button data-spick="${i}" class="${pick === i ? "on" : ""} ${B.includes(i) ? "best" : ""}" style="--c:${SYNC_COLORS[i]}" ${rev ? "disabled" : ""}>${esc(o)}${rev ? `<small>${q.counts?.[i] ?? 0}명</small>` : ""}</button>`).join("")}</div>
-          ${rev ? `<div class="sy-win">${B.length > 1 ? `<span class="sy-tie">🤝 동점! 정답이 ${B.length}개</span>` : ""}${Object.keys(q.gain || {}).length ? `<small>정답에 가장 많이 모인 팀 · +100</small><div>${Object.keys(q.gain).map((t) => `<b class="${t === myT ? "me" : ""}">${esc(tableLabel(t))}</b>`).join("")}</div>${q.gain[myT] ? `<p>🎉 우리 테이블 +100점!</p>` : ""}` : `<small>점수 받은 팀이 없어요</small>`}</div>` : ""}
+          ${rev ? `<div class="sy-win">${B.length > 1 ? `<span class="sy-tie">🤝 동점! 정답이 ${B.length}개</span>` : ""}${Object.keys(q.gain || {}).length ? `<small>정답 고른 사람 1명당 +100</small><div>${Object.keys(q.gain).sort((a, b) => q.gain[b] - q.gain[a] || a.localeCompare(b, "ko", { numeric: true })).map((t) => `<b class="${t === myT ? "me" : ""}">${esc(tableLabel(t))} +${q.gain[t]}</b>`).join("")}</div>${q.gain[myT] ? `<p>🎉 우리 테이블 +${q.gain[myT]}점!</p>` : ""}` : `<small>점수 받은 팀이 없어요</small>`}</div>` : ""}
           <div class="sy-st">${rev ? (B.includes(pick) ? "찌찌뽕! 🙌 나도 정답" : pick === undefined ? "안 골랐어요" : "아깝다 😅") : pick !== undefined ? "골랐어요! 바꿔도 돼요" : "모두가 고를 것 같은 답은?"}</div></div>`;
       };
       sbox.addEventListener("click", async (e) => {
